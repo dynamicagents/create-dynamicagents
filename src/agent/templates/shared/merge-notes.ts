@@ -18,8 +18,8 @@
  * - outside it, the support files are tenant-independent and byte-identical in
  *   every project of one blueprint: the toolchain config, `src/copy.ts`,
  *   `src/model.ts`, the test tsconfig. Across blueprints they are not, and a
- *   claude-container agent reaches past its directory besides, so what it
- *   brings into a generic project is {@link claudeContainerSteps}, held to
+ *   coding-cli agent reaches past its directory besides, so what it
+ *   brings into a generic project is {@link codingCliSteps}, held to
  *   the projects the same way. What is left is wiring, and short: the Worker
  *   entry, the deployment
  *   card, the wrangler and vitest configs, the dependency list, the secrets,
@@ -47,7 +47,7 @@ export interface MergeStep {
 export const mergeSteps = (dir: string): readonly MergeStep[] => [
   {
     path: `${dir}/`,
-    what: "Copy the whole directory across. Nothing in a generic agent's reaches outside itself except `@/copy` and `@/model`, which this project already has. A claude-container agent reaches further: the table after this one is what it brings."
+    what: "Copy the whole directory across. Nothing in a generic agent's reaches outside itself except `@/copy` and `@/model`, which this project already has. A coding-cli agent reaches further: the table after this one is what it brings."
   },
   {
     path: "src/index.ts",
@@ -96,13 +96,13 @@ export const mergeSteps = (dir: string): readonly MergeStep[] => [
 ];
 
 /**
- * What a claude-container agent brings into a generic project, beside
+ * What a coding-cli agent brings into a generic project, beside
  * {@link mergeSteps}: the modules outside its directory that it imports or its
  * image is built from, and what its own wiring holds that a generic agent's
  * does not. `merge-notes.spec.ts` derives this set too, from every file of a
- * claude-container project that a generic one lacks or spells differently.
+ * coding-cli project that a generic one lacks or spells differently.
  */
-export const claudeContainerSteps: readonly MergeStep[] = [
+export const codingCliSteps: readonly MergeStep[] = [
   {
     path: "src/config.ts",
     what: "Copy it across: the agent's model, its sessions' model and limits and its sandbox's size live here rather than in its directory, and its modules import `@/config`."

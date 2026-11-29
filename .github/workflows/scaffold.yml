@@ -32,10 +32,10 @@ jobs:
     timeout-minutes: 25
     runs-on: ubuntu-24.04
     # One leg per blueprint, each scaffolded the way its README says, plus one
-    # for claude-container's other answers. The
-    # ported blueprint runs under another tenant id than the one its templates
-    # are written for, because that is the case the CLI's own specs cannot
-    # reach: the rename, and the format its install runs after it.
+    # for coding-cli's other answers. The ported blueprint runs under another
+    # tenant id than the one its templates are written for, because that is the
+    # case the CLI's own specs cannot reach: the rename, and the format its
+    # install runs after it.
     strategy:
       fail-fast: false
       matrix:
@@ -46,12 +46,12 @@ jobs:
           # With the browser, which no blueprint installs unless asked: its
           # regions kept, which only `wrangler types` and `tsc` in the project
           # itself can say still fit together.
-          - blueprint: claude-container
+          - blueprint: coding-cli
             dir: runner
             args: --name runner --browser
           # Its other answers, under a real install: the browser regions dropped
           # and the model line replaced.
-          - blueprint: claude-container
+          - blueprint: coding-cli
             dir: lean
             args: --name lean --no-browser --model @cf/zai-org/glm-4.7-flash
     name: scaffold (${{ matrix.blueprint }} ${{ matrix.dir }})

@@ -17,10 +17,17 @@ import {
 } from "@clack/prompts";
 import { BLUEPRINTS } from "./agent/offer/blueprints";
 import { CAPABILITIES } from "./agent/offer/capabilities";
+import { CODERS } from "./agent/offer/coders";
 import { displayName } from "./agent/names";
-import type { AgentSpec, Capability, SubAgentName } from "./agent/spec";
+import type {
+  AgentSpec,
+  Capability,
+  CoderName,
+  SubAgentName
+} from "./agent/spec";
 import {
   asBlueprint,
+  asCoder,
   asDescription,
   asKind,
   asModelId,
@@ -296,6 +303,12 @@ if (!blueprint.subAgent.optional && flags.subagent !== undefined) {
   stop(say.fixedSubAgent(blueprint.label, blueprint.subAgent.name));
 }
 
+// A blueprint that runs no coding CLI has none to choose, and saying so answers
+// the flag before any question is asked.
+if (blueprint.coders === undefined && flags.coder !== undefined) {
+  stop(say.noCoder(blueprint.label));
+}
+
 // Where a blueprint has an identity of its own, it is the default rather than
 // an answer: the flag and the prompt still take another.
 const defaults = blueprint.defaults;
@@ -352,6 +365,32 @@ const subAgent: SubAgentName | undefined = !blueprint.subAgent.optional
     ? blueprint.subAgent.name
     : undefined;
 
+// The coding CLI, where the blueprint runs one. Asked in a terminal even while
+// there is only one, so the choice is seen and `--coder` is where it is made;
+// without a terminal the first is the default.
+const coders = blueprint.coders ?? [];
+const coder: CoderName | undefined =
+  coders[0] === undefined
+    ? undefined
+    : await settle(
+        replyTo(flags.coder, asCoder(coders), {
+          interactive,
+          named: "--coder",
+          fallback: coders[0]
+        }),
+        () =>
+          select({
+            message: say.askCoder,
+            options: CODERS.filter((entry) => coders.includes(entry.value)).map(
+              (entry) => ({
+                value: entry.value,
+                label: entry.label,
+                hint: entry.hint
+              })
+            )
+          })
+      );
+
 const capabilities = await optional<Capability[]>(
   flags.browser === true
     ? ["browser"]
@@ -394,6 +433,7 @@ const spec: AgentSpec = {
   description,
   blueprint: blueprint.value,
   ...(subAgent === undefined ? {} : { subAgent }),
+  ...(coder === undefined ? {} : { coder }),
   capabilities,
   modelId
 };

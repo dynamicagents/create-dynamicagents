@@ -5,15 +5,15 @@ import { createAgentHarness } from "@dynamicagents/core/testing";
 import { requireArtifactsStub } from "@dynamicagents/core/artifacts";
 import { sandboxNameFromRuntime } from "@dynamicagents/plugins/sandbox";
 import {
-  ClaudeContainerSessionChild,
+  CodingCliSessionChild,
   scratchSandbox
-} from "@/agents/claude-container/children";
-import { shareFileTool } from "@/agents/claude-container/share";
+} from "@/agents/coding-cli/children";
+import { shareFileTool } from "@/agents/coding-cli/share";
 import { SCRATCH_DIR } from "@/workspace/scratch";
 import worker, { type TestEnv } from "./worker";
 
 /**
- * `claude-container` through the real host and workflow, on a scripted agent and
+ * `coding-cli` through the real host and workflow, on a scripted agent and
  * a scripted session: `delegate:` starts a session, whose report the agent
  * finishes on. And the parts this agent adds to a Claude Code session: where
  * it is refused, and how a file it made reaches the person.
@@ -25,9 +25,9 @@ function harnessFor(label: string) {
   return createAgentHarness({
     worker,
     env: testEnv,
-    tenant: "claude-container",
+    tenant: "coding-cli",
     identity: {
-      key: `claude-container:${label}:${crypto.randomUUID()}`,
+      key: `coding-cli:${label}:${crypto.randomUUID()}`,
       name: "Spec Caller",
       kind: "custom",
       workspaceId: 1
@@ -56,10 +56,10 @@ describe("a task", () => {
 });
 
 describe("a session", () => {
-  /** The real `prepare`, as the parent's `claude_code` call runs it. */
+  /** The real `prepare`, as the parent's `coding_session` call runs it. */
   const prepare = (caller: string) =>
     (
-      ClaudeContainerSessionChild.spec.prepare as unknown as (
+      CodingCliSessionChild.spec.prepare as unknown as (
         ctx: SubAgentPrepareContext<unknown, Env>
       ) => Promise<Record<string, unknown>>
     )({
@@ -69,7 +69,7 @@ describe("a session", () => {
 
   it("is refused before it starts when no scratchpad is open", async () => {
     await expect(
-      prepare(`claude-container:refused:${crypto.randomUUID()}`)
+      prepare(`coding-cli:refused:${crypto.randomUUID()}`)
     ).rejects.toThrow(/scratch_open/);
   });
 
@@ -78,9 +78,9 @@ describe("a session", () => {
     // sandbox's storage, so it holds over a container that stays stopped, and
     // the real `prepare` gets past its refusal. The test session's own
     // `prepare` stands in for this one, so this is where its answer is pinned.
-    const caller = `claude-container:prepared:${crypto.randomUUID()}`;
+    const caller = `coding-cli:prepared:${crypto.randomUUID()}`;
     const name = scratchSandbox(caller);
-    await testEnv.CLAUDE_CONTAINER_SANDBOX.getByName(name).noteCheckout({
+    await testEnv.CODING_CLI_SANDBOX.getByName(name).noteCheckout({
       dir: SCRATCH_DIR,
       kind: "scratch"
     });
@@ -121,7 +121,7 @@ describe("share_file", () => {
     shareFileTool({
       exec,
       env: testEnv,
-      owner: () => "claude-container:share",
+      owner: () => "coding-cli:share",
       origin: () => "https://agent.example"
     }).execute!({ path }, {
       toolCallId: "t",

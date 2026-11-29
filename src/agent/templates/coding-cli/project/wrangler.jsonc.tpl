@@ -11,7 +11,7 @@
  */
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "claude-container",
+  "name": "coding-cli",
   "main": "src/index.ts",
   // The date is the runtime: a workerd version *is* a release date, and this is
   // the one the pinned wrangler version installs. No `compatibility_flags`
@@ -84,7 +84,7 @@
   //
   // **The object starts its own container** (`scheduling_policy`), from the
   // image under `images.app` and at the size its config passes: see
-  // `CLAUDE_CONTAINER_SANDBOX_INSTANCE` in `src/config.ts`. The policy is fixed
+  // `CODING_CLI_SANDBOX_INSTANCE` in `src/config.ts`. The policy is fixed
   // when an application is created: one made under another policy is deleted
   // before the deploy that moves it, never switched.
   //
@@ -103,7 +103,7 @@
   // output.
   "containers": [
     {
-      "class_name": "ClaudeContainerSandbox",
+      "class_name": "CodingCliSandbox",
       "scheduling_policy": "durable_object",
       "images": {
         "app": {
@@ -129,7 +129,7 @@
   "r2_buckets": [
     {
       "binding": "SANDBOX_BACKUPS",
-      "bucket_name": "claude-container-sandbox-backups"
+      "bucket_name": "coding-cli-sandbox-backups"
     }
   ],
 
@@ -158,11 +158,11 @@
   // is what makes a task unreachable from any other caller by construction.
   //
   // A host's binding is named as its class: `hostBinding` in
-  // src/agents/claude-container/host.ts names it, and the pipeline reaches the
+  // src/agents/coding-cli/host.ts names it, and the pipeline reaches the
   // host through it.
   //
-  // The session class, `ClaudeContainerSessionChild` in
-  // src/agents/claude-container/children.ts, is deliberately absent. It is a
+  // The session class, `CodingCliSessionChild` in
+  // src/agents/coding-cli/children.ts, is deliberately absent. It is a
   // facet created beneath the agent, so it needs no binding and no
   // `new_sqlite_classes` entry, only its export from src/index.ts. It does need
   // a test-only binding; see the comment in vitest.config.ts.
@@ -176,21 +176,21 @@
   "durable_objects": {
     "bindings": [
       {
-        "class_name": "ClaudeContainerHost",
-        "name": "ClaudeContainerHost"
+        "class_name": "CodingCliHost",
+        "name": "CodingCliHost"
       },
       {
-        "class_name": "ClaudeContainerAgent",
-        "name": "ClaudeContainerAgent"
+        "class_name": "CodingCliAgent",
+        "name": "CodingCliAgent"
       },
 
       // Not an agent: the sandbox. One object per caller, driving the
       // container whose disk holds that caller's scratchpad. Addressed by
       // name, never by the caller alone: see `scratchSandbox` in
-      // `src/agents/claude-container/children.ts`.
+      // `src/agents/coding-cli/children.ts`.
       {
-        "class_name": "ClaudeContainerSandbox",
-        "name": "CLAUDE_CONTAINER_SANDBOX"
+        "class_name": "CodingCliSandbox",
+        "name": "CODING_CLI_SANDBOX"
       },
       { "class_name": "Artifacts", "name": "ARTIFACTS" }
     ]
@@ -210,9 +210,9 @@
     {
       "tag": "v1",
       "new_sqlite_classes": [
-        "ClaudeContainerHost",
-        "ClaudeContainerAgent",
-        "ClaudeContainerSandbox",
+        "CodingCliHost",
+        "CodingCliAgent",
+        "CodingCliSandbox",
         "Artifacts"
       ]
     }
@@ -224,9 +224,9 @@
   // every instance still running under the old name.
   "workflows": [
     {
-      "name": "claude-container-workflow",
-      "binding": "CLAUDE_CONTAINER_WORKFLOW",
-      "class_name": "ClaudeContainerWorkflow"
+      "name": "coding-cli-workflow",
+      "binding": "CODING_CLI_WORKFLOW",
+      "class_name": "CodingCliWorkflow"
     }
   ],
 
@@ -240,7 +240,7 @@
   // side only, by the sandbox egress that swaps it in for the placeholder a
   // container holds, so no credential enters a container.
   // Adding or dropping a pool entry is the same edit here and in
-  // src/agents/claude-container/claude-code.ts.
+  // src/agents/coding-cli/claude-code.ts.
   "secrets": {
     "required": [
       "A2A_SIGNING_KEY",

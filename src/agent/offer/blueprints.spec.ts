@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { BLUEPRINTS, blueprintOf } from "./blueprints";
 
 describe("BLUEPRINTS", () => {
-  it("offers the generic agent first, then claude-container", () => {
+  it("offers the generic agent first, then coding-cli", () => {
     expect(BLUEPRINTS.map((blueprint) => blueprint.value)).toEqual([
       "generic",
-      "claude-container"
+      "coding-cli"
     ]);
   });
 

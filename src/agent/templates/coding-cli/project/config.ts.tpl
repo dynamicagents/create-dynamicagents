@@ -55,7 +55,7 @@ interface AgentTuning {
 }
 
 /**
- * `claude-container`'s tuning.
+ * `coding-cli`'s tuning.
  *
  * The parent runs on Workers AI, through the `AI` binding: it delegates and
  * writes no code, so what it has to be good at is calling tools over a long
@@ -68,7 +68,7 @@ interface AgentTuning {
  * re-renders the system prompt, so this number is how stale a long
  * conversation's soul and memory can get.
  */
-export const CLAUDE_CONTAINER: AgentTuning = {
+export const CODING_CLI: AgentTuning = {
   modelId: "@cf/zai-org/glm-5.3",
   compactionModelId: "@cf/zai-org/glm-5.3",
   compactAfterTokens: 100_000,
@@ -106,12 +106,11 @@ export const CLAUDE_CONTAINER: AgentTuning = {
  * are ~5 GiB and ~4 GB of disk, so 6 GiB is thin headroom: a sandbox killed
  * for memory means raise `memoryMib` first.
  */
-export const CLAUDE_CONTAINER_SANDBOX_INSTANCE: SandboxObjectConfig["instance"] =
-  {
-    vcpu: 2,
-    memoryMib: 6144,
-    diskMb: 8000
-  };
+export const CODING_CLI_SANDBOX_INSTANCE: SandboxObjectConfig["instance"] = {
+  vcpu: 2,
+  memoryMib: 6144,
+  diskMb: 8000
+};
 
 /** The CLI adapter the sandbox image's daemon serves (`src/sandbox-daemon.ts`), which each sandbox names. */
 export const SANDBOX_ADAPTER = "da-claude";
@@ -217,5 +216,5 @@ export const CLAUDE_CODE_SESSION = {
    */
   permissionMode: "bypassPermissions"
   // The credentials are the sandbox's pool, not a setting: see
-  // `src/agents/claude-container/claude-code.ts`.
+  // `src/agents/coding-cli/claude-code.ts`.
 } as const satisfies Omit<ClaudeCodeConfig, "credentials">;

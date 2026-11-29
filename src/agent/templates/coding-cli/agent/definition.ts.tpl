@@ -5,8 +5,8 @@ import { manifest } from "./manifest";
  * How this agent is reached: its tenant id, its card and its Durable Object,
  * declared once. `src/index.ts` mounts the tenant from this.
  */
-export const claudeContainer = defineAgent({
-  tenant: "claude-container",
+export const codingCli = defineAgent({
+  tenant: "coding-cli",
   manifest,
-  agent: (env: Env) => env.ClaudeContainerHost
+  agent: (env: Env) => env.CodingCliHost
 });

@@ -9,7 +9,7 @@
  * Deliberately nothing listed before it exists, so the menu never offers
  * something that answers with an apology.
  */
-import type { SubAgentName } from "../spec";
+import type { CoderName, SubAgentName } from "../spec";
 
 export interface Blueprint {
   /** What a user types: `npm create dynamicagents@latest agent <value>`. */
@@ -21,11 +21,16 @@ export interface Blueprint {
   about: string;
   /**
    * The sub-agent it delegates to, by the tool name its model calls: `general`
-   * for research, `claude_code` for a Claude Code session. `optional` is
+   * for research, `coding_session` for a session of its coding CLI. `optional` is
    * whether the CLI asks for it (`--no-subagent`), or it is what the agent is
    * for and always written.
    */
   subAgent: { name: SubAgentName; optional: boolean };
+  /**
+   * The coding CLIs it can hand its tasks to, from `./coders.ts`, the first
+   * being the default. Absent: it runs none, and `--coder` is refused.
+   */
+  coders?: readonly CoderName[];
   /**
    * What the tenant id and the description default to, where a blueprint has
    * an identity of its own. The CLI still takes either, from a flag or a prompt.
@@ -43,14 +48,15 @@ export const BLUEPRINTS: readonly Blueprint[] = [
     subAgent: { name: "general", optional: true }
   },
   {
-    value: "claude-container",
-    label: "Claude Container",
-    hint: "hands tasks to Claude Code sessions in a container",
+    value: "coding-cli",
+    label: "Coding CLI",
+    hint: "hands tasks to a coding CLI in a container",
     about:
-      "An agent that hands tasks to Claude Code sessions running in a sandbox container with a full shell, and shares the files they make as links. Needs Containers and at least one `claude setup-token` credential.",
-    subAgent: { name: "claude_code", optional: false },
+      "An agent that hands tasks to a coding CLI, Claude Code, running in a sandbox container with a full shell, and shares the files it makes as links. Needs Containers and at least one `claude setup-token` credential.",
+    subAgent: { name: "coding_session", optional: false },
+    coders: ["claude-code"],
     defaults: {
-      tenant: "claude-container",
+      tenant: "coding-cli",
       description:
         "Gets a task done with Claude Code sessions in a Cloudflare container, and shares the files they make."
     }

@@ -3,7 +3,7 @@ import * as prettier from "prettier";
 import { projectFiles, type GeneratedFile } from "./files";
 import { displayName, names } from "./names";
 import type { AgentSpec } from "./spec";
-import { TEMPLATE } from "./templates/claude-container/template";
+import { TEMPLATE } from "./templates/coding-cli/template";
 import {
   copyTs as genericCopyTs,
   modelTs as genericModelTs
@@ -12,7 +12,7 @@ import { TEMPLATE_TENANT } from "./templates/shared/retenant";
 import { COMPATIBILITY_DATE, CONTAINER, DEFAULT_MODEL_ID } from "../train";
 
 /**
- * The `claude-container` blueprint, as `projectFiles` writes it.
+ * The `coding-cli` blueprint, as `projectFiles` writes it.
  *
  * Its files are working files of a real project rather than composed, so what
  * is held here is what that can get wrong: a file left out or left in, a
@@ -26,8 +26,9 @@ const spec = (tenant: string): AgentSpec => ({
   tenant,
   name: displayName(tenant),
   description: "Gets a task done with Claude Code in a container.",
-  blueprint: "claude-container",
-  subAgent: "claude_code",
+  blueprint: "coding-cli",
+  subAgent: "coding_session",
+  coder: "claude-code",
   capabilities: [],
   modelId: DEFAULT_MODEL_ID
 });
@@ -98,9 +99,11 @@ const VARIANTS = {
 } as const;
 
 describe.each(Object.entries(VARIANTS))("%s", (_, variant) => {
-  // `xclaude-container` because its own spellings hold the template's: its
-  // PascalCase contains `claudeContainer`, which a rename has to leave alone.
-  describe.each([TEMPLATE_TENANT, "pr-bot", "xclaude-container"])(
+  // `runner` because it is one word, which spells its kebab and camel names
+  // alike. `xcoding-cli` because its own spellings hold the
+  // template's: its PascalCase contains `codingCli`, which a rename has to
+  // leave alone.
+  describe.each([TEMPLATE_TENANT, "runner", "pr-bot", "xcoding-cli"])(
     "tenant %s",
     (tenant) => {
       const files = projectFiles(spec(tenant));
@@ -190,7 +193,7 @@ describe.each(Object.entries(VARIANTS))("%s", (_, variant) => {
   );
 
   /**
-   * The templates are laid out for `claude-container`, so with that tenant the
+   * The templates are laid out for `coding-cli`, so with that tenant the
    * project is already formatted. Another tenant id moves where a line crosses
    * the print width, which the CLI answers by running the project's own
    * prettier once it is installed, the last step of `installProject`.
@@ -209,7 +212,7 @@ describe.each(Object.entries(VARIANTS))("%s", (_, variant) => {
   it("leaves no spelling of the template's own tenant behind", () => {
     const leftovers = projectFiles(spec("pr-bot"))
       .filter((file) =>
-        /claude-container|ClaudeContainer|CLAUDE_CONTAINER|claudeContainer|Claude Container/.test(
+        /coding-cli|CodingCli|CODING_CLI|codingCli|Coding Cli/.test(
           file.contents
         )
       )
@@ -257,11 +260,11 @@ describe("its answers", () => {
     const config = at(
       projectFiles({
         ...spec("pr-bot"),
-        modelId: "@cf/acme/claude-container-7b"
+        modelId: "@cf/acme/coding-cli-7b"
       }),
       "src/config.ts"
     );
-    expect(config).toContain('  modelId: "@cf/acme/claude-container-7b",');
+    expect(config).toContain('  modelId: "@cf/acme/coding-cli-7b",');
   });
 
   it("puts the description it is given on its card", () => {
@@ -290,9 +293,7 @@ describe("its answers", () => {
       projectFiles({ ...spec(TEMPLATE_TENANT), description }),
       "README.md"
     );
-    expect(readme.startsWith(`# Claude Container\n\n${description}\n\n`)).toBe(
-      true
-    );
+    expect(readme.startsWith(`# Coding Cli\n\n${description}\n\n`)).toBe(true);
     expect(readme).not.toContain("Gets a task done with Claude Code sessions");
   });
 
@@ -360,5 +361,21 @@ describe("its answers", () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("its session tool", () => {
+  // The parent's model and its soul call the session by this name, so it names
+  // the role rather than the CLI: a change of coder leaves it as it is.
+  it("is called for what it is to the parent, not for the CLI behind it", () => {
+    const files = projectFiles(spec(TEMPLATE_TENANT));
+    const dir = names(TEMPLATE_TENANT).dir;
+    expect(at(files, `${dir}/children.ts`)).toContain(
+      '    name: "coding_session",'
+    );
+    expect(at(files, `${dir}/soul.ts`)).toContain(
+      "Delegate with `coding_session`."
+    );
+    expect(spec(TEMPLATE_TENANT).subAgent).toBe("coding_session");
   });
 });

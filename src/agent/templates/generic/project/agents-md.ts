@@ -1,5 +1,5 @@
 import {
-  claudeContainerSteps,
+  codingCliSteps,
   MERGE_CAVEAT,
   mergeSteps
 } from "../../shared/merge-notes";
@@ -85,9 +85,9 @@ export function agentsMd(spec: AgentSpec, n: AgentNames): string {
     mergeSteps(n.dir).map((step) => [`\`${step.path}\``, step.what])
   );
 
-  const claudeContainerMerge = mdTable(
+  const codingCliMerge = mdTable(
     ["file", "what to do"],
-    claudeContainerSteps.map((step) => [`\`${step.path}\``, step.what])
+    codingCliSteps.map((step) => [`\`${step.path}\``, step.what])
   );
 
   return render(source, {
@@ -100,7 +100,7 @@ export function agentsMd(spec: AgentSpec, n: AgentNames): string {
       WHERE_TABLE: where,
       TESTS_TABLE: tests,
       MERGE_TABLE: merge,
-      CLAUDE_CONTAINER_MERGE_TABLE: claudeContainerMerge,
+      CODING_CLI_MERGE_TABLE: codingCliMerge,
       MERGE_CAVEAT
     }
   });

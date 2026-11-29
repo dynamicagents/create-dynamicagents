@@ -60,7 +60,7 @@ GATEKEEPER_ORIGINS=
 #
 # Running on fewer, or adding one, is the same edit here, in `secrets.required`
 # in wrangler.jsonc, *and* in the pool in
-# `src/agents/claude-container/claude-code.ts`: a name declared and left unset is
+# `src/agents/coding-cli/claude-code.ts`: a name declared and left unset is
 # typed as a definite string that is undefined at runtime, and warns on every
 # local run.
 #

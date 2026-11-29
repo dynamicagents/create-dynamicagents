@@ -108,8 +108,8 @@ const RESERVED = new Set([
  * createA2AWorker(…)`. `task` generates `class TaskHost extends TaskHost`.
  * Neither project parses, and neither is caught by the two sets above — these
  * are not words the language or core's classes reserve, they are names the
- * templates happen to import. A claude-container project also names its config
- * after the tenant in capitals (`CLAUDE_CONTAINER`), so `memory` lands on the
+ * templates happen to import. A coding-cli project also names its config
+ * after the tenant in capitals (`CODING_CLI`), so `memory` lands on the
  * `MEMORY` its agent imports beside it. A global counts as much as an import:
  * `console` as the agent's own name leaves its `console.info` calling the agent.
  *

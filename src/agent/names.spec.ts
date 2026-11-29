@@ -1,7 +1,7 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { type GeneratedFile, projectFiles } from "./files";
-import { claudeContainerSpecs, specs } from "./fixtures";
+import { codingCliSpecs, specs } from "./fixtures";
 import {
   COLLIDES,
   displayName,
@@ -141,14 +141,14 @@ const twice = (file: GeneratedFile): string[] => {
 /**
  * Every shape of every blueprint, because the imports differ: `children.ts`
  * only exists with a sub-agent, `plugins.ts` imports a plugin only when one was
- * asked for, and a claude-container project's modules import what a generic
+ * asked for, and a coding-cli project's modules import what a generic
  * one's never do. A shape left out here is a set of tenant ids nobody refuses.
  */
 const SHAPES = [
   specs.full,
   specs.bare,
-  claudeContainerSpecs.full,
-  claudeContainerSpecs.bare
+  codingCliSpecs.full,
+  codingCliSpecs.bare
 ];
 
 /**

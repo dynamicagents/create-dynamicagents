@@ -1,5 +1,5 @@
 /**
- * The `claude-container` blueprint: every file it writes, by role.
+ * The `coding-cli` blueprint: every file it writes, by role.
  *
  * A parent that hands a task to a Claude Code session in a sandbox container,
  * in a scratchpad, and shares the files it makes as artifact links. No

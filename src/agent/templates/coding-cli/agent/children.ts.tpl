@@ -38,10 +38,10 @@ const SCRATCH_NOTE = [
 
 /** Refused before anything is dispatched: nothing to run a session in. */
 const NO_SCRATCHPAD =
-  "claude_code: there is no scratchpad yet. Call `scratch_open` first, then delegate again.";
+  "coding_session: there is no scratchpad yet. Call `scratch_open` first, then delegate again.";
 
 const NO_CREDENTIAL =
-  "claude_code: no Anthropic credential is configured in this deployment. An operator has to set a `claude setup-token` credential.";
+  "coding_session: no Anthropic credential is configured in this deployment. An operator has to set a `claude setup-token` credential.";
 
 /** The sandbox a caller's scratchpad lives in. One per caller. */
 export const scratchSandbox = (callerKey: string): string =>
@@ -55,7 +55,7 @@ async function prepareSession(
   ctx: SubAgentPrepareContext<unknown, Env>
 ): Promise<Record<string, unknown>> {
   const name = scratchSandbox(ctx.parent.callerKey());
-  const sandbox = ctx.parent.env.CLAUDE_CONTAINER_SANDBOX.getByName(name);
+  const sandbox = ctx.parent.env.CODING_CLI_SANDBOX.getByName(name);
   if (!(await sandbox.checkoutDir())) throw new Error(NO_SCRATCHPAD);
   if (!(await sandbox.claudeAdmit()).ok) throw new Error(NO_CREDENTIAL);
   return { [SANDBOX_RUNTIME_KEY]: name, dir: SCRATCH_DIR };
@@ -92,9 +92,12 @@ function sessionReport(outcome: SessionOutcome): string {
 }
 
 /** A Claude Code session, on the scratchpad the parent opened. */
-export class ClaudeContainerSessionChild extends SubAgent<Env> {
+export class CodingCliSessionChild extends SubAgent<Env> {
   static override spec = {
     ...CLAUDE_CODE_AGENT,
+    // Named for what it is to the parent rather than for the CLI behind it, so
+    // the soul and the parent's model keep the name when the coder changes.
+    name: "coding_session",
     description: [
       "Hand a task to a Claude Code session running in your scratchpad's container.",
       "It has its own tools: it reads, writes and runs files, installs what it needs",
@@ -119,15 +122,13 @@ export class ClaudeContainerSessionChild extends SubAgent<Env> {
     const name = sandboxNameFromRuntime(runtime);
     if (!name) {
       throw new Error(
-        "claude-container: this session carries no sandbox; its spec's prepare names one"
+        "coding-cli: this session carries no sandbox; its spec's prepare names one"
       );
     }
     const dir = typeof runtime?.dir === "string" ? runtime.dir : SCRATCH_DIR;
     return claudeCodeModel({
       sandbox: () =>
-        this.env.CLAUDE_CONTAINER_SANDBOX.getByName(
-          name
-        ) as unknown as SandboxRuns,
+        this.env.CODING_CLI_SANDBOX.getByName(name) as unknown as SandboxRuns,
       storage: this.ctx.storage,
       runId: this.name,
       dir,

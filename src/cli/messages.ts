@@ -1,5 +1,7 @@
 /** What `npm create dynamicagents` prints. Pure, so the spec needs no process. */
 import { BLUEPRINTS } from "../agent/offer/blueprints";
+import { CODERS } from "../agent/offer/coders";
+import type { CoderName } from "../agent/spec";
 import type { GeneratedFile } from "../agent/files";
 // Types only: what this knows about a flag is what it says about one, and the
 // keys it has to say it about.
@@ -76,6 +78,11 @@ export const FLAGS: readonly Flag[] = [
     key: "model",
     spelled: "--model <id>",
     answers: "a Workers AI model id — see the catalogue"
+  },
+  {
+    key: "coder",
+    spelled: "--coder <cli>",
+    answers: "coding-cli: the coding CLI it hands tasks to"
   },
   {
     key: "subagent",
@@ -219,6 +226,21 @@ export const unknownBlueprint = (arg: string): string =>
     BLUEPRINTS.map((b) => `  ${b.value}  ${b.hint}`).join("\n")
   ].join("\n");
 
+export const unknownCoder = (
+  arg: string,
+  coders: readonly CoderName[]
+): string =>
+  [
+    `"${arg}" is not a coding CLI this agent can run. Name one of:`,
+    "",
+    CODERS.filter((c) => coders.includes(c.value))
+      .map((c) => `  ${c.value}  ${c.hint}`)
+      .join("\n")
+  ].join("\n");
+
+export const noCoder = (label: string): string =>
+  `${label} runs no coding CLI, so it takes no --coder.`;
+
 // --- the questions ----------------------------------------------------------
 
 export const askTenant = "What should the agent be called?";
@@ -248,6 +270,8 @@ export const askSubAgent = "Give it a sub-agent to hand research to?";
 
 export const askCapabilities =
   "Anything else it can do? (space to pick, enter for none)";
+
+export const askCoder = "Which coding CLI should it hand its tasks to?";
 
 export const askModel = "Which model should it run on?";
 
@@ -318,7 +342,7 @@ export function nextSteps(dir: string, tenant: string): string {
 }
 
 /**
- * What to do once a `claude-container` project is written. Its soul is written
+ * What to do once a `coding-cli` project is written. Its soul is written
  * already; what nobody else can supply is the credentials and the bucket.
  */
 export function nextStepsContainer(dir: string, tenant: string): string {
@@ -350,7 +374,7 @@ export const wrote = (dir: string): string => `Wrote ${dir}`;
 
 /**
  * What each blueprint's project needs next, by blueprint: a generic agent's
- * soul is the developer's to write, while a claude-container's is written and
+ * soul is the developer's to write, while a coding-cli project's is written and
  * its credentials are not. `messages.spec.ts` holds every blueprint to having
  * both.
  */
@@ -358,13 +382,12 @@ export const NEXT_STEPS: Readonly<
   Record<string, (dir: string, tenant: string) => string>
 > = {
   generic: (dir, tenant) => nextSteps(dir, tenant),
-  "claude-container": (dir, tenant) => nextStepsContainer(dir, tenant)
+  "coding-cli": (dir, tenant) => nextStepsContainer(dir, tenant)
 };
 
 export const OUTRO: Readonly<Record<string, (name: string) => string>> = {
   generic: (name) => `${name} is ready. Write its soul, then deploy it.`,
-  "claude-container": (name) =>
-    `${name} is ready. Fill in .env, then deploy it.`
+  "coding-cli": (name) => `${name} is ready. Fill in .env, then deploy it.`
 };
 
 export const dryRun = "Nothing was written: this was a dry run.";

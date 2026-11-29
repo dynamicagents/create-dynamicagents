@@ -10,21 +10,21 @@ import type { SubAgentClass } from "@dynamicagents/core/subagent";
 import type { StepJob } from "@dynamicagents/core/workflow";
 import type { ContextConfig } from "agents/context";
 import type { LanguageModel, ToolSet } from "ai";
-import { CLAUDE_CONTAINER, SANDBOX_RECLAIM_MS } from "@/config";
+import { CODING_CLI, SANDBOX_RECLAIM_MS } from "@/config";
 import { RETRY_BRIEF } from "@/copy";
 import { agentModel, transientChatError } from "@/model";
 import { sandboxShell, THINK_FILE_TOOLS } from "@/workspace/container";
-import { ClaudeContainerSessionChild, scratchSandbox } from "./children";
-import { claudeContainer } from "./definition";
+import { CodingCliSessionChild, scratchSandbox } from "./children";
+import { codingCli } from "./definition";
 import { parentPlugins } from "./plugins";
 import { shareFileTool } from "./share";
 import { MEMORY, SOUL } from "./soul";
 
 /** This agent's log prefix. */
-const LABEL = "claude-container";
+const LABEL = "coding-cli";
 
 /**
- * The claude-container agent: a parent that hands work to Claude Code sessions
+ * The coding-cli agent: a parent that hands work to Claude Code sessions
  * in a container, and shares what they make.
  *
  * The parent runs on a model of its own (`src/config.ts`) and has no shell and
@@ -34,9 +34,9 @@ const LABEL = "claude-container";
  * subscription credential the container never holds: see
  * `@dynamicagents/plugins/claude-code`.
  */
-export class ClaudeContainerAgent extends StepAgent<Env> {
-  protected readonly compactAfterTokens = CLAUDE_CONTAINER.compactAfterTokens;
-  protected readonly keepRecentTokens = CLAUDE_CONTAINER.keepRecentTokens;
+export class CodingCliAgent extends StepAgent<Env> {
+  protected readonly compactAfterTokens = CODING_CLI.compactAfterTokens;
+  protected readonly keepRecentTokens = CODING_CLI.keepRecentTokens;
 
   /** The caller's one sandbox, which holds the scratchpad. */
   readonly #sandboxName = (): string => scratchSandbox(this.callerKey());
@@ -48,9 +48,9 @@ export class ClaudeContainerAgent extends StepAgent<Env> {
   override getModel(): ThinkModel {
     return agentModel(
       this.env,
-      { modelId: CLAUDE_CONTAINER.modelId, name: this.name },
+      { modelId: CODING_CLI.modelId, name: this.name },
       {
-        agent: claudeContainer.tenant,
+        agent: codingCli.tenant,
         taskId: this.turnTaskId(),
         phase: "turn"
       }
@@ -61,8 +61,8 @@ export class ClaudeContainerAgent extends StepAgent<Env> {
   protected override compactionModel(): LanguageModel {
     return agentModel(
       this.env,
-      { modelId: CLAUDE_CONTAINER.compactionModelId, name: this.name },
-      { agent: claudeContainer.tenant, phase: "compaction" }
+      { modelId: CODING_CLI.compactionModelId, name: this.name },
+      { agent: codingCli.tenant, phase: "compaction" }
     );
   }
 
@@ -79,7 +79,7 @@ export class ClaudeContainerAgent extends StepAgent<Env> {
   }
 
   override getSubAgents(): SubAgentClass[] {
-    return [ClaudeContainerSessionChild];
+    return [CodingCliSessionChild];
   }
 
   /**
@@ -91,10 +91,7 @@ export class ClaudeContainerAgent extends StepAgent<Env> {
     return {
       ...super.getTools(),
       share_file: shareFileTool({
-        exec: sandboxShell(
-          this.env.CLAUDE_CONTAINER_SANDBOX,
-          this.#sandboxName
-        ),
+        exec: sandboxShell(this.env.CODING_CLI_SANDBOX, this.#sandboxName),
         env: this.env,
         owner: () => this.callerKey(),
         origin: () => this.selfOrigin()
@@ -106,12 +103,12 @@ export class ClaudeContainerAgent extends StepAgent<Env> {
    * The turn core configures, minus Think's own file tools: they work on this
    * object's SQLite, not the scratchpad, so a model offered them would read an
    * empty tree or write files no session or person ever sees. The model reasons
-   * at `CLAUDE_CONTAINER`'s effort where it sets one, which an `openai/*` model
+   * at `CODING_CLI`'s effort where it sets one, which an `openai/*` model
    * alone reads.
    */
   override async beforeTurn(ctx: TurnContext): Promise<TurnConfig | void> {
     const base = await super.beforeTurn(ctx);
-    const { reasoningEffort } = CLAUDE_CONTAINER;
+    const { reasoningEffort } = CODING_CLI;
     return {
       ...base,
       activeTools:
@@ -143,7 +140,7 @@ export class ClaudeContainerAgent extends StepAgent<Env> {
     const name = scratchSandbox(this.callerKey());
     try {
       const result =
-        await this.env.CLAUDE_CONTAINER_SANDBOX.getByName(name).reclaimIfIdle(
+        await this.env.CODING_CLI_SANDBOX.getByName(name).reclaimIfIdle(
           SANDBOX_RECLAIM_MS
         );
       if (result.reclaimed) {

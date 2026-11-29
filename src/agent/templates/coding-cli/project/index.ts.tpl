@@ -2,25 +2,25 @@ import { createA2AWorker } from "@dynamicagents/core/worker";
 import { Artifacts, handleArtifactRoute } from "@dynamicagents/core/artifacts";
 
 import { hostManifest } from "./host-manifest";
-import { claudeContainer } from "./agents/claude-container/definition";
+import { codingCli } from "./agents/coding-cli/definition";
 
 // Durable Objects and Workflows must be exported from the Worker entry so the
 // runtime can resolve them by class name: the task host, the pipeline it runs
 // each task as, and the step agent the pipeline's steps run on.
-export { ClaudeContainerHost } from "./agents/claude-container/host";
-export { ClaudeContainerWorkflow } from "./agents/claude-container/workflow";
-export { ClaudeContainerAgent } from "./agents/claude-container/agent";
+export { CodingCliHost } from "./agents/coding-cli/host";
+export { CodingCliWorkflow } from "./agents/coding-cli/workflow";
+export { CodingCliAgent } from "./agents/coding-cli/agent";
 
 // The sub-agent class is a **facet**: it is created beneath the agent, so
 // it needs no wrangler binding and no `new_sqlite_classes` entry, only this
 // export, so `ctx.exports` can resolve it by class name.
-export { ClaudeContainerSessionChild } from "./agents/claude-container/children";
+export { CodingCliSessionChild } from "./agents/coding-cli/children";
 
 // The sandbox, which owns the container, and the egress entrypoint its
 // container's intercepted hosts are served from: the sandbox reaches it through
 // `ctx.exports`, so it has to be exported here too.
-export { ClaudeContainerSandbox } from "./agents/claude-container/sandbox";
-export { ClaudeContainerEgress } from "./agents/claude-container/egress";
+export { CodingCliSandbox } from "./agents/coding-cli/sandbox";
+export { CodingCliEgress } from "./agents/coding-cli/egress";
 
 // `@cloudflare/sandbox`'s, and not optional: a sandbox backs the scratchpad up
 // to R2 through `ctx.exports.DirectoryBackupGateway`, so nothing names it and
@@ -59,7 +59,7 @@ export { Artifacts };
  */
 const a2a = createA2AWorker<Env>({
   manifest: hostManifest,
-  agents: [claudeContainer]
+  agents: [codingCli]
 });
 
 export default {

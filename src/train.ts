@@ -76,7 +76,7 @@ export const RUNTIME = {
  * `scripts/verify-container-env.mjs` fails `npm run check` unless the two are
  * the same version. A range would resolve to whatever is newest on the day of
  * the install, and hand a new project a failing check the day after a release.
- * It moves with the tag in `templates/claude-container/project/Dockerfile.tpl`.
+ * It moves with the tag in `templates/coding-cli/project/Dockerfile.tpl`.
  */
 export const CONTAINER = {
   "@cloudflare/sandbox": "1.0.3",

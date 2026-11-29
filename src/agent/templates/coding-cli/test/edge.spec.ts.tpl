@@ -19,8 +19,8 @@ import worker from "@/index";
  */
 
 /** The one tenant this Worker mounts, and the name on its card. */
-const TENANT = "claude-container";
-const NAME = "Claude Container";
+const TENANT = "coding-cli";
+const NAME = "Coding Cli";
 
 const harness = createAgentHarness({ worker, env, tenant: TENANT });
 

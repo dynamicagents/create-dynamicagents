@@ -5,5 +5,5 @@
  * as a commit, so the identity is a label on local history and nothing else.
  */
 export function gitIdentity(): { name: string; email: string } {
-  return { name: "claude-container", email: "" };
+  return { name: "coding-cli", email: "" };
 }

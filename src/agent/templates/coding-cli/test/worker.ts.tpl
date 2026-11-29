@@ -14,12 +14,12 @@ import { createA2AWorker, defineAgent } from "@dynamicagents/core/worker";
 import { SANDBOX_RUNTIME_KEY } from "@dynamicagents/plugins/sandbox";
 import { RETRY_BRIEF } from "@/copy";
 import { hostManifest } from "@/host-manifest";
-import { ClaudeContainerAgent } from "@/agents/claude-container/agent";
-import { ClaudeContainerSessionChild } from "@/agents/claude-container/children";
-import { ClaudeContainerHost } from "@/agents/claude-container/host";
-import { manifest as claudeContainerManifest } from "@/agents/claude-container/manifest";
-import { ClaudeContainerWorkflow } from "@/agents/claude-container/workflow";
-import { ClaudeContainerSandbox as LiveClaudeContainerSandbox } from "@/agents/claude-container/sandbox";
+import { CodingCliAgent } from "@/agents/coding-cli/agent";
+import { CodingCliSessionChild } from "@/agents/coding-cli/children";
+import { CodingCliHost } from "@/agents/coding-cli/host";
+import { manifest as codingCliManifest } from "@/agents/coding-cli/manifest";
+import { CodingCliWorkflow } from "@/agents/coding-cli/workflow";
+import { CodingCliSandbox as LiveCodingCliSandbox } from "@/agents/coding-cli/sandbox";
 
 /**
  * The Worker the suite runs: this deployment's own, plus the agent on a
@@ -37,7 +37,7 @@ export * from "@/index";
 // Named, not left to the line above: the pool's `ctx.exports` lists what this
 // module exports by name, and a sandbox's harness refuses to start without its
 // egress entrypoint there.
-export { ClaudeContainerEgress, DirectoryBackupGateway } from "@/index";
+export { CodingCliEgress, DirectoryBackupGateway } from "@/index";
 
 /**
  * A container that is stopped and stays stopped: the pool builds the image but
@@ -74,16 +74,16 @@ function stoppedContainer(): Container {
 }
 
 /** The sandbox, bound under its own name, over {@link stoppedContainer}. */
-export class ClaudeContainerSandbox extends LiveClaudeContainerSandbox {
+export class CodingCliSandbox extends LiveCodingCliSandbox {
   protected override containerFor(): Container {
     return stoppedContainer();
   }
 }
 
 export interface TestEnv extends Env {
-  TEST_CLAUDE_CONTAINER_AGENT: DurableObjectNamespace<TestClaudeContainerAgent>;
-  TEST_CLAUDE_CONTAINER_HOST: DurableObjectNamespace<TestClaudeContainerHost>;
-  TEST_CLAUDE_CONTAINER_WORKFLOW: Workflow<TaskParams>;
+  TEST_CODING_CLI_AGENT: DurableObjectNamespace<TestCodingCliAgent>;
+  TEST_CODING_CLI_HOST: DurableObjectNamespace<TestCodingCliHost>;
+  TEST_CODING_CLI_WORKFLOW: Workflow<TaskParams>;
 }
 
 function after(text: string, prefix: string): string | undefined {
@@ -136,7 +136,7 @@ function childRule(view: ModelTurnView): MockStep {
   return { text: `child did: ${view.lastUserText}` };
 }
 
-// --- claude-container -------------------------------------------------------
+// --- coding-cli -------------------------------------------------------
 
 /**
  * The session's spec with a scratchpad nobody has to open: the real `prepare`
@@ -145,14 +145,14 @@ function childRule(view: ModelTurnView): MockStep {
  * spec that reaches the real model finds a sandbox named.
  */
 const SESSION_SPEC = {
-  ...ClaudeContainerSessionChild.spec,
+  ...CodingCliSessionChild.spec,
   prepare: async () => ({
     [SANDBOX_RUNTIME_KEY]: "test-sandbox",
     dir: "/workspace/scratch"
   })
 } as SubAgentSpec<never, never>;
 
-export class TestClaudeContainerSessionChild extends ClaudeContainerSessionChild {
+export class TestCodingCliSessionChild extends CodingCliSessionChild {
   static override spec = SESSION_SPEC;
   override getModel(): ThinkModel {
     return scriptedModel(childRule);
@@ -160,25 +160,24 @@ export class TestClaudeContainerSessionChild extends ClaudeContainerSessionChild
 }
 
 /** The real agent on a scripted model. `delegate:` starts a session. */
-export class TestClaudeContainerAgent extends ClaudeContainerAgent {
+export class TestCodingCliAgent extends CodingCliAgent {
   override getModel(): ThinkModel {
-    return scriptedModel(parentRule("claude_code"));
+    return scriptedModel(parentRule("coding_session"));
   }
   override getSubAgents(): SubAgentClass[] {
-    return [TestClaudeContainerSessionChild];
+    return [TestCodingCliSessionChild];
   }
 }
 
-/** `claude-container`'s host, pointed at the scripted pipeline. */
-export class TestClaudeContainerHost extends ClaudeContainerHost {
-  protected override readonly workflowBinding =
-    "TEST_CLAUDE_CONTAINER_WORKFLOW";
-  protected override readonly hostBinding = "TEST_CLAUDE_CONTAINER_HOST";
+/** `coding-cli`'s host, pointed at the scripted pipeline. */
+export class TestCodingCliHost extends CodingCliHost {
+  protected override readonly workflowBinding = "TEST_CODING_CLI_WORKFLOW";
+  protected override readonly hostBinding = "TEST_CODING_CLI_HOST";
 }
 
-/** `claude-container`'s pipeline, on the scripted agent. */
-export class TestClaudeContainerWorkflow extends ClaudeContainerWorkflow {
-  protected override readonly coder = "TEST_CLAUDE_CONTAINER_AGENT";
+/** `coding-cli`'s pipeline, on the scripted agent. */
+export class TestCodingCliWorkflow extends CodingCliWorkflow {
+  protected override readonly coder = "TEST_CODING_CLI_AGENT";
   override run(event: WorkflowEvent<TaskParams>, step: WorkflowStep) {
     return super.run(event, step);
   }
@@ -190,9 +189,9 @@ const a2a = createA2AWorker<TestEnv>({
   manifest: hostManifest,
   agents: [
     defineAgent({
-      tenant: "claude-container",
-      manifest: claudeContainerManifest,
-      agent: (env: TestEnv) => env.TEST_CLAUDE_CONTAINER_HOST
+      tenant: "coding-cli",
+      manifest: codingCliManifest,
+      agent: (env: TestEnv) => env.TEST_CODING_CLI_HOST
     })
   ]
 });

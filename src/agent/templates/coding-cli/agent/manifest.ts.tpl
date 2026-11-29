@@ -11,7 +11,7 @@ import type { AgentManifest } from "@dynamicagents/core/a2a";
  * route here, and what belongs on it is what they can act on.
  */
 export const manifest: AgentManifest = {
-  name: "Claude Container",
+  name: "Coding Cli",
   description:
     "Gets a task done with Claude Code sessions running in a container with a full shell: they write and run code, process files and fetch from the web. Replies with what was done and links to the files it made.",
   version: "0.1.0",

@@ -52,28 +52,28 @@ export default defineConfig({
         // Durable Object classes, so without one here the parent cannot create
         // it. Hence the real session and the scripted one, each bound below.
         durableObjects: {
-          TEST_CLAUDE_CONTAINER_HOST: {
-            className: "TestClaudeContainerHost",
+          TEST_CODING_CLI_HOST: {
+            className: "TestCodingCliHost",
             useSQLite: true
           },
-          TEST_CLAUDE_CONTAINER_AGENT: {
-            className: "TestClaudeContainerAgent",
+          TEST_CODING_CLI_AGENT: {
+            className: "TestCodingCliAgent",
             useSQLite: true
           },
-          CLAUDE_CONTAINER_SESSION_CHILD: {
-            className: "ClaudeContainerSessionChild",
+          CODING_CLI_SESSION_CHILD: {
+            className: "CodingCliSessionChild",
             useSQLite: true
           },
-          TEST_CLAUDE_CONTAINER_SESSION_CHILD: {
-            className: "TestClaudeContainerSessionChild",
+          TEST_CODING_CLI_SESSION_CHILD: {
+            className: "TestCodingCliSessionChild",
             useSQLite: true
           }
         },
         // The scripted pipeline, beside the real one `wrangler.jsonc` binds.
         workflows: {
-          TEST_CLAUDE_CONTAINER_WORKFLOW: {
-            name: "test-claude-container-workflow",
-            className: "TestClaudeContainerWorkflow"
+          TEST_CODING_CLI_WORKFLOW: {
+            name: "test-coding-cli-workflow",
+            className: "TestCodingCliWorkflow"
           }
         }
       }

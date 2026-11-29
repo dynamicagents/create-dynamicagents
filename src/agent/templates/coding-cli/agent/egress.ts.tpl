@@ -7,7 +7,7 @@ import {
 } from "@dynamicagents/plugins/sandbox";
 
 /**
- * What `claude-container`'s sandboxes may reach as the deployment, each host
+ * What `coding-cli`'s sandboxes may reach as the deployment, each host
  * declared by the plugin that needs it. `./sandbox.ts`'s config and the
  * entrypoint below both read this one list, so what is intercepted and what
  * serves it cannot disagree.
@@ -21,12 +21,12 @@ import {
  * can send what it holds anywhere), and what holds is that it holds no
  * credential.
  */
-export const CLAUDE_CONTAINER_EGRESS: readonly SandboxEgressRule[] = [
-  claudeCodeEgress({ label: "claude-container-egress" })
+export const CODING_CLI_EGRESS: readonly SandboxEgressRule[] = [
+  claudeCodeEgress({ label: "coding-cli-egress" })
 ];
 
 /** Where those hosts are intercepted to. `src/index.ts` exports it, so it is on `ctx.exports`. */
-export class ClaudeContainerEgress extends WorkerEntrypoint<
+export class CodingCliEgress extends WorkerEntrypoint<
   Env,
   { routes: readonly EgressRoute[] }
 > {
@@ -35,7 +35,7 @@ export class ClaudeContainerEgress extends WorkerEntrypoint<
       request,
       this.ctx.props.routes,
       this.env as unknown as Readonly<Record<string, unknown>>,
-      CLAUDE_CONTAINER_EGRESS
+      CODING_CLI_EGRESS
     );
   }
 }

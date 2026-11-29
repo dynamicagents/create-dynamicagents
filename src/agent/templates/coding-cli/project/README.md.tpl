@@ -1,4 +1,4 @@
-# Claude Container
+# Coding Cli
 
 Gets a task done with Claude Code sessions running in a container with a full
 shell, and shares the files they make as links.
@@ -16,7 +16,7 @@ with `npm create dynamicagents`.
 - **No credential enters the container.** The Claude subscription credential is
   swapped in on the Worker side, on the way out.
 - **One Worker, one agent.** This deployment serves exactly this agent, as the
-  A2A tenant `claude-container`, with its own wrangler config, bindings and
+  A2A tenant `coding-cli`, with its own wrangler config, bindings and
   signing key.
 
 > **A paid Cloudflare Workers plan is required.** There is no free-tier
@@ -48,7 +48,7 @@ Before the first deploy, create the bucket the sandbox backs its scratchpad up
 to (its name is in `wrangler.jsonc`):
 
 ```bash
-npx wrangler r2 bucket create claude-container-sandbox-backups
+npx wrangler r2 bucket create coding-cli-sandbox-backups
 ```
 
 To ship, set the same secrets with `wrangler secret put` (or push the file with
@@ -60,9 +60,9 @@ npm run deploy     # builds the sandbox daemon, the image, and the Worker
 
 Then register the agent with your gatekeeper:
 
-| endpoint                    | tenant id          |
-| --------------------------- | ------------------ |
-| `https://<your-worker>/a2a` | `claude-container` |
+| endpoint                    | tenant id    |
+| --------------------------- | ------------ |
+| `https://<your-worker>/a2a` | `coding-cli` |
 
 A tenant is required on every request: there is no default agent and no
 implicit routing. The card at `/.well-known/agent-card.json` describes the
@@ -129,7 +129,7 @@ Then:
 1. Put the URL it prints in `.env`:
    `GATEKEEPER_ORIGINS=["https://<name>.trycloudflare.com"]`.
 2. Give the gatekeeper that same URL as its own origin, the one its tokens name.
-3. Register `http://localhost:8787/a2a` with it, tenant `claude-container`.
+3. Register `http://localhost:8787/a2a` with it, tenant `coding-cli`.
 4. Restart `npm run dev`, which reads `.env` only when it starts.
 
 A quick tunnel gets a new URL every time it starts, and both `.env` and the
@@ -155,14 +155,14 @@ why: the reason is in the terminal running `npm run dev`.
 
 ## The files you will actually edit
 
-| file                                                                                 | what it decides                                                       |
-| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| [`src/agents/claude-container/soul.ts`](src/agents/claude-container/soul.ts)         | How the agent works: when it delegates, how it checks, what it sends. |
-| [`src/agents/claude-container/children.ts`](src/agents/claude-container/children.ts) | What a Claude Code session is told, and what the agent hears back.    |
-| [`src/agents/claude-container/plugins.ts`](src/agents/claude-container/plugins.ts)   | What the agent can do itself.                                         |
-| [`src/agents/claude-container/manifest.ts`](src/agents/claude-container/manifest.ts) | What it advertises to a gatekeeper.                                   |
-| [`src/config.ts`](src/config.ts)                                                     | Its model, the sessions' model and limits, the sandbox's size.        |
-| [`wrangler.jsonc`](wrangler.jsonc)                                                   | The container image, the pinned Claude Code version, every binding.   |
+| file                                                                     | what it decides                                                       |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| [`src/agents/coding-cli/soul.ts`](src/agents/coding-cli/soul.ts)         | How the agent works: when it delegates, how it checks, what it sends. |
+| [`src/agents/coding-cli/children.ts`](src/agents/coding-cli/children.ts) | What a Claude Code session is told, and what the agent hears back.    |
+| [`src/agents/coding-cli/plugins.ts`](src/agents/coding-cli/plugins.ts)   | What the agent can do itself.                                         |
+| [`src/agents/coding-cli/manifest.ts`](src/agents/coding-cli/manifest.ts) | What it advertises to a gatekeeper.                                   |
+| [`src/config.ts`](src/config.ts)                                         | Its model, the sessions' model and limits, the sandbox's size.        |
+| [`wrangler.jsonc`](wrangler.jsonc)                                       | The container image, the pinned Claude Code version, every binding.   |
 
 [`AGENTS.md`](AGENTS.md) is the rest: where everything goes, what the tests pin,
 the invariants worth knowing, and how to move the pinned Claude Code version.

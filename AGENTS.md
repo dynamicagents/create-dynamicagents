@@ -99,10 +99,13 @@ holding the text verbatim, and the module that binds its variation.
 
 ### A blueprint ported whole
 
-`templates/claude-container/` is the exception to the pairs above, and it is one
+`templates/coding-cli/` is the exception to the pairs above, and it is one
 on purpose. Its files are working files of a real project whose tenant is
-`claude-container`, held byte for byte apart from the few markers below, so
-the project can be run, diffed and edited as one. `templates/shared/retenant.ts`
+`coding-cli`, held byte for byte apart from the few markers below, so
+the project can be run, diffed and edited as one. The blueprint and its default tenant
+are `coding-cli` too, so the default project is the template as written. A
+template tenant has to be two words, because `retenant` tells spellings apart by
+their form, and a one-word id spells its kebab and camel names alike. `templates/shared/retenant.ts`
 swaps the tenant's spellings for the one a user chose, and the pins `src/train.ts`
 owns are the only other variation inside a file besides the answers it shares
 with the generic blueprint:
@@ -138,9 +141,9 @@ hold a user's `.vscode` or `.idea`, which a write leaves where they are.
 `finishByHand` lists the same prettier over the entries it wrote when the
 install does not finish. A generic project is written formatted, so the step
 changes nothing there, and `formatting.spec.ts` still holds that output to being
-formatted as written. `src/agent/claude-container.spec.ts` holds the rest: the
+formatted as written. `src/agent/coding-cli.spec.ts` holds the rest: the
 file list, no spelling of the template's tenant left behind, the wiring between
-files, and every file already formatted for `claude-container` itself.
+files, and every file already formatted for `coding-cli` itself.
 
 ### A generated file is a real file
 
@@ -255,7 +258,7 @@ Two rules follow, and breaking either is invisible until somebody's first run:
   `wrangler.jsonc`, which core holds together through the plugin's `requires`
   when the agent starts, so one without the other is an agent that throws on
   its first request; and the skill on the card wherever the blueprint's card
-  advertises what its tools do. The generic card does; `claude-container`'s
+  advertises what its tools do. The generic card does; `coding-cli`'s
   advertises the task, not its parent's own tools, so its browser
   adds no skill (`src/agent/offer/capabilities.ts`).
 - **A flag arrives whole** too, on this side of the line — the entry in

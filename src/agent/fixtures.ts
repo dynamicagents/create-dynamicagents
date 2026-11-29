@@ -46,21 +46,23 @@ export const specs = {
 } as const;
 
 /**
- * The claude-container blueprint, with the browser and without it. Apart from
+ * The coding-cli blueprint, with the browser and without it. Apart from
  * {@link specs} because a generic spec iterating those has nothing to say about
  * this blueprint's files; a spec about every blueprint reads both.
  */
-export const claudeContainerSpecs = {
+export const codingCliSpecs = {
   full: {
     ...base("support"),
-    blueprint: "claude-container",
-    subAgent: "claude_code",
+    blueprint: "coding-cli",
+    subAgent: "coding_session",
+    coder: "claude-code",
     capabilities: ["browser"]
   } as AgentSpec,
   bare: {
     ...base("support"),
-    blueprint: "claude-container",
-    subAgent: "claude_code"
+    blueprint: "coding-cli",
+    subAgent: "coding_session",
+    coder: "claude-code"
   } as AgentSpec
 } as const;
 

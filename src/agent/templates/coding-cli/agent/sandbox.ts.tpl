@@ -8,13 +8,13 @@ import {
   SandboxObjectBase,
   type SandboxObjectConfig
 } from "@dynamicagents/plugins/sandbox";
-import { CLAUDE_CONTAINER_SANDBOX_INSTANCE, SANDBOX_ADAPTER } from "@/config";
+import { CODING_CLI_SANDBOX_INSTANCE, SANDBOX_ADAPTER } from "@/config";
 import { sandboxConfigFor } from "@/workspace/container";
 import { claudeCredentials, CREDENTIALS_KEY } from "./claude-code";
-import { CLAUDE_CONTAINER_EGRESS } from "./egress";
+import { CODING_CLI_EGRESS } from "./egress";
 
 /**
- * `claude-container`'s sandbox, bound as `CLAUDE_CONTAINER_SANDBOX`: one
+ * `coding-cli`'s sandbox, bound as `CODING_CLI_SANDBOX`: one
  * container per caller, whose disk holds the caller's scratchpad, and the
  * Claude Code sessions that run in it.
  *
@@ -24,7 +24,7 @@ import { CLAUDE_CONTAINER_EGRESS } from "./egress";
  * The egress leases from the sandbox a request came from, so the container
  * never holds a credential.
  */
-export class ClaudeContainerSandbox
+export class CodingCliSandbox
   extends SandboxObjectBase<Env>
   implements CredentialLease
 {
@@ -43,18 +43,18 @@ export class ClaudeContainerSandbox
 
   protected sandboxConfig(): SandboxObjectConfig {
     return sandboxConfigFor(this.env, this.ctx, {
-      label: "claude-container-sandbox",
+      label: "coding-cli-sandbox",
       adapter: SANDBOX_ADAPTER,
-      instance: CLAUDE_CONTAINER_SANDBOX_INSTANCE,
+      instance: CODING_CLI_SANDBOX_INSTANCE,
       // The plugin requires one; nothing in this project calls `startInstall`,
       // so it never runs.
       installPlan: DEFAULT_INSTALL_PLAN,
       egress: {
-        entrypoint: this.ctx.exports.ClaudeContainerEgress,
-        self: "CLAUDE_CONTAINER_SANDBOX",
-        rules: CLAUDE_CONTAINER_EGRESS
+        entrypoint: this.ctx.exports.CodingCliEgress,
+        self: "CODING_CLI_SANDBOX",
+        rules: CODING_CLI_EGRESS
       },
-      backupPrefix: "claude-container/"
+      backupPrefix: "coding-cli/"
     });
   }
 

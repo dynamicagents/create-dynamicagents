@@ -22,7 +22,7 @@ export const parentPlugins = (
   env: Env,
   sandboxName: () => string
 ): AgentPlugin<Env>[] => {
-  const binding = env.CLAUDE_CONTAINER_SANDBOX;
+  const binding = env.CODING_CLI_SANDBOX;
   return [
     // $when browser
     browser({ binding: env.BROWSER, loader: env.LOADER }),

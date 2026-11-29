@@ -1,11 +1,11 @@
 /**
- * The `claude-container` blueprint: a parent that hands a task to a Claude Code
+ * The `coding-cli` blueprint: a parent that hands a task to a Claude Code
  * session in a sandbox container, in a scratchpad, and shares the files it
  * makes as artifact links. No repository and no GitHub credential.
  *
  * Unlike the generic blueprint, whose files are each a template and a module
  * binding its variation, every file here is a working file of a real project
- * whose tenant is `claude-container`. The variations inside a file are the
+ * whose tenant is `coding-cli`. The variations inside a file are the
  * tenant, swapped by `../shared/retenant.ts`; the answers it shares with the
  * generic blueprint, its turn's model, its description (on its card and atop its
  * README) and whether it has the browser; and the pins
@@ -34,7 +34,7 @@ import { hostManifestTs } from "../shared/host-manifest";
 import { render } from "../shared/render";
 import { retenant } from "../shared/retenant";
 import { quoted, stringProp } from "../shared/text";
-import { claudeContainerPackageJson } from "./package-json";
+import { codingCliPackageJson } from "./package-json";
 import { TEMPLATE } from "./template";
 
 /** The one match of `line` in `source`, or a sentence naming what drifted. */
@@ -42,7 +42,7 @@ function only(source: string, line: RegExp, what: string): void {
   const found = source.match(line)?.length ?? 0;
   if (found !== 1) {
     throw new Error(
-      `claude-container's ${what} has ${found} matching lines where one is expected`
+      `coding-cli's ${what} has ${found} matching lines where one is expected`
     );
   }
 }
@@ -87,7 +87,7 @@ export function withReadmeDescription(
   const opening = /^(# [^\n]*\n\n)[^\n]+(?:\n[^\n]+)*(?=\n\n)/;
   if (!opening.test(source)) {
     throw new Error(
-      "claude-container's README.md has no opening paragraph under its title"
+      "coding-cli's README.md has no opening paragraph under its title"
     );
   }
   return source.replace(
@@ -102,8 +102,18 @@ interface File {
   contents: string;
 }
 
+/**
+ * The coder every file here is written for. Narrower than `CoderName` on
+ * purpose: a coder added there fails `tsc` where `../../files.ts` calls this,
+ * until there are files for it, rather than writing a project that names it
+ * and runs Claude Code.
+ */
+type WrittenFor = "claude-code";
+
 /** The whole project, in the order a reader would meet it. */
-export function claudeContainerFiles(spec: AgentSpec): File[] {
+export function codingCliFiles(
+  spec: AgentSpec & { coder?: WrittenFor }
+): File[] {
   const t = TEMPLATE;
   const n = names(spec.tenant);
   const port = (path: string, source: string): File => ({
@@ -114,7 +124,7 @@ export function claudeContainerFiles(spec: AgentSpec): File[] {
   const browser = spec.capabilities.includes("browser");
 
   return [
-    file("package.json", claudeContainerPackageJson(spec)),
+    file("package.json", codingCliPackageJson(spec)),
     port(
       "wrangler.jsonc",
       render(t.wranglerJsonc, {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { projectFiles } from "../../files";
-import { claudeContainerSpecs, specs } from "../../fixtures";
+import { codingCliSpecs, specs } from "../../fixtures";
 import {
-  claudeContainerSteps,
+  codingCliSteps,
   MERGE_CAVEAT,
   type MergeStep,
   mergeSteps
@@ -57,16 +57,16 @@ const wiring = (): string[] => {
 };
 
 /**
- * What a claude-container agent brings into a generic project, derived: every
- * file outside the agent's directory of a claude-container project that the
+ * What a coding-cli agent brings into a generic project, derived: every
+ * file outside the agent's directory of a coding-cli project that the
  * generic project of the same answers lacks or spells differently. Both
  * shapes, because the browser changes the wiring of each.
  */
-const claudeContainerWiring = (): string[] => {
+const codingCliWiring = (): string[] => {
   const differs = new Set<string>();
   for (const [generic, container] of [
-    [specs.full, claudeContainerSpecs.full],
-    [specs.bare, claudeContainerSpecs.bare]
+    [specs.full, codingCliSpecs.full],
+    [specs.bare, codingCliSpecs.bare]
   ] as const) {
     const base = outside(generic);
     for (const [path, contents] of outside(container)) {
@@ -122,21 +122,21 @@ describe("mergeSteps", () => {
     }
   });
 
-  it("names everything a claude-container agent brings into a generic project", () => {
-    // Derived as above: a claude-container file outside the agent's directory
+  it("names everything a coding-cli agent brings into a generic project", () => {
+    // Derived as above: a coding-cli file outside the agent's directory
     // that a generic project lacks, or spells differently, is one a merge has
     // to bring or reconcile, so it fails here until a step names it.
-    const steps = [...mergeSteps(n.dir), ...claudeContainerSteps];
-    for (const path of claudeContainerWiring()) {
+    const steps = [...mergeSteps(n.dir), ...codingCliSteps];
+    for (const path of codingCliWiring()) {
       expect(under(steps, path), `${path} is not in the merge recipe`).toBe(
         true
       );
     }
   });
 
-  it("names nothing a claude-container agent does not bring", () => {
-    const wired = claudeContainerWiring();
-    for (const step of claudeContainerSteps) {
+  it("names nothing a coding-cli agent does not bring", () => {
+    const wired = codingCliWiring();
+    for (const step of codingCliSteps) {
       const real = wired.some(
         (path) => path === step.path || path.startsWith(step.path)
       );
@@ -146,8 +146,8 @@ describe("mergeSteps", () => {
     }
   });
 
-  it("says what to do with each file a claude-container agent brings", () => {
-    for (const step of claudeContainerSteps) {
+  it("says what to do with each file a coding-cli agent brings", () => {
+    for (const step of codingCliSteps) {
       expect(step.what.trim().endsWith("."), step.path).toBe(true);
     }
   });
@@ -165,7 +165,7 @@ describe("the generated AGENTS.md", () => {
   )!.contents;
 
   it("carries the recipe, because that is the file the merger reads", () => {
-    for (const step of [...mergeSteps(n.dir), ...claudeContainerSteps]) {
+    for (const step of [...mergeSteps(n.dir), ...codingCliSteps]) {
       expect(agents, step.path).toContain(step.path);
     }
     expect(agents).toContain(MERGE_CAVEAT);

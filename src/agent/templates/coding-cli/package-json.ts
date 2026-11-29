@@ -15,7 +15,7 @@ const sorted = (map: Record<string, string>): Record<string, string> =>
   );
 
 /**
- * `package.json` for the `claude-container` blueprint.
+ * `package.json` for the `coding-cli` blueprint.
  *
  * The generic blueprint's manifest plus what a container adds: plugins and zod
  * always, the sandbox package at the exact version its `Dockerfile` names, and
@@ -25,7 +25,7 @@ const sorted = (map: Record<string, string>): Record<string, string> =>
  * the daemon because the test pool builds the image, which copies it in, and a
  * fresh clone has none: `container/` is ignored.
  */
-export const claudeContainerPackageJson = (spec: AgentSpec): string =>
+export const codingCliPackageJson = (spec: AgentSpec): string =>
   jsonFile({
     name: spec.tenant,
     version: "0.1.0",

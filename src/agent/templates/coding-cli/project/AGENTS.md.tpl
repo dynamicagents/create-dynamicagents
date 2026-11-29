@@ -1,7 +1,7 @@
-# AGENTS.md: working in `claude-container`
+# AGENTS.md: working in `coding-cli`
 
-One Worker, one agent. `Claude Container` is a **tenant** of this deployment,
-reached over A2A at `/a2a` with `params.tenant` set to `claude-container`.
+One Worker, one agent. `Coding Cli` is a **tenant** of this deployment,
+reached over A2A at `/a2a` with `params.tenant` set to `coding-cli`.
 
 It hands work to Claude Code. Its own model, on Workers AI, opens a scratchpad,
 briefs, checks and replies; it has no shell and no editor. Every write is a
@@ -28,20 +28,20 @@ is no free-tier path in this project.
 
 ## Where a thing goes
 
-| You are changing…                                         | It goes in                                |
-| --------------------------------------------------------- | ----------------------------------------- |
-| how the agent works: when it delegates, checks, shares    | `src/agents/claude-container/soul.ts`     |
-| what the agent can do itself                              | `src/agents/claude-container/plugins.ts`  |
-| a session: its spec, its brief, what the agent hears      | `src/agents/claude-container/children.ts` |
-| what it advertises to a gatekeeper                        | `src/agents/claude-container/manifest.ts` |
-| the steps its task runs                                   | `src/agents/claude-container/workflow.ts` |
-| model ids, compaction, the sandbox's size, session limits | `src/config.ts`                           |
-| the image, the pinned Claude Code version, every binding  | `Dockerfile`, `wrangler.jsonc`            |
-| how the sandbox and its scratchpad are addressed          | `src/workspace/`                          |
-| what a person reads when a task ends badly                | `src/copy.ts`                             |
-| what the model is told about a domain                     | the plugin that owns that domain          |
-| cancellation, recovery, idempotency, delegation           | **`@dynamicagents/core`**, not here       |
-| the Durable Object a capability runs in                   | **`@dynamicagents/plugins`**, not here    |
+| You are changing…                                         | It goes in                             |
+| --------------------------------------------------------- | -------------------------------------- |
+| how the agent works: when it delegates, checks, shares    | `src/agents/coding-cli/soul.ts`        |
+| what the agent can do itself                              | `src/agents/coding-cli/plugins.ts`     |
+| a session: its spec, its brief, what the agent hears      | `src/agents/coding-cli/children.ts`    |
+| what it advertises to a gatekeeper                        | `src/agents/coding-cli/manifest.ts`    |
+| the steps its task runs                                   | `src/agents/coding-cli/workflow.ts`    |
+| model ids, compaction, the sandbox's size, session limits | `src/config.ts`                        |
+| the image, the pinned Claude Code version, every binding  | `Dockerfile`, `wrangler.jsonc`         |
+| how the sandbox and its scratchpad are addressed          | `src/workspace/`                       |
+| what a person reads when a task ends badly                | `src/copy.ts`                          |
+| what the model is told about a domain                     | the plugin that owns that domain       |
+| cancellation, recovery, idempotency, delegation           | **`@dynamicagents/core`**, not here    |
+| the Durable Object a capability runs in                   | **`@dynamicagents/plugins`**, not here |
 
 If you find yourself writing durable-execution logic here, that is the signal it
 belongs in core instead. If you find yourself writing the object a container
@@ -67,10 +67,10 @@ run `npm run types` after any change to `wrangler.jsonc`.
 
 ### The tests, and what each is for
 
-| file                            | what it pins                                                                                                       |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `test/edge.spec.ts`             | The zero-trust edge with no model involved: the signed card, the JWKS, and what an unauthenticated call gets.      |
-| `test/claude-container.spec.ts` | A task through the real host and workflow on a scripted session, the refusal with no scratchpad, and `share_file`. |
+| file                      | what it pins                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `test/edge.spec.ts`       | The zero-trust edge with no model involved: the signed card, the JWKS, and what an unauthenticated call gets.      |
+| `test/coding-cli.spec.ts` | A task through the real host and workflow on a scripted session, the refusal with no scratchpad, and `share_file`. |
 
 Nothing in the suite reaches a real model or starts a container:
 `test/worker.ts` is this Worker with the agent's and the sessions' models
@@ -119,7 +119,7 @@ used for `SANDBOX_RECLAIM_MS`, backups included. Share what should be kept.
 
 ## Adding a second agent to this Worker
 
-Everything specific to this agent is in `src/agents/claude-container/`, and every
+Everything specific to this agent is in `src/agents/coding-cli/`, and every
 class, binding and workflow name derives from the tenant id, so another agent
 with a different tenant id cannot collide with it. Unlike a generated generic
 agent, this one also reaches outside its directory: `src/config.ts`,
