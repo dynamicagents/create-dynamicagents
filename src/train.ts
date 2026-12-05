@@ -26,8 +26,8 @@
 
 /** The train itself: what the generated code is written against. */
 export const TRAIN = {
-  core: ">=0.19.0 <0.20.0",
-  plugins: ">=0.19.0 <0.20.0"
+  core: ">=0.20.0 <0.21.0",
+  plugins: ">=0.20.0 <0.21.0"
 } as const;
 
 /**
@@ -98,7 +98,7 @@ export const TOOLCHAIN = {
    * compatibility date too.
    */
   "@cloudflare/vitest-plugin": "^1.5.1",
-  "@types/node": "^24.19.2",
+  "@types/node": "^26.6.11",
   eslint: "^10.14.0",
   prettier: "^3.9.6",
   typescript: "^6.0.3",
@@ -176,10 +176,10 @@ export function compatibilityDateOf(workerd: string): string {
 export const COMPATIBILITY_DATE = compatibilityDateOf(WORKERD);
 
 /** The Node a generated project requires, as `engines` spells it. */
-export const NODE_ENGINE = ">=24";
+export const NODE_ENGINE = ">=26";
 
 /** The `.nvmrc` a generated project ships, matching {@link NODE_ENGINE}. */
-export const NODE_VERSION = "24";
+export const NODE_VERSION = "26";
 
 /**
  * The model a generated agent runs unless one is named.

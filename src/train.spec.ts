@@ -21,7 +21,7 @@ const major = (range: string): string =>
 
 describe("the Node a generated project asks for", () => {
   it("is typed at the major its engine and its .nvmrc name", () => {
-    // Types ahead of the runtime is the failure worth a spec: a Node 26-only
+    // Types ahead of the runtime is the failure worth a spec: a Node 28-only
     // API would pass both generated `tsc` projects and then throw on the Node
     // the project requires. The three move together or not at all.
     expect(major(NODE_ENGINE)).toBe(NODE_VERSION);

@@ -29,8 +29,7 @@ function harnessFor(label: string) {
     identity: {
       key: `coding-cli:${label}:${crypto.randomUUID()}`,
       name: "Spec Caller",
-      kind: "custom",
-      workspaceId: 1
+      kind: "custom"
     }
   });
 }

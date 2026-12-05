@@ -13,7 +13,7 @@ bindings, migration tag and signing key, reached over A2A as its own tenant.
 Gates and leaders are a work in progress; follow them at
 [dynamicagents.dev](https://dynamicagents.dev).
 
-Requires Node 24 or later, and a **paid Cloudflare Workers plan**: the models a
+Requires Node 26 or later, and a **paid Cloudflare Workers plan**: the models a
 generated agent runs on are not served on the free tier, and neither is Browser
 Rendering. There is no free-tier path.
 

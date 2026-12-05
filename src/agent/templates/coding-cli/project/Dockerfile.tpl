@@ -16,9 +16,9 @@
 # run through. Its tag follows the `@cloudflare/sandbox` the plugins install.
 FROM docker.io/cloudflare/sandbox:1.0.3 AS shim
 
-FROM docker.io/node:24-trixie-slim
+FROM docker.io/node:26-trixie-slim
 
-# Node 24, the major this project's own `.nvmrc` names, so what a session
+# Node 26, the major this project's own `.nvmrc` names, so what a session
 # builds runs on the Node this project does.
 #
 # `procps` for `pkill`, which a cancelled command is ended with. `xxd` is its
