@@ -21,7 +21,7 @@ const major = (range: string): string =>
 
 describe("the Node a generated project asks for", () => {
   it("is typed at the major its engine and its .nvmrc name", () => {
-    // Types ahead of the runtime is the failure worth a spec: a Node 26-only
+    // Types ahead of the runtime is the failure worth a spec: a Node 28-only
     // API would pass both generated `tsc` projects and then throw on the Node
     // the project requires. The three move together or not at all.
     expect(major(NODE_ENGINE)).toBe(NODE_VERSION);
@@ -104,5 +104,13 @@ describe("the fixtures the specs generate from", () => {
     // so a guard that only knew about `"` would pass on it.
     expect(source).not.toMatch(/["'`]@cf\//);
     expect(DEFAULT_MODEL_ID).toMatch(/^@cf\//);
+  });
+
+  // Pinned as a literal because every other spec reads the constant: moving it
+  // changes every generic project's turn and compaction model and has to match
+  // the line coding-cli's template names, so it is a decision a diff
+  // should show. `glm-5.3-flash` was retired by Workers AI on 2026-11-20.
+  it("is the model the train decided on", () => {
+    expect(DEFAULT_MODEL_ID).toBe("@cf/zai-org/glm-5.3");
   });
 });

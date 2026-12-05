@@ -5,6 +5,7 @@ import {
   asDescription,
   asKind,
   asModelId,
+  asCoder,
   asTenant,
   DESCRIPTION_MAX,
   replyTo,
@@ -88,6 +89,17 @@ describe("the judges", () => {
     expect(problemIn(asDescription("\nA demo\nagent\n"))).toMatch(/one line/i);
     // And nothing but terminators is nothing at all, not one empty line.
     expect(problemIn(asDescription("\n\n"))).toMatch(/card/);
+  });
+});
+
+describe("asCoder", () => {
+  it("takes a coder the blueprint runs, and names them when it does not", () => {
+    expect(valueIn(asCoder(["claude-code"])("Claude-Code"))).toBe(
+      "claude-code"
+    );
+    const problem = problemIn(asCoder(["claude-code"])("codex"));
+    expect(problem).toContain("codex");
+    expect(problem).toContain("claude-code");
   });
 });
 
