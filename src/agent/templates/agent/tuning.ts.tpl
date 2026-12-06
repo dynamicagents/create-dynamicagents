@@ -1,4 +1,4 @@
-import type { Reconcile } from "@dynamicagents/core/workflow";
+import type { Reconcile } from "@dynamicagents/agents-core/workflow";
 
 /**
  * What this agent tunes. Core ships no numbers, so each one here is chosen.

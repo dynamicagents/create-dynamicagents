@@ -36,11 +36,11 @@ export function agentsMd(spec: AgentSpec, n: AgentNames): string {
       ],
       [
         "cancellation, recovery, idempotency, delegation",
-        "**`@dynamicagents/core`** — not here"
+        "**`@dynamicagents/agents-core`** — not here"
       ],
       [
         "the Durable Object a capability runs in",
-        "**`@dynamicagents/plugins`** — not here"
+        "**`@dynamicagents/agents-plugins`** — not here"
       ]
     ]
   );

@@ -67,7 +67,7 @@ const packageOf = (spec) =>
  * project's imports in every one of them, and prose such as "not given" from
  * "given false" besides. Bundling makes that worse rather than better: all of
  * those template literals now sit in the one file checked below, where a regex
- * would read `@dynamicagents/core` as a dependency of this package. A specifier
+ * would read `@dynamicagents/agents-core` as a dependency of this package. A specifier
  * is a syntactic position, and the compiler the repository already builds with
  * is what knows one.
  */
