@@ -15,6 +15,8 @@
  */
 import { validateModelId, validateTenant } from "../agent/names";
 import { blueprintOf, type Blueprint } from "../agent/offer/blueprints";
+import { coderOf } from "../agent/offer/coders";
+import type { CoderName } from "../agent/spec";
 import { kindOf, type Kind } from "./kinds";
 import {
   badValue,
@@ -23,6 +25,7 @@ import {
   noDescription,
   noTerminal,
   unknownBlueprint,
+  unknownCoder,
   unknownKind
 } from "./messages";
 
@@ -64,6 +67,16 @@ export const asBlueprint: Judge<Blueprint> = (raw) => {
     ? { problem: unknownBlueprint(raw) }
     : { value: blueprint };
 };
+
+/** A coding CLI, judged against the ones the blueprint can run. */
+export const asCoder =
+  (coders: readonly CoderName[]): Judge<CoderName> =>
+  (raw) => {
+    const coder = coderOf(raw);
+    return coder !== undefined && coders.includes(coder.value)
+      ? { value: coder.value }
+      : { problem: unknownCoder(raw, coders) };
+  };
 
 /**
  * The tenant id. Trimmed on the way through, like every judge here: the rules

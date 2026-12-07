@@ -7,6 +7,19 @@
 /** A capability the scaffold can install whole — plugin, binding and skill. */
 export type Capability = "browser";
 
+/** A sub-agent a generated agent can delegate to, by its tool name. */
+export type SubAgentName = "general" | "coding_session";
+
+/**
+ * A coding CLI an agent can hand its tasks to, by what `--coder` takes. See
+ * `./offer/coders.ts`.
+ */
+export type CoderName = "claude-code";
+
+/** Whether an agent delegates to the `general` research sub-agent. */
+export const hasGeneral = (spec: Pick<AgentSpec, "subAgent">): boolean =>
+  spec.subAgent === "general";
+
 export interface AgentSpec {
   /**
    * The tenant id — a **public identifier**. A gatekeeper registers against it
@@ -20,11 +33,25 @@ export interface AgentSpec {
   description: string;
   /** Which agent this was created from — see `./offer/blueprints.ts`. */
   blueprint: string;
-  /** Whether it delegates to the `general` sub-agent. */
-  subAgent: boolean;
+  /**
+   * The sub-agent it delegates to, by the tool name its model calls it by: the
+   * `name` of core's `SubAgentSpec`. `general` is the research sub-agent a
+   * generic agent may have; `coding_session` is the coding CLI session, Claude
+   * Code today, that a `coding-cli` agent always has. Absent: it delegates to none.
+   */
+  subAgent?: SubAgentName;
+  /**
+   * The coding CLI its sub-agent runs, where its blueprint hands tasks to one.
+   * Absent: it runs none.
+   */
+  coder?: CoderName;
   /** Installed capabilities, in the order they are offered. */
   capabilities: readonly Capability[];
-  /** The Workers AI model id for the turn and for compaction. */
+  /**
+   * The Workers AI model id. A generic agent's turn and compaction both run on
+   * it; a coding-cli agent's turn does, while its compaction keeps the
+   * template's full-size model (`templates/coding-cli/files.ts`).
+   */
   modelId: string;
 }
 

@@ -33,6 +33,7 @@ export const OPTIONS = {
   description: { type: "string" },
   dir: { type: "string" },
   model: { type: "string" },
+  coder: { type: "string" },
   subagent: { type: "boolean" },
   browser: { type: "boolean" },
   yes: { type: "boolean" },
