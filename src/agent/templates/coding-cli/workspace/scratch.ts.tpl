@@ -1,14 +1,17 @@
-import { scratch, DEFAULT_SCRATCH_DIR } from "@dynamicagents/plugins/scratch";
-import type { AgentPlugin } from "@dynamicagents/core";
-import type { sandboxExec } from "@dynamicagents/plugins/sandbox";
+import {
+  scratch,
+  DEFAULT_SCRATCH_DIR
+} from "@dynamicagents/agents-plugins/scratch";
+import type { AgentPlugin } from "@dynamicagents/agents-core";
+import type { sandboxExec } from "@dynamicagents/agents-plugins/sandbox";
 
 /**
  * How *this* Worker addresses the scratchpad every session works in.
  *
- * `@dynamicagents/plugins/scratch` owns what a scratchpad is: a git repository
- * with no remote, its empty initial commit, the reset, the words the model
- * reads. What is here is the half the plugin cannot have: which sandbox it
- * lives in, and recording it there so the sandbox backs it up.
+ * `@dynamicagents/agents-plugins/scratch` owns what a scratchpad is: a git
+ * repository with no remote, its empty initial commit, the reset, the words the
+ * model reads. What is here is the half the plugin cannot have: which sandbox
+ * it lives in, and recording it there so the sandbox backs it up.
  */
 
 /**

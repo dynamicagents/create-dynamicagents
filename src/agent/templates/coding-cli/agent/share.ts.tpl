@@ -1,10 +1,10 @@
 import {
   artifactViewerUrl,
   requireArtifactsStub
-} from "@dynamicagents/core/artifacts";
+} from "@dynamicagents/agents-core/artifacts";
 import { tool, type Tool } from "ai";
 import { z } from "zod";
-import type { sandboxExec } from "@dynamicagents/plugins/sandbox";
+import type { sandboxExec } from "@dynamicagents/agents-plugins/sandbox";
 import { SCRATCH_DIR } from "@/workspace/scratch";
 
 /**

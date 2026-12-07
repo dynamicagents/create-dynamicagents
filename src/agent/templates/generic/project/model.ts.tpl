@@ -5,7 +5,7 @@ import {
   gatewayLogFields,
   workersAIModel,
   type GatewayCorrelation
-} from "@dynamicagents/core/model";
+} from "@dynamicagents/agents-core/model";
 
 /**
  * The one model an agent or a sub-agent runs, as its `getModel()` returns it.

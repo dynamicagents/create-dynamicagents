@@ -8,7 +8,7 @@
  *
  * Pure, and a function of the spec rather than a constant, because an
  * uninstalled capability should not leave a dependency behind: a project with
- * no plugins does not depend on `@dynamicagents/plugins`, and one with no
+ * no plugins does not depend on `@dynamicagents/agents-plugins`, and one with no
  * sub-agent does not depend on `zod`.
  */
 import { RUNTIME, TOOLCHAIN, TRAIN } from "../../../train";
@@ -26,7 +26,7 @@ export function dependenciesFor(
   spec: Pick<AgentSpec, "subAgent" | "capabilities">
 ): Record<string, string> {
   const deps: Record<string, string> = {
-    "@dynamicagents/core": TRAIN.core,
+    "@dynamicagents/agents-core": TRAIN.core,
     "@cloudflare/computer": RUNTIME["@cloudflare/computer"],
     "@cloudflare/think": RUNTIME["@cloudflare/think"],
     agents: RUNTIME.agents,
@@ -42,7 +42,7 @@ export function dependenciesFor(
   };
   if (hasGeneral(spec)) deps.zod = RUNTIME.zod;
   if (spec.capabilities.length > 0) {
-    deps["@dynamicagents/plugins"] = TRAIN.plugins;
+    deps["@dynamicagents/agents-plugins"] = TRAIN.plugins;
   }
   return sorted(deps);
 }

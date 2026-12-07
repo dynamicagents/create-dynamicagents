@@ -1,6 +1,6 @@
-import type { AgentPlugin } from "@dynamicagents/core";
+import type { AgentPlugin } from "@dynamicagents/agents-core";
 // $when browser
-import { browser } from "@dynamicagents/plugins/browser";
+import { browser } from "@dynamicagents/agents-plugins/browser";
 // $end
 import { sandboxShell } from "@/workspace/container";
 import { gitIdentity } from "@/workspace/git-identity";

@@ -1,8 +1,8 @@
 import type { ThinkModel } from "@cloudflare/think";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
-import { handleArtifactRoute } from "@dynamicagents/core/artifacts";
+import { handleArtifactRoute } from "@dynamicagents/agents-core/artifacts";
 // $when general
-import type { SubAgentClass } from "@dynamicagents/core/subagent";
+import type { SubAgentClass } from "@dynamicagents/agents-core/subagent";
 // $end
 import {
   // $when general
@@ -11,9 +11,12 @@ import {
   scriptedModel,
   type MockStep,
   type ModelTurnView
-} from "@dynamicagents/core/testing";
-import { createA2AWorker, defineAgent } from "@dynamicagents/core/worker";
-import type { TaskParams } from "@dynamicagents/core/workflow";
+} from "@dynamicagents/agents-core/testing";
+import {
+  createA2AWorker,
+  defineAgent
+} from "@dynamicagents/agents-core/worker";
+import type { TaskParams } from "@dynamicagents/agents-core/workflow";
 import { RETRY_BRIEF } from "@/copy";
 import { hostManifest } from "@/host-manifest";
 import { $AGENT_CLASS } from "@/agents/$TENANT/agent";

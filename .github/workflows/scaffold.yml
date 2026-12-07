@@ -93,8 +93,8 @@ jobs:
         run: |
           set -euo pipefail
           npm install --no-audit --no-fund \
-            github:dynamicagents/core \
-            github:dynamicagents/plugins
+            github:dynamicagents/agents-core \
+            github:dynamicagents/agents-plugins
           npx wrangler types
 
       # The other half of pinning a compatibility date, and the half this

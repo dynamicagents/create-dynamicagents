@@ -1,10 +1,10 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { EgressRoute } from "agents/harness/container";
-import { claudeCodeEgress } from "@dynamicagents/plugins/claude-code";
+import { claudeCodeEgress } from "@dynamicagents/agents-plugins/claude-code";
 import {
   sandboxEgress,
   type SandboxEgressRule
-} from "@dynamicagents/plugins/sandbox";
+} from "@dynamicagents/agents-plugins/sandbox";
 
 /**
  * What `coding-cli`'s sandboxes may reach as the deployment, each host

@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { env } from "cloudflare:workers";
-import type { SubAgentPrepareContext } from "@dynamicagents/core";
-import { createAgentHarness } from "@dynamicagents/core/testing";
-import { requireArtifactsStub } from "@dynamicagents/core/artifacts";
-import { sandboxNameFromRuntime } from "@dynamicagents/plugins/sandbox";
+import type { SubAgentPrepareContext } from "@dynamicagents/agents-core";
+import { createAgentHarness } from "@dynamicagents/agents-core/testing";
+import { requireArtifactsStub } from "@dynamicagents/agents-core/artifacts";
+import { sandboxNameFromRuntime } from "@dynamicagents/agents-plugins/sandbox";
 import {
   CodingCliSessionChild,
   scratchSandbox

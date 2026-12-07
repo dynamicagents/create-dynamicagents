@@ -5,7 +5,7 @@ import {
   AGENT_ORIGIN,
   createAgentHarness,
   TEST_AGENT_PRIVATE_JWK
-} from "@dynamicagents/core/testing";
+} from "@dynamicagents/agents-core/testing";
 import worker from "@/index";
 
 /**

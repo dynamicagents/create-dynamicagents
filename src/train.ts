@@ -26,8 +26,8 @@
 
 /** The train itself: what the generated code is written against. */
 export const TRAIN = {
-  core: ">=0.20.0 <0.21.0",
-  plugins: ">=0.20.0 <0.21.0"
+  core: ">=0.22.0 <0.23.0",
+  plugins: ">=0.22.0 <0.23.0"
 } as const;
 
 /**
@@ -86,10 +86,10 @@ export const CONTAINER = {
 /**
  * What a generated project builds, lints, formats and tests with.
  *
- * `@types/node` is the major {@link NODE_ENGINE} names, never a newer one: the
- * declarations are what tells a dev that an API exists, so types ahead of the
- * runtime are a `tsc` that passes and a Worker that throws at the first call.
- * The two move together, in one commit, or neither moves.
+ * `@types/node` is the major {@link NODE_ENGINE} names, never a newer one, and
+ * `src/train.spec.ts` holds the two together. Why they move in one commit or
+ * neither moves is the workspace's `AGENTS.md`, under "The Node the train runs
+ * on", which is the train-wide home for the Node this scaffolds onto.
  */
 export const TOOLCHAIN = {
   /**
@@ -110,7 +110,7 @@ export const TOOLCHAIN = {
    * running goes unreported — `cloudflare/workers-sdk#16331`, and core's own
    * `AGENTS.md` is the home of that ceiling and of what to re-check before
    * lifting it. The whole train sits below it or none of it does, so this
-   * moves with core, plugins and starter and not before them. The caret is
+   * moves with agents-core and agents-plugins and not before them. The caret is
    * what holds a new project clear in the meantime: an install takes the
    * newest the range allows, and on `^4` that can never be 5.
    */

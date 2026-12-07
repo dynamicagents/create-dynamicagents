@@ -1,5 +1,8 @@
-import { createA2AWorker } from "@dynamicagents/core/worker";
-import { Artifacts, handleArtifactRoute } from "@dynamicagents/core/artifacts";
+import { createA2AWorker } from "@dynamicagents/agents-core/worker";
+import {
+  Artifacts,
+  handleArtifactRoute
+} from "@dynamicagents/agents-core/artifacts";
 
 import { hostManifest } from "./host-manifest";
 import { $CAMEL } from "./agents/$TENANT/definition";

@@ -1,18 +1,21 @@
 import type { ThinkModel } from "@cloudflare/think";
-import type { SubAgentPrepareContext, SubAgentSpec } from "@dynamicagents/core";
-import { SubAgent } from "@dynamicagents/core/subagent";
+import type {
+  SubAgentPrepareContext,
+  SubAgentSpec
+} from "@dynamicagents/agents-core";
+import { SubAgent } from "@dynamicagents/agents-core/subagent";
 import {
   CLAUDE_CODE_AGENT,
   CLAUDE_CODE_WRITE_INPUT,
   claudeCodeModel,
   type SandboxRuns,
   type SessionOutcome
-} from "@dynamicagents/plugins/claude-code";
+} from "@dynamicagents/agents-plugins/claude-code";
 import {
   sandboxName,
   sandboxNameFromRuntime,
   SANDBOX_RUNTIME_KEY
-} from "@dynamicagents/plugins/sandbox";
+} from "@dynamicagents/agents-plugins/sandbox";
 import { CLAUDE_CODE_SESSION } from "@/config";
 import { transientChatError } from "@/model";
 import { SCRATCH_DIR, SCRATCH_REPO } from "@/workspace/scratch";
@@ -20,11 +23,11 @@ import { SCRATCH_DIR, SCRATCH_REPO } from "@/workspace/scratch";
 /**
  * The one sub-agent: a Claude Code session in the caller's scratchpad.
  *
- * `@dynamicagents/plugins/claude-code` brings the session as the sub-agent's
- * model, so what is here is only where it works and what the parent hears back.
- * It works in the scratchpad, never in a cloned repository: this agent clones nothing and
- * pushes nothing, so a session's work stays in the container until the parent
- * shares a file from it.
+ * `@dynamicagents/agents-plugins/claude-code` brings the session as the
+ * sub-agent's model, so what is here is only where it works and what the parent
+ * hears back. It works in the scratchpad, never in a cloned repository: this
+ * agent clones nothing and pushes nothing, so a session's work stays in the
+ * container until the parent shares a file from it.
  */
 
 /** What a session is told about its directory, before the task. */

@@ -4,10 +4,10 @@ import type {
   TurnConfig,
   TurnContext
 } from "@cloudflare/think";
-import type { AgentPlugin } from "@dynamicagents/core";
-import { StepAgent } from "@dynamicagents/core/agent";
-import type { SubAgentClass } from "@dynamicagents/core/subagent";
-import type { StepJob } from "@dynamicagents/core/workflow";
+import type { AgentPlugin } from "@dynamicagents/agents-core";
+import { StepAgent } from "@dynamicagents/agents-core/agent";
+import type { SubAgentClass } from "@dynamicagents/agents-core/subagent";
+import type { StepJob } from "@dynamicagents/agents-core/workflow";
 import type { ContextConfig } from "agents/context";
 import type { LanguageModel, ToolSet } from "ai";
 import { CODING_CLI, SANDBOX_RECLAIM_MS } from "@/config";
@@ -32,7 +32,7 @@ const LABEL = "coding-cli";
  * report, and shares the files it names with the person. Every write is a
  * session's, a `claude -p` process in the sandbox's container, on a Claude
  * subscription credential the container never holds: see
- * `@dynamicagents/plugins/claude-code`.
+ * `@dynamicagents/agents-plugins/claude-code`.
  */
 export class CodingCliAgent extends StepAgent<Env> {
   protected readonly compactAfterTokens = CODING_CLI.compactAfterTokens;

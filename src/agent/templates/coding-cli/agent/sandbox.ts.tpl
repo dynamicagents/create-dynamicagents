@@ -2,12 +2,12 @@ import {
   credentialHost,
   type CredentialLease,
   type Lead
-} from "@dynamicagents/plugins/claude-code";
+} from "@dynamicagents/agents-plugins/claude-code";
 import {
   DEFAULT_INSTALL_PLAN,
   SandboxObjectBase,
   type SandboxObjectConfig
-} from "@dynamicagents/plugins/sandbox";
+} from "@dynamicagents/agents-plugins/sandbox";
 import { CODING_CLI_SANDBOX_INSTANCE, SANDBOX_ADAPTER } from "@/config";
 import { sandboxConfigFor } from "@/workspace/container";
 import { claudeCredentials, CREDENTIALS_KEY } from "./claude-code";
@@ -18,11 +18,11 @@ import { CODING_CLI_EGRESS } from "./egress";
  * container per caller, whose disk holds the caller's scratchpad, and the
  * Claude Code sessions that run in it.
  *
- * Everything a sandbox does is `@dynamicagents/plugins/sandbox`'s. What is this
- * agent's: the hosts its sessions reach (`./egress.ts`), and the Anthropic
- * credential pool those reach Anthropic with, in this object's own storage.
- * The egress leases from the sandbox a request came from, so the container
- * never holds a credential.
+ * Everything a sandbox does is `@dynamicagents/agents-plugins/sandbox`'s. What
+ * is this agent's: the hosts its sessions reach (`./egress.ts`), and the
+ * Anthropic credential pool those reach Anthropic with, in this object's own
+ * storage. The egress leases from the sandbox a request came from, so the
+ * container never holds a credential.
  */
 export class CodingCliSandbox
   extends SandboxObjectBase<Env>
@@ -74,8 +74,8 @@ export class CodingCliSandbox
 
   /**
    * Admit a session: forget the pool's marks, so its first model call asks
-   * Anthropic again (`admit` in `@dynamicagents/plugins/claude-code` says why).
-   * Called before a session is dispatched, by `prepareSession` in
+   * Anthropic again (`admit` in `@dynamicagents/agents-plugins/claude-code`
+   * says why). Called before a session is dispatched, by `prepareSession` in
    * `./children.ts`.
    */
   async claudeAdmit(): Promise<Lead> {

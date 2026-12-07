@@ -3,9 +3,9 @@
 // written inline and no error at all through a spread, so the constant below is
 // checked with `as const satisfies`, which checks the shape while keeping the
 // literal types.
-import type { ClaudeCodeConfig } from "@dynamicagents/plugins/claude-code";
-import type { SandboxObjectConfig } from "@dynamicagents/plugins/sandbox";
-import type { Reconcile } from "@dynamicagents/core/workflow";
+import type { ClaudeCodeConfig } from "@dynamicagents/agents-plugins/claude-code";
+import type { SandboxObjectConfig } from "@dynamicagents/agents-plugins/sandbox";
+import type { Reconcile } from "@dynamicagents/agents-core/workflow";
 
 /**
  * Every value this Worker tunes, in one file.
@@ -156,8 +156,9 @@ export const CLAUDE_CODE_SESSION = {
    *
    * Any id or alias Claude Code's own `--model` takes works here: see
    * https://code.claude.com/docs/en/model-config. The ones
-   * `@dynamicagents/plugins/claude-code` verified on a subscription credential,
-   * for the Claude Code version `wrangler.jsonc` pins, are in its README.
+   * `@dynamicagents/agents-plugins/claude-code` verified on a subscription
+   * credential, for the Claude Code version `wrangler.jsonc` pins, are in its
+   * README.
    */
   model: "claude-opus-5",
 
@@ -169,8 +170,8 @@ export const CLAUDE_CODE_SESSION = {
    * next can use it.
    *
    * It is bought per turn, so it compounds over a session, at a multiple
-   * `@dynamicagents/plugins/claude-code` documents. Drop to `high` for volume,
-   * the way `claude-sonnet-5` is for the model.
+   * `@dynamicagents/agents-plugins/claude-code` documents. Drop to `high` for
+   * volume, the way `claude-sonnet-5` is for the model.
    *
    * Spelled as a level the CLI knows, because one it does not know is **warned
    * about on stderr and ignored**. `EffortLevel` is the type that catches that:
@@ -191,8 +192,8 @@ export const CLAUDE_CODE_SESSION = {
    * `timeoutMs` is what actually stops a run.
    *
    * No turn ceiling sits beside them because there is none to set:
-   * `@dynamicagents/plugins/claude-code` does not pass `--max-turns` at all, and
-   * its README carries the reason.
+   * `@dynamicagents/agents-plugins/claude-code` does not pass `--max-turns` at
+   * all, and its README carries the reason.
    */
   maxSubagentDepth: 1,
   maxConcurrentSubagents: 4,

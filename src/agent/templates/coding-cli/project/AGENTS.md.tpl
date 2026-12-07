@@ -11,15 +11,15 @@ session made reaches the person as a link, through `share_file`.
 
 Almost nothing here is framework. The turn is [`@cloudflare/think`][think]'s;
 the A2A task, the workflow that runs its steps, the step job and delegation to
-sub-agents are [`@dynamicagents/core`][core]'s; the sandbox object, its egress,
-the scratchpad and the Claude Code session are
-[`@dynamicagents/plugins`][plugins]'. What lives here is what those deliberately
-refuse to ship: the words, the numbers, the capabilities this agent has, and
-which steps its task runs.
+sub-agents are [`@dynamicagents/agents-core`][core]'s; the sandbox object, its
+egress, the scratchpad and the Claude Code session are
+[`@dynamicagents/agents-plugins`][plugins]'. What lives here is what those
+deliberately refuse to ship: the words, the numbers, the capabilities this agent
+has, and which steps its task runs.
 
 [think]: https://www.npmjs.com/package/@cloudflare/think
-[core]: https://github.com/dynamicagents/core
-[plugins]: https://github.com/dynamicagents/plugins
+[core]: https://github.com/dynamicagents/agents-core
+[plugins]: https://github.com/dynamicagents/agents-plugins
 
 **A paid Cloudflare Workers plan is a requirement**, not a recommendation. There
 is no free-tier path in this project.
@@ -28,20 +28,20 @@ is no free-tier path in this project.
 
 ## Where a thing goes
 
-| You are changing…                                         | It goes in                             |
-| --------------------------------------------------------- | -------------------------------------- |
-| how the agent works: when it delegates, checks, shares    | `src/agents/coding-cli/soul.ts`        |
-| what the agent can do itself                              | `src/agents/coding-cli/plugins.ts`     |
-| a session: its spec, its brief, what the agent hears      | `src/agents/coding-cli/children.ts`    |
-| what it advertises to a gatekeeper                        | `src/agents/coding-cli/manifest.ts`    |
-| the steps its task runs                                   | `src/agents/coding-cli/workflow.ts`    |
-| model ids, compaction, the sandbox's size, session limits | `src/config.ts`                        |
-| the image, the pinned Claude Code version, every binding  | `Dockerfile`, `wrangler.jsonc`         |
-| how the sandbox and its scratchpad are addressed          | `src/workspace/`                       |
-| what a person reads when a task ends badly                | `src/copy.ts`                          |
-| what the model is told about a domain                     | the plugin that owns that domain       |
-| cancellation, recovery, idempotency, delegation           | **`@dynamicagents/core`**, not here    |
-| the Durable Object a capability runs in                   | **`@dynamicagents/plugins`**, not here |
+| You are changing…                                         | It goes in                                    |
+| --------------------------------------------------------- | --------------------------------------------- |
+| how the agent works: when it delegates, checks, shares    | `src/agents/coding-cli/soul.ts`               |
+| what the agent can do itself                              | `src/agents/coding-cli/plugins.ts`            |
+| a session: its spec, its brief, what the agent hears      | `src/agents/coding-cli/children.ts`           |
+| what it advertises to a gatekeeper                        | `src/agents/coding-cli/manifest.ts`           |
+| the steps its task runs                                   | `src/agents/coding-cli/workflow.ts`           |
+| model ids, compaction, the sandbox's size, session limits | `src/config.ts`                               |
+| the image, the pinned Claude Code version, every binding  | `Dockerfile`, `wrangler.jsonc`                |
+| how the sandbox and its scratchpad are addressed          | `src/workspace/`                              |
+| what a person reads when a task ends badly                | `src/copy.ts`                                 |
+| what the model is told about a domain                     | the plugin that owns that domain              |
+| cancellation, recovery, idempotency, delegation           | **`@dynamicagents/agents-core`**, not here    |
+| the Durable Object a capability runs in                   | **`@dynamicagents/agents-plugins`**, not here |
 
 If you find yourself writing durable-execution logic here, that is the signal it
 belongs in core instead. If you find yourself writing the object a container
@@ -85,10 +85,10 @@ still builds the sandbox's image from `wrangler.jsonc` before any spec runs, so
 
 The image installs one Claude Code version, `CLAUDE_CODE_VERSION` on the
 container entry in `wrangler.jsonc`, because plugins' egress gateway and stream
-parser are written against one version's traffic. `npm run check` fails when
-the pin differs from the version `@dynamicagents/plugins/claude-code` verified
-(`scripts/verify-container-env.mjs`). Move it only to a version a plugins
-release has verified, in the same change as the plugins bump.
+parser are written against one version's traffic. `npm run check` fails when the
+pin differs from the version `@dynamicagents/agents-plugins/claude-code`
+verified (`scripts/verify-container-env.mjs`). Move it only to a version a
+plugins release has verified, in the same change as the plugins bump.
 
 The daemon in the image is built from this project's own dependencies before
 every deploy and dev run (`scripts/build-daemon.mjs`), so the object and the

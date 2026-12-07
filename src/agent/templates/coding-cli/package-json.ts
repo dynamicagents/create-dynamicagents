@@ -47,8 +47,8 @@ export const codingCliPackageJson = (spec: AgentSpec): string =>
       "verify:container-env": "node scripts/verify-container-env.mjs"
     },
     dependencies: sorted({
-      "@dynamicagents/core": TRAIN.core,
-      "@dynamicagents/plugins": TRAIN.plugins,
+      "@dynamicagents/agents-core": TRAIN.core,
+      "@dynamicagents/agents-plugins": TRAIN.plugins,
       ...RUNTIME,
       "@cloudflare/sandbox": CONTAINER["@cloudflare/sandbox"]
     }),

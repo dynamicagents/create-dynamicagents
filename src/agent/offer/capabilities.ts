@@ -12,7 +12,7 @@
  * installing one without its binding is an agent that throws on its first
  * request rather than a missing feature.
  *
- * That is why `browser` is alone here. The rest of `@dynamicagents/plugins` —
+ * That is why `browser` is alone here. The rest of `@dynamicagents/agents-plugins` —
  * a container workspace, git and pull requests, a scratchpad, Claude Code —
  * wants a container, a Dockerfile, credentials and an egress policy, which is a
  * blueprint of its own rather than a line in this list.
@@ -29,6 +29,6 @@ export const CAPABILITIES: readonly CapabilityOption[] = [
   {
     value: "browser",
     label: "Drive a browser",
-    hint: "@dynamicagents/plugins/browser — needs the BROWSER and LOADER bindings"
+    hint: "@dynamicagents/agents-plugins/browser — needs the BROWSER and LOADER bindings"
   }
 ];

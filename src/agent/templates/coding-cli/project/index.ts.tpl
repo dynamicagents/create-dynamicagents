@@ -1,5 +1,8 @@
-import { createA2AWorker } from "@dynamicagents/core/worker";
-import { Artifacts, handleArtifactRoute } from "@dynamicagents/core/artifacts";
+import { createA2AWorker } from "@dynamicagents/agents-core/worker";
+import {
+  Artifacts,
+  handleArtifactRoute
+} from "@dynamicagents/agents-core/artifacts";
 
 import { hostManifest } from "./host-manifest";
 import { codingCli } from "./agents/coding-cli/definition";
@@ -25,7 +28,7 @@ export { CodingCliEgress } from "./agents/coding-cli/egress";
 // `@cloudflare/sandbox`'s, and not optional: a sandbox backs the scratchpad up
 // to R2 through `ctx.exports.DirectoryBackupGateway`, so nothing names it and
 // every image change would lose the scratchpad without it.
-export { DirectoryBackupGateway } from "@dynamicagents/plugins/sandbox";
+export { DirectoryBackupGateway } from "@dynamicagents/agents-plugins/sandbox";
 
 // Core's own class, re-exported unmodified: there is nothing here to subclass,
 // and a Durable Object namespace is keyed by class name, so this export is what

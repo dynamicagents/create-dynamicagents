@@ -124,8 +124,9 @@
   // remote, and a start on a new image drops the container's snapshot, so this
   // is what brings its files back.
   // `DirectoryBackup` writes it through this binding alone, from the Worker
-  // side, so no S3 credential exists anywhere; `@dynamicagents/plugins/sandbox`
-  // owns the rest. A reclaimed sandbox deletes its own.
+  // side, so no S3 credential exists anywhere;
+  // `@dynamicagents/agents-plugins/sandbox` owns the rest. A reclaimed sandbox
+  // deletes its own.
   "r2_buckets": [
     {
       "binding": "SANDBOX_BACKUPS",
@@ -134,8 +135,8 @@
   ],
 
   // $when browser
-  // `@dynamicagents/plugins/browser`. Browser Rendering is a paid-plan binding,
-  // and `remote: true` is required for it under `wrangler dev`.
+  // `@dynamicagents/agents-plugins/browser`. Browser Rendering is a paid-plan
+  // binding, and `remote: true` is required for it under `wrangler dev`.
   "browser": {
     "binding": "BROWSER",
     "remote": true

@@ -4,9 +4,9 @@ Gets a task done with Claude Code sessions running in a container with a full
 shell, and shares the files they make as links.
 
 A Dynamic Agent on Cloudflare Workers, built on
-[`@dynamicagents/core`](https://github.com/dynamicagents/core) and
-[`@dynamicagents/plugins`](https://github.com/dynamicagents/plugins), scaffolded
-with `npm create dynamicagents`.
+[`@dynamicagents/agents-core`](https://github.com/dynamicagents/agents-core) and
+[`@dynamicagents/agents-plugins`](https://github.com/dynamicagents/agents-plugins),
+scaffolded with `npm create dynamicagents`.
 
 - **A parent and its sessions.** The agent itself runs on a Workers AI model and
   writes nothing: it opens a scratchpad, briefs a session, checks what came back

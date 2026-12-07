@@ -55,7 +55,7 @@
   },
   // $when browser
 
-  // `@dynamicagents/plugins/browser`, installed in
+  // `@dynamicagents/agents-plugins/browser`, installed in
   // $DIR/plugins.ts. Browser Rendering is a paid-plan
   // binding, and `remote: true` is required for it under `wrangler dev`.
   "browser": {

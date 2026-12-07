@@ -1,17 +1,20 @@
 import type { ThinkModel } from "@cloudflare/think";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
-import type { SubAgentSpec } from "@dynamicagents/core";
-import { handleArtifactRoute } from "@dynamicagents/core/artifacts";
-import type { SubAgentClass } from "@dynamicagents/core/subagent";
-import type { TaskParams } from "@dynamicagents/core/workflow";
+import type { SubAgentSpec } from "@dynamicagents/agents-core";
+import { handleArtifactRoute } from "@dynamicagents/agents-core/artifacts";
+import type { SubAgentClass } from "@dynamicagents/agents-core/subagent";
+import type { TaskParams } from "@dynamicagents/agents-core/workflow";
 import {
   call,
   scriptedModel,
   type MockStep,
   type ModelTurnView
-} from "@dynamicagents/core/testing";
-import { createA2AWorker, defineAgent } from "@dynamicagents/core/worker";
-import { SANDBOX_RUNTIME_KEY } from "@dynamicagents/plugins/sandbox";
+} from "@dynamicagents/agents-core/testing";
+import {
+  createA2AWorker,
+  defineAgent
+} from "@dynamicagents/agents-core/worker";
+import { SANDBOX_RUNTIME_KEY } from "@dynamicagents/agents-plugins/sandbox";
 import { RETRY_BRIEF } from "@/copy";
 import { hostManifest } from "@/host-manifest";
 import { CodingCliAgent } from "@/agents/coding-cli/agent";
@@ -41,11 +44,11 @@ export { CodingCliEgress, DirectoryBackupGateway } from "@/index";
 
 /**
  * A container that is stopped and stays stopped: the pool builds the image but
- * starts no container from it, so a spec that reaches one has reached past
- * what it tests. What the sandbox does
- * with a running container is `@dynamicagents/plugins/sandbox`'s to test, over
- * its own fake; here a sandbox answers what it answers from its storage: its
- * records, its credential pool, its sessions.
+ * starts no container from it, so a spec that reaches one has reached past what
+ * it tests. What the sandbox does with a running container is
+ * `@dynamicagents/agents-plugins/sandbox`'s to test, over its own fake; here a
+ * sandbox answers what it answers from its storage: its records, its credential
+ * pool, its sessions.
  */
 function stoppedContainer(): Container {
   const refuse = async () => {

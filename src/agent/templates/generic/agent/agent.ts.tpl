@@ -1,10 +1,10 @@
 import type { ThinkModel } from "@cloudflare/think";
-import type { AgentPlugin } from "@dynamicagents/core";
-import { StepAgent } from "@dynamicagents/core/agent";
+import type { AgentPlugin } from "@dynamicagents/agents-core";
+import { StepAgent } from "@dynamicagents/agents-core/agent";
 // $when general
-import type { SubAgentClass } from "@dynamicagents/core/subagent";
+import type { SubAgentClass } from "@dynamicagents/agents-core/subagent";
 // $end
-import type { StepJob } from "@dynamicagents/core/workflow";
+import type { StepJob } from "@dynamicagents/agents-core/workflow";
 import type { ContextConfig } from "agents/context";
 import type { LanguageModel } from "ai";
 import { RETRY_BRIEF } from "@/copy";
@@ -21,7 +21,7 @@ import { TUNING } from "./tuning";
  * $NAME.
  *
  * The turn is `@cloudflare/think`'s, the step job and delegation are
- * `@dynamicagents/core/agent`'s, and the A2A task around it is `./host.ts`'s.
+ * `@dynamicagents/agents-core/agent`'s, and the A2A task around it is `./host.ts`'s.
  * What is actually *this agent* is the members below plus `./plugins.ts`,
  * `./soul.ts`$SOUL_FILES and `./tuning.ts` — nothing else in this
  * project is specific to it.

@@ -2,7 +2,7 @@ import {
   sandboxExec,
   type SandboxExecHost,
   type SandboxObjectConfig
-} from "@dynamicagents/plugins/sandbox";
+} from "@dynamicagents/agents-plugins/sandbox";
 import { gitIdentity } from "./git-identity";
 
 /**

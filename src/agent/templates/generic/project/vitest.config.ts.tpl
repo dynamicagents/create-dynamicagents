@@ -7,7 +7,7 @@ import path from "node:path";
 import {
   GATEKEEPER_ORIGIN,
   TEST_AGENT_PRIVATE_JWK
-} from "@dynamicagents/core/testing/fixtures";
+} from "@dynamicagents/agents-core/testing/fixtures";
 
 /**
  * The whole suite runs in the Workers runtime (workerd via miniflare) through
