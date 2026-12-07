@@ -4,7 +4,7 @@ import {
   createAgentHarness,
   TERMINAL_CALLBACK_STATES,
   type AgentHarness
-} from "@dynamicagents/core/testing";
+} from "@dynamicagents/agents-core/testing";
 import { copy } from "@/copy";
 import worker, { type TestEnv } from "./worker";
 
@@ -32,8 +32,7 @@ function harnessFor(label: string): AgentHarness {
     identity: {
       key: `$TENANT:${label}:${crypto.randomUUID()}`,
       name: "Spec Caller",
-      kind: "custom",
-      workspaceId: 1
+      kind: "custom"
     }
   });
 }

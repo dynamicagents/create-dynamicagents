@@ -5,14 +5,14 @@ reached over A2A at `/a2a` with `params.tenant` set to `$TENANT`.
 
 Almost nothing here is framework. The turn is [`@cloudflare/think`][think]'s;
 the A2A task, the workflow that runs its steps, the step job and delegation to
-sub-agents are [`@dynamicagents/core`][core]'s; optional capabilities are
-[`@dynamicagents/plugins`][plugins]. What lives here is what those deliberately
+sub-agents are [`@dynamicagents/agents-core`][core]'s; optional capabilities are
+[`@dynamicagents/agents-plugins`][plugins]. What lives here is what those deliberately
 refuse to ship — the words, the numbers, the capabilities this agent has, and
 which steps its task runs.
 
 [think]: https://www.npmjs.com/package/@cloudflare/think
-[core]: https://github.com/dynamicagents/core
-[plugins]: https://github.com/dynamicagents/plugins
+[core]: https://github.com/dynamicagents/agents-core
+[plugins]: https://github.com/dynamicagents/agents-plugins
 
 **A paid Cloudflare Workers plan is a requirement**, not a recommendation. There
 is no free-tier path in this project.
@@ -53,9 +53,9 @@ $TESTS_TABLE
 
 Nothing in the suite reaches the network or a real model: `test/worker.ts` is
 this Worker with the agent's model swapped for a scripted one, and
-`createAgentHarness` from `@dynamicagents/core/testing` drives a turn the way a
+`createAgentHarness` from `@dynamicagents/agents-core/testing` drives a turn the way a
 gatekeeper does. A spec that wants a real model needs a recorded cassette —
-`@dynamicagents/core/testing` ships the recorder; it is deliberately not wired
+`@dynamicagents/agents-core/testing` ships the recorder; it is deliberately not wired
 up here.
 
 ---

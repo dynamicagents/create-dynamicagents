@@ -33,7 +33,7 @@ describe.each(variants())("$label", ({ spec }) => {
     // from the pin is the failure this catches, and a literal here would drift
     // with it.
     expect(deps(spec)).toMatchObject({
-      "@dynamicagents/core": TRAIN.core,
+      "@dynamicagents/agents-core": TRAIN.core,
       "@cloudflare/computer": RUNTIME["@cloudflare/computer"],
       "@cloudflare/think": RUNTIME["@cloudflare/think"],
       agents: RUNTIME.agents,
@@ -55,7 +55,7 @@ describe.each(variants())("$label", ({ spec }) => {
   it("leaves out what the agent has not earned", () => {
     // `dependenciesFor()` is a function of the spec so that an uninstalled
     // capability leaves no dependency behind.
-    expect("@dynamicagents/plugins" in deps(spec)).toBe(
+    expect("@dynamicagents/agents-plugins" in deps(spec)).toBe(
       spec.capabilities.length > 0
     );
     expect("zod" in deps(spec)).toBe(spec.subAgent);

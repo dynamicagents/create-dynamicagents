@@ -26,8 +26,8 @@
 
 /** The train itself: what the generated code is written against. */
 export const TRAIN = {
-  core: ">=0.20.0 <0.21.0",
-  plugins: ">=0.20.0 <0.21.0"
+  core: ">=0.22.0 <0.23.0",
+  plugins: ">=0.22.0 <0.23.0"
 } as const;
 
 /**
@@ -93,7 +93,7 @@ export const TOOLCHAIN = {
    * running goes unreported — `cloudflare/workers-sdk#16331`, and core's own
    * `AGENTS.md` is the home of that ceiling and of what to re-check before
    * lifting it. The whole train sits below it or none of it does, so this
-   * moves with core, plugins and starter and not before them. The caret is
+   * moves with agents-core and agents-plugins and not before them. The caret is
    * what holds a new project clear in the meantime: an install takes the
    * newest the range allows, and on `^4` that can never be 5.
    */

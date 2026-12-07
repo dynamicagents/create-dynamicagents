@@ -276,11 +276,13 @@ describe("a capability", () => {
     // any one of these three alone is an agent that throws on its first
     // request, or a card that lies.
     expect(at(files, `${n.dir}/plugins.ts`)).toContain(
-      "@dynamicagents/plugins/browser"
+      "@dynamicagents/agents-plugins/browser"
     );
     expect(at(files, "wrangler.jsonc")).toContain('"binding": "BROWSER"');
     expect(at(files, `${n.dir}/manifest.ts`)).toContain('id: "browse"');
-    expect(at(files, "package.json")).toContain('"@dynamicagents/plugins"');
+    expect(at(files, "package.json")).toContain(
+      '"@dynamicagents/agents-plugins"'
+    );
   });
 
   it("leaves no trace but a comment when it is not installed", () => {
@@ -289,7 +291,9 @@ describe("a capability", () => {
     expect(
       at(bare, `${names(specs.bare.tenant).dir}/manifest.ts`)
     ).not.toContain('id: "browse"');
-    expect(at(bare, "package.json")).not.toContain('"@dynamicagents/plugins"');
+    expect(at(bare, "package.json")).not.toContain(
+      '"@dynamicagents/agents-plugins"'
+    );
     // The example stays, as a comment, beside the reason.
     expect(at(bare, `${names(specs.bare.tenant).dir}/plugins.ts`)).toContain(
       "browser"

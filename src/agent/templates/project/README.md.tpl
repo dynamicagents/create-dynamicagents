@@ -4,7 +4,7 @@ $DESCRIPTION
 
 A Dynamic Agent on Cloudflare Workers: zero-trust A2A, a durable task
 lifecycle, and one continuous, self-compacting conversation per caller. Built on
-[`@dynamicagents/core`](https://github.com/dynamicagents/core), scaffolded with
+[`@dynamicagents/agents-core`](https://github.com/dynamicagents/agents-core), scaffolded with
 `npm create dynamicagents`.
 
 - **One Worker, one agent.** This deployment serves exactly this agent, as the
