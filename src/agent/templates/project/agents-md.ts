@@ -24,7 +24,7 @@ export function agentsMd(spec: AgentSpec, n: AgentNames): string {
         "the model, when the conversation compacts, or how long a step waits",
         `\`${n.dir}/tuning.ts\``
       ],
-      ["what it advertises to a gatekeeper", `\`${n.dir}/manifest.ts\``],
+      ["what it advertises to a gate", `\`${n.dir}/manifest.ts\``],
       ["the steps its task runs", `\`${n.dir}/workflow.ts\``],
       ...(spec.subAgent
         ? [["its sub-agent — spec, soul, model", `\`${n.dir}/children.ts\``]]
@@ -50,7 +50,7 @@ export function agentsMd(spec: AgentSpec, n: AgentNames): string {
     [
       [
         "`test/turn.spec.ts`",
-        "The whole A2A lifecycle on a scripted model: a gatekeeper-signed request reaches the host, the pipeline runs the agent, and the push callback says what happened."
+        "The whole A2A lifecycle on a scripted model: a gate-signed request reaches the host, the pipeline runs the agent, and the push callback says what happened."
       ],
       [
         "`test/edge.spec.ts`",

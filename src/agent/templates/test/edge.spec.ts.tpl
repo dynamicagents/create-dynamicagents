@@ -74,7 +74,7 @@ describe("discovery", () => {
   });
 
   it("returns the agent's own card for its tenant", async () => {
-    using _ = harness.interceptGatekeeper();
+    using _ = harness.interceptGate();
 
     const res = await harness.rpc({
       jsonrpc: "2.0",
@@ -105,10 +105,10 @@ describe("what it refuses", () => {
   });
 
   it("refuses a token minted for another tenant", async () => {
-    // Every agent behind one gatekeeper shares an audience, so the tenant claim
+    // Every agent behind one gate shares an audience, so the tenant claim
     // is what separates them — and this is the assertion that says so. It holds
     // with one agent mounted exactly as it would with several.
-    using _ = harness.interceptGatekeeper();
+    using _ = harness.interceptGate();
 
     const res = await harness.rpc(sendMessage(TENANT), {
       token: await harness.token({ tenant: "somebody-else" })

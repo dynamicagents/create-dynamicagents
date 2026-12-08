@@ -131,7 +131,7 @@ describe.each(variants())("$label", ({ spec }) => {
     expect(bound).toEqual([n.hostClass, n.agentClass, "ARTIFACTS"]);
     expect(wrangler.secrets.required).toEqual([
       "A2A_SIGNING_KEY",
-      "GATEKEEPER_ORIGINS"
+      "GATE_ORIGINS"
     ]);
   });
 

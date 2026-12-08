@@ -235,7 +235,7 @@ export const tenantPlaceholder = "support";
  * lines to the print width the prefix leaves.
  */
 export const tenantHelp = [
-  "Its tenant id, its directory and its class names. A gatekeeper registers",
+  "Its tenant id, its directory and its class names. A gate registers",
   "against it, so it is awkward to change later."
 ].join("\n");
 
@@ -311,7 +311,7 @@ export function nextSteps(dir: string, tenant: string): string {
     "",
     `Then write src/agents/${tenant}/soul.ts — it is the one part nobody else`,
     `can write for you — and register the tenant \`${tenant}\` with your`,
-    "gatekeeper at https://<your-worker>/a2a",
+    "gate at https://<your-worker>/a2a",
     "",
     "README.md has the rest; AGENTS.md has the rules."
   ].join("\n");

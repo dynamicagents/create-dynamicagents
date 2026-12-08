@@ -5,9 +5,9 @@ import source from "./turn.spec.ts.tpl";
 /**
  * `test/turn.spec.ts` — the whole A2A lifecycle on a scripted model.
  *
- * This is the spec that proves the project is wired: a gatekeeper-signed
+ * This is the spec that proves the project is wired: a gate-signed
  * request reaches the host, the host runs the pipeline, the pipeline runs the
- * step agent, the agent's turn answers, and the push callback the gatekeeper
+ * step agent, the agent's turn answers, and the push callback the gate
  * would receive says so. Nothing here touches the network or a real model.
  */
 export const turnSpec = (spec: AgentSpec): string =>

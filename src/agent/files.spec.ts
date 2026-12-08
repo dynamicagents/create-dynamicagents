@@ -141,7 +141,7 @@ describe.each(variants())("$label", ({ spec }) => {
 
   it("gives the task a step a follow-up can join", () => {
     // `joins: true` is what records a join target, and core's `joinTask`
-    // answers `"closed"` without one — which the gatekeeper turns into a
+    // answers `"closed"` without one — which the gate turns into a
     // second task, so a message sent mid-turn is answered out of a fresh
     // conversation. Held here because the pipeline is generated with one step:
     // it is the only step that could declare it, and nothing in the generated
@@ -182,7 +182,7 @@ describe.each(variants())("$label", ({ spec }) => {
   it("asks for exactly the secrets core requires", () => {
     const wrangler = at(files, "wrangler.jsonc");
     expect(wrangler).toContain("A2A_SIGNING_KEY");
-    expect(wrangler).toContain("GATEKEEPER_ORIGINS");
+    expect(wrangler).toContain("GATE_ORIGINS");
     expect(at(files, ".env.example")).toContain("A2A_SIGNING_KEY=");
     // No model credential anywhere: Workers AI is reached through `AI`.
     expect(wrangler).not.toContain("API_KEY");
