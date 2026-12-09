@@ -12,7 +12,7 @@
  * it writes are read by wrangler, eslint, tsc and vitest, so neither set can
  * honestly ask for "latest": a minor of either moves what the templates were
  * written against. When the train moves, this file moves, and this package
- * follows with a release of its own.
+ * follows with a patch of its own.
  *
  * Nothing here is validated by this CLI. `npm install` in the generated project
  * is the check — it owns semver, and a conflict between these pins and the
