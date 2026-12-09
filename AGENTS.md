@@ -164,7 +164,7 @@ That makes the templates **a use of core's published class contract**. They name
 `StepAgent`, `TaskHost`, `TaskWorkflow`, `SubAgent` and `defineAgent`, and the
 config files they write are read by wrangler, eslint, tsc and vitest. So neither
 set can ask for "latest": `src/train.ts` pins both, and a minor of core means a
-diff there and a release here. Nothing validates those pins locally — `npm
+diff there and a patch here. Nothing validates those pins locally — `npm
 install` in a generated project owns semver, and `.github/workflows/scaffold.yml`
 is what runs it.
 
@@ -266,6 +266,11 @@ changes batch on `main` until a PR that bumps the version.
 Bump with `npm version patch` or `npm version minor`, not by hand: editing
 `version` directly leaves `package-lock.json` behind, and `npm ci` does not say
 so.
+
+**Moving `TRAIN` is a patch.** `npm create` takes the latest and nothing installs
+this package by range, so its version answers only for its own interface: a minor
+is a flag, or an answer it takes non-interactively, that breaks. The rest of the
+line is the `releases` skill's, installed in the workspaces.
 
 ---
 
