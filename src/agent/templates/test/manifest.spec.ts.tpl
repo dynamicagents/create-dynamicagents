@@ -5,7 +5,7 @@ import { hostManifest } from "@/host-manifest";
 import { plugins } from "@/agents/$TENANT/plugins";
 
 /**
- * The card a gatekeeper registers from.
+ * The card a gate registers from.
  *
  * What it says is what callers believe this agent can do, so the assertions
  * here are about it staying true to the agent rather than about its prose.

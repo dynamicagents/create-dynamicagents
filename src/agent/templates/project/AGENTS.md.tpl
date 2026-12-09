@@ -39,7 +39,7 @@ npm run keygen   # one signing key for this deployment — see .env.example
 npm run check    # wrangler types, prettier, eslint, tsc (src and test)
 npm test         # vitest, inside real workerd
 npm run dev      # local
-npm run deploy   # and register the tenant with your gatekeeper
+npm run deploy   # and register the tenant with your gate
 ```
 
 `npm test` alone will not catch a type error — vitest transpiles specs without
@@ -54,7 +54,7 @@ $TESTS_TABLE
 Nothing in the suite reaches the network or a real model: `test/worker.ts` is
 this Worker with the agent's model swapped for a scripted one, and
 `createAgentHarness` from `@dynamicagents/agents-core/testing` drives a turn the way a
-gatekeeper does. A spec that wants a real model needs a recorded cassette —
+gate does. A spec that wants a real model needs a recorded cassette —
 `@dynamicagents/agents-core/testing` ships the recorder; it is deliberately not wired
 up here.
 
@@ -66,7 +66,7 @@ up here.
 task ledger flips a task to `canceled` in one guarded write, and every later
 write is refused against it and says so. Read those answers. Calling `getTask`
 first and acting second reopens a window in which a cancel lands and the
-gatekeeper still gets a `completed` callback.
+gate still gets a `completed` callback.
 
 **2. A migration tag is applied once, ever.** Anything appended to a tag already
 deployed is never applied, and the failure surfaces at the first request or at
@@ -99,6 +99,6 @@ Then `npm run types && npm run check && npm test`.
 
 **$MERGE_CAVEAT**
 
-A tenant id is a public identifier: a gatekeeper registers against it and it
+A tenant id is a public identifier: a gate registers against it and it
 rides in a JWT claim, so renaming one is a re-registration, not a refactor. Pick
 the directory and the id once.

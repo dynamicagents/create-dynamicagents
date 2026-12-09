@@ -15,7 +15,7 @@ import type { AgentManifest } from "@dynamicagents/agents-core/a2a";
  * `./plugins.ts`, or a sub-agent in `./children.ts`, means a skill here;
  * removing one means removing it. Each skill's `inputModes`, `outputModes` and
  * `securityRequirements` are empty, which means "inherit the card's" — the
- * default modes below, and the gatekeeper JWT.
+ * default modes below, and the gate JWT.
  */
 export const manifest: AgentManifest = {
   // $block CARD_IDENTITY

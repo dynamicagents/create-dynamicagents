@@ -5,7 +5,7 @@ import path from "node:path";
 // `/testing` barrel pulls in `cloudflare:test`, which fails at load before a
 // single test runs.
 import {
-  GATEKEEPER_ORIGIN,
+  GATE_ORIGIN,
   TEST_AGENT_PRIVATE_JWK
 } from "@dynamicagents/agents-core/testing/fixtures";
 
@@ -24,7 +24,7 @@ import {
 // CI or the shell — take precedence through `??=`. The pool sources
 // `secrets.required` from `process.env` into the worker `env`.
 process.env.A2A_SIGNING_KEY ??= JSON.stringify(TEST_AGENT_PRIVATE_JWK);
-process.env.GATEKEEPER_ORIGINS ??= JSON.stringify([GATEKEEPER_ORIGIN]);
+process.env.GATE_ORIGINS ??= JSON.stringify([GATE_ORIGIN]);
 
 export default defineConfig({
   resolve: {

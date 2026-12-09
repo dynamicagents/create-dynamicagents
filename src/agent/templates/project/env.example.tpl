@@ -19,11 +19,11 @@
 # the Worker derives the public half from it.
 A2A_SIGNING_KEY=
 
-# JSON array of the gatekeeper origins this deployment accepts calls from, e.g.
-# ["https://gatekeeper.example.com"]. A property of this deployment, like the
+# JSON array of the gate origins this deployment accepts calls from, e.g.
+# ["https://gate.example.com"]. A property of this deployment, like the
 # key. Not a traditional secret, but kept out of wrangler.jsonc so it can differ
 # per environment with no code change.
-GATEKEEPER_ORIGINS=
+GATE_ORIGINS=
 
 # There is no credential here for the agent's own model, deliberately.
 #

@@ -45,7 +45,7 @@ export { Artifacts };
  *
  * The card is why it is a tenant rather than a path prefix: its location is a
  * **well-known URI**, which RFC 8615 defines per-authority, so this origin
- * serves exactly one card and a gatekeeper pins one key for whatever is behind
+ * serves exactly one card and a gate pins one key for whatever is behind
  * it. That card is a stub (`./host-manifest.ts`); the agent's own comes from
  * `GetExtendedAgentCard`.
  *
@@ -68,7 +68,7 @@ export default {
    * it, `/a/<token>` reaches a router that knows nothing about the prefix, and
    * what that costs is a link that opens onto the wrong answer rather than a
    * failure anyone notices. The artifact routes are not A2A and deliberately
-   * sit outside it: no gatekeeper token, no tenant, and the token in the path is
+   * sit outside it: no gate token, no tenant, and the token in the path is
    * the whole credential.
    */
   async fetch(request: Request, env: Env): Promise<Response> {

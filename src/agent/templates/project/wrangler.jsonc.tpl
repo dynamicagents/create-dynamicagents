@@ -24,13 +24,13 @@
   //
   // Core derives the card's interface URL, its `jku` and the token audience it
   // verifies from `new URL(request.url).origin`. A second origin therefore
-  // advertises a second audience, and a gatekeeper token minted for one does
+  // advertises a second audience, and a gate token minted for one does
   // not verify against the other — it could only ever serve a card nobody can
   // call.
   //
   // `workers_dev` is on so the first deploy is reachable at a URL you already
   // have. Moving to a domain of your own is one change: turn it off, declare
-  // the route, deploy, and re-register the tenant with your gatekeeper against
+  // the route, deploy, and re-register the tenant with your gate against
   // the new origin.
   //
   //   "workers_dev": false,
@@ -137,6 +137,6 @@
   // `wrangler dev`'s missing-secret warnings — so a name left here and unset is
   // typed as a definite string that is undefined at runtime.
   "secrets": {
-    "required": ["A2A_SIGNING_KEY", "GATEKEEPER_ORIGINS"]
+    "required": ["A2A_SIGNING_KEY", "GATE_ORIGINS"]
   }
 }

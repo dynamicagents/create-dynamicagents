@@ -44,7 +44,7 @@ export function readmeMd(spec: AgentSpec, n: AgentNames): string {
       ],
       [
         `[\`${n.dir}/manifest.ts\`](${n.dir}/manifest.ts)`,
-        "What it advertises to a gatekeeper."
+        "What it advertises to a gate."
       ],
       [
         `[\`${n.dir}/workflow.ts\`](${n.dir}/workflow.ts)`,

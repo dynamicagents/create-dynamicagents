@@ -11,7 +11,7 @@ import worker, { type TestEnv } from "./worker";
 /**
  * `$TENANT`'s A2A lifecycle, driven end to end through core's edge, its host
  * and its pipeline on a scripted model: every scenario goes in as a
- * gatekeeper-signed `SendMessage` and comes out as push callbacks.
+ * gate-signed `SendMessage` and comes out as push callbacks.
  *
  * Core's own suite holds the lifecycle itself. What is checked here is that
  * **this** agent is wired into it: its host runs its pipeline on it, its soul
@@ -42,7 +42,7 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 describe("$TENANT", () => {
   it("answers a turn and calls back exactly once", async () => {
     const harness = harnessFor("turn");
-    using _ = harness.interceptGatekeeper();
+    using _ = harness.interceptGate();
 
     const accepted = await harness.send("echo:hello there");
     const done = await harness.waitForTerminal(accepted.id);
@@ -58,7 +58,7 @@ describe("$TENANT", () => {
 
   it("runs a failed step once more, briefed as a retry", async () => {
     const harness = harnessFor("flaky");
-    using _ = harness.interceptGatekeeper();
+    using _ = harness.interceptGate();
 
     const accepted = await harness.send("flaky");
     const done = await harness.waitForTerminal(accepted.id);
@@ -70,7 +70,7 @@ describe("$TENANT", () => {
 
   it("fails a turn that errors every time, in this project's words", async () => {
     const harness = harnessFor("boom");
-    using _ = harness.interceptGatekeeper();
+    using _ = harness.interceptGate();
 
     const accepted = await harness.send("boom");
     const failed = await harness.waitForTerminal(accepted.id);
@@ -82,7 +82,7 @@ describe("$TENANT", () => {
 
   it("hands a self-contained task to its sub-agent and composes the result", async () => {
     const harness = harnessFor("delegate");
-    using _ = harness.interceptGatekeeper();
+    using _ = harness.interceptGate();
 
     const accepted = await harness.send("delegate:summarize the handbook");
     const done = await harness.waitForTerminal(accepted.id);

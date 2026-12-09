@@ -9,7 +9,7 @@ export type Capability = "browser";
 
 export interface AgentSpec {
   /**
-   * The tenant id — a **public identifier**. A gatekeeper registers against it
+   * The tenant id — a **public identifier**. A gate registers against it
    * and it rides in a JWT claim, so renaming one later is a re-registration,
    * not a refactor. Every class, binding and workflow name derives from it.
    */
