@@ -26,8 +26,8 @@
 
 /** The train itself: what the generated code is written against. */
 export const TRAIN = {
-  core: ">=0.23.0 <0.24.0",
-  plugins: ">=0.24.0 <0.25.0"
+  core: ">=0.24.0 <0.25.0",
+  plugins: ">=0.24.1 <0.25.0"
 } as const;
 
 /**
