@@ -103,6 +103,16 @@ describe.each(variants())("$label", ({ spec }) => {
     }
   });
 
+  it("keeps editor settings out of its own format check", () => {
+    // The directory may already hold a `.vscode/` or `.idea/`, which the write
+    // leaves where it is (`IGNORABLE` in `src/cli/existing.ts`), and the
+    // project's `npm run check` runs `prettier --check .`. Without these lines
+    // it fails on somebody's editor settings rather than on anything it wrote.
+    const ignore = at(files, ".prettierignore").split("\n");
+    expect(ignore).toContain(".vscode/");
+    expect(ignore).toContain(".idea/");
+  });
+
   it("nests the agent under src/agents/<tenant>/", () => {
     // Kept even with one agent: a flatter layout would turn a later merge into
     // another Worker into a rename of every file. See ./templates/merge-notes.ts.
