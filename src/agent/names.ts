@@ -128,11 +128,18 @@ export const COLLIDES = new Map([
   ["step", "StepAgent"],
   ["task", "TaskHost"],
   ["transient-chat-error", "transientChatError"],
-  ["turn-task", "turnTask"]
+  ["turn-task", "turnTask"],
+  ["with-reasoning", "withReasoning"]
 ]);
 
-/** A Workers AI model id, as the catalogue spells one. */
-export const MODEL_ID_RE = /^@cf\/[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/;
+/**
+ * A model id as the catalogue spells one: a Workers AI `@cf/<org>/<model>`, or
+ * the `<provider>/<model>` AI Gateway reaches another provider's model by. The
+ * shape only, so a provider AI Gateway does not know passes here and fails on
+ * the agent's first turn.
+ */
+export const MODEL_ID_RE =
+  /^(@cf\/)?[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/;
 
 /** Why a tenant id was refused, or `undefined` when it is usable. */
 export function validateTenant(input: string): string | undefined {
@@ -163,7 +170,7 @@ export function validateModelId(input: string): string | undefined {
   const value = input.trim();
   if (value === "") return "Paste a model id.";
   if (!MODEL_ID_RE.test(value)) {
-    return "A Workers AI model id looks like `@cf/<org>/<model>`.";
+    return "A model id looks like `<provider>/<model>`, or `@cf/<org>/<model>` for Workers AI.";
   }
   return undefined;
 }

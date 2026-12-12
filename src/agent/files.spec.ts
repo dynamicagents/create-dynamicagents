@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { projectFiles, type GeneratedFile } from "./files";
 import { specs, variants } from "./fixtures";
 import { names } from "./names";
-import { DEFAULT_MODEL_ID } from "../train";
+import { DEFAULT_MODEL_ID, DEFAULT_REASONING_EFFORT } from "../train";
 
 /**
  * What a generated project consists of, and the wiring that has to agree with
@@ -103,6 +103,16 @@ describe.each(variants())("$label", ({ spec }) => {
     }
   });
 
+  it("keeps editor settings out of its own format check", () => {
+    // The directory may already hold a `.vscode/` or `.idea/`, which the write
+    // leaves where it is (`IGNORABLE` in `src/cli/existing.ts`), and the
+    // project's `npm run check` runs `prettier --check .`. Without these lines
+    // it fails on somebody's editor settings rather than on anything it wrote.
+    const ignore = at(files, ".prettierignore").split("\n");
+    expect(ignore).toContain(".vscode/");
+    expect(ignore).toContain(".idea/");
+  });
+
   it("nests the agent under src/agents/<tenant>/", () => {
     // Kept even with one agent: a flatter layout would turn a later merge into
     // another Worker into a rename of every file. See ./templates/merge-notes.ts.
@@ -184,7 +194,7 @@ describe.each(variants())("$label", ({ spec }) => {
     expect(wrangler).toContain("A2A_SIGNING_KEY");
     expect(wrangler).toContain("GATE_ORIGINS");
     expect(at(files, ".env.example")).toContain("A2A_SIGNING_KEY=");
-    // No model credential anywhere: Workers AI is reached through `AI`.
+    // No model credential anywhere: every model is reached through `AI`.
     expect(wrangler).not.toContain("API_KEY");
     expect(wrangler).toContain('"binding": "AI"');
   });
@@ -313,6 +323,14 @@ describe("the model", () => {
     expect(tuning).toContain(`compactionModelId: "${DEFAULT_MODEL_ID}"`);
   });
 
+  it("runs the default at the effort that belongs to it", () => {
+    const tuning = at(
+      projectFiles(specs.full),
+      `${names(specs.full.tenant).dir}/tuning.ts`
+    );
+    expect(tuning).toContain(`reasoningEffort: "${DEFAULT_REASONING_EFFORT}"`);
+  });
+
   it("is the one that was chosen, for the turn and for compaction", () => {
     const spec = { ...specs.full, modelId: "@cf/meta/llama-3.3-70b-instruct" };
     const files = projectFiles(spec);
@@ -321,5 +339,16 @@ describe("the model", () => {
     expect(tuning).toContain(
       'compactionModelId: "@cf/meta/llama-3.3-70b-instruct"'
     );
+    // The default's effort is that model's value, which another may refuse.
+    expect(tuning).not.toContain("reasoningEffort:");
+  });
+
+  it("says how a model from another provider is paid for, and only then", () => {
+    // A Workers AI model needs nothing beyond the paid plan the README always
+    // states; AI Gateway's credits or a stored key are the other provider's.
+    const billing = "AI Gateway credits";
+    expect(at(projectFiles(specs.full), "README.md")).toContain(billing);
+    const workersAI = { ...specs.full, modelId: "@cf/zai-org/glm-5.3" };
+    expect(at(projectFiles(workersAI), "README.md")).not.toContain(billing);
   });
 });

@@ -75,7 +75,7 @@ export const FLAGS: readonly Flag[] = [
   {
     key: "model",
     spelled: "--model <id>",
-    answers: "a Workers AI model id — see the catalogue"
+    answers: "a model id from the catalogue, `openai/…` or `@cf/…`"
   },
   {
     key: "subagent",

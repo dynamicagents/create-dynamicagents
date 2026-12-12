@@ -6,7 +6,7 @@ import source from "./worker.ts.tpl";
 /**
  * `test/worker.ts` — the Worker the suite runs.
  *
- * Workers AI has no local execution mode, so the agent's real `getModel()`
+ * The `AI` binding has no local execution mode, so the agent's real `getModel()`
  * cannot finish a turn in a test. Each `Test*` class in `./worker.ts.tpl` is
  * the real class with only its model swapped, behind the real host and the real
  * pipeline pointed at it, so a spec drives the agent's actual plugins, soul,
