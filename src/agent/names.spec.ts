@@ -313,7 +313,7 @@ describe("a tenant id the generated code already uses", () => {
 
 describe("validateModelId", () => {
   it("accepts an id from the catalogue", () => {
-    expect(validateModelId("@cf/zai-org/glm-5.3-flash")).toBeUndefined();
+    expect(validateModelId("@cf/zai-org/glm-5.3")).toBeUndefined();
     expect(validateModelId("@cf/meta/llama-3.3-70b-instruct")).toBeUndefined();
   });
 

@@ -167,9 +167,9 @@ describe("replyTo", () => {
     expect(
       replyTo(undefined, asModelId, {
         interactive: false,
-        fallback: "@cf/zai-org/glm-5.3-flash"
+        fallback: "@cf/zai-org/glm-5.3"
       })
-    ).toEqual({ kind: "use", value: "@cf/zai-org/glm-5.3-flash" });
+    ).toEqual({ kind: "use", value: "@cf/zai-org/glm-5.3" });
   });
 
   it("never falls back over a value that will not do", () => {
@@ -178,7 +178,7 @@ describe("replyTo", () => {
     const reply = replyTo("gpt-4o", asModelId, {
       interactive: false,
       named: "--model",
-      fallback: "@cf/zai-org/glm-5.3-flash"
+      fallback: "@cf/zai-org/glm-5.3"
     });
     expect(reply.kind).toBe("stop");
   });

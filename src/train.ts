@@ -171,8 +171,12 @@ export const NODE_VERSION = "26";
  * It must call tools reliably over a long context, because a turn ends when the
  * model stops calling them. Choosing another is one question in the CLI; the
  * catalogue is at {@link MODELS_URL}.
+ *
+ * Workers AI retires models, and a retired id answers every turn with a `410`,
+ * so a project scaffolded on one fails from its first message. This moves when
+ * the catalogue marks it deprecated.
  */
-export const DEFAULT_MODEL_ID = "@cf/zai-org/glm-5.3-flash";
+export const DEFAULT_MODEL_ID = "@cf/zai-org/glm-5.3";
 
 /** Where every Workers AI model id comes from. */
 export const MODELS_URL = "https://developers.cloudflare.com/ai/models/";
