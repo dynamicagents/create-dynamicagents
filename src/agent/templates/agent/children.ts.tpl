@@ -1,8 +1,13 @@
-import type { ThinkModel } from "@cloudflare/think";
+import type { ThinkModel, TurnConfig, TurnContext } from "@cloudflare/think";
 import type { AgentPlugin, SubAgentSpec } from "@dynamicagents/agents-core";
 import { SubAgent } from "@dynamicagents/agents-core/subagent";
 import { z } from "zod";
-import { agentModel, transientChatError, turnTask } from "@/model";
+import {
+  agentModel,
+  transientChatError,
+  turnTask,
+  withReasoning
+} from "@/model";
 import { $CAMEL } from "./definition";
 import { plugins } from "./plugins";
 import { GENERAL_SOUL } from "./soul";
@@ -58,6 +63,11 @@ export class $CHILD_CLASS extends SubAgent<Env> {
         subAgent: "$CHILD_CLASS"
       }
     );
+  }
+
+  /** At the parent's reasoning effort: it runs the parent's model. */
+  override async beforeTurn(ctx: TurnContext): Promise<TurnConfig | void> {
+    return withReasoning(await super.beforeTurn(ctx), TUNING.reasoningEffort);
   }
 
   override getPlugins(): AgentPlugin<Env>[] {

@@ -16,8 +16,8 @@ import {
  * The pool reads `wrangler.jsonc` directly — the compatibility settings, the AI
  * binding, the Durable Objects and their SQLite migration — so this config
  * cannot drift from it. Its `main` is `test/worker.ts`, which is this Worker
- * plus the agent on a scripted model: Workers AI has no local execution mode,
- * so a real model cannot finish a turn here.
+ * plus the agent on a scripted model: the `AI` binding has no local execution
+ * mode, so a real model cannot finish a turn here.
  */
 
 // Test defaults for the secrets `wrangler.jsonc` requires. Real env vars — from
@@ -34,7 +34,7 @@ export default defineConfig({
     cloudflareTest({
       wrangler: { configPath: "./wrangler.jsonc" },
       main: "./test/worker.ts",
-      // Required, not just the default. Workers AI has no local execution mode
+      // Required, not just the default. The AI binding has no local execution mode
       // — miniflare always proxies `AI` through a remote-connection worker —
       // and leaving this unset makes the pool open that connection per test
       // file, for a binding no spec here calls. `false` avoids it entirely.

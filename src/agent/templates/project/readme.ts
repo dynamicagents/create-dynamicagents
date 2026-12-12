@@ -22,6 +22,14 @@ export function readmeMd(spec: AgentSpec, n: AgentNames): string {
     ? "\n- **Reads web pages**, through Browser Rendering.\n"
     : "";
 
+  /**
+   * Said only for a model from another provider: a Workers AI model needs
+   * nothing beyond the paid plan, which the template states for every project.
+   */
+  const billing = spec.modelId.startsWith("@")
+    ? ""
+    : ` Its model, \`${spec.modelId}\`, is paid for through AI Gateway: by a key for its provider stored on the \`default\` gateway, or else by the account's AI Gateway credits. One of the two has to be in place before its first turn.`;
+
   const registration = mdTable(
     ["endpoint", "tenant id"],
     [["`https://<your-worker>/a2a`", `\`${spec.tenant}\``]]
@@ -64,6 +72,7 @@ export function readmeMd(spec: AgentSpec, n: AgentNames): string {
       TENANT: spec.tenant,
       DELEGATION: delegation,
       CAPABILITIES: capabilities,
+      MODEL_BILLING: billing,
       // Both tables keep their helper: `mdTable` pads every cell to its
       // column's width, so the layout depends on the tenant id in it.
       REGISTRATION: registration,

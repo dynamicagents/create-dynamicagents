@@ -27,8 +27,10 @@ GATE_ORIGINS=
 
 # There is no credential here for the agent's own model, deliberately.
 #
-# `$TENANT` runs its model on Workers AI through the `AI` binding, which
-# Cloudflare authenticates for the Worker. There is no key to store and none to
-# rotate, and no AI Gateway token either: the binding does not send one. A
-# gateway 401 means Authenticated Gateway is switched on for the `default` AI
-# Gateway every call goes through — switch it off.
+# `$TENANT` reaches its model through the `AI` binding and AI Gateway, which
+# Cloudflare authenticates for the Worker. There is no key to store here and
+# none to rotate, and no AI Gateway token either: the binding does not send one.
+# A model from another provider is paid for by a key stored on the gateway, or
+# else by the account's AI Gateway credits. A gateway 401 means Authenticated
+# Gateway is switched on for the `default` AI Gateway every call goes through,
+# so switch it off.

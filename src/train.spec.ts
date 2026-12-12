@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { MODEL_ID_RE } from "./agent/names";
 import {
   COMPATIBILITY_DATE,
   DEFAULT_MODEL_ID,
@@ -100,10 +101,10 @@ describe("the fixtures the specs generate from", () => {
       "utf8"
     );
     expect(source).toContain("DEFAULT_MODEL_ID");
-    // Every delimiter a string can open with, not only the one prettier
-    // settles on: a copied value in backticks is left exactly as it was typed,
-    // so a guard that only knew about `"` would pass on it.
-    expect(source).not.toMatch(/["'`]@cf\//);
-    expect(DEFAULT_MODEL_ID).toMatch(/^@cf\//);
+    // The value itself rather than a quoted pattern, so every delimiter a
+    // string can open with is covered: a copied value in backticks is left
+    // exactly as it was typed.
+    expect(source).not.toContain(DEFAULT_MODEL_ID);
+    expect(DEFAULT_MODEL_ID).toMatch(MODEL_ID_RE);
   });
 });

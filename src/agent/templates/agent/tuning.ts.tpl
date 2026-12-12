@@ -9,11 +9,17 @@ import type { Reconcile } from "@dynamicagents/agents-core/workflow";
  */
 export interface AgentTuning {
   /**
-   * The Workers AI model the turn runs on. It must call tools reliably over a
-   * long context, because a turn ends when the model stops calling them.
-   * Every id is at $MODELS_URL
+   * The model the turn runs on. It must call tools reliably over a long
+   * context, because a turn ends when the model stops calling them. Every id is
+   * at $MODELS_URL
    */
   modelId: string;
+  /**
+   * The reasoning effort an `openai/*` model's turns run at. The values are the
+   * model's own, so it changes with `modelId`; left out, the provider's default
+   * applies.
+   */
+  reasoningEffort?: string;
   /**
    * The model compaction summarizes with, and **the turn waits for it** — so
    * this is a wall-clock decision on every compaction, not a detail. A smaller
@@ -58,6 +64,9 @@ export interface AgentTuning {
 export const TUNING: AgentTuning = {
   modelId: $MODEL_ID,
   compactionModelId: $MODEL_ID,
+  // $when reasoning
+  reasoningEffort: $REASONING_EFFORT,
+  // $end
   compactAfterTokens: 16_000,
   keepRecentTokens: 5_000,
   reconcile: { afterMs: 5 * 60_000, maxMs: 30 * 60_000 }

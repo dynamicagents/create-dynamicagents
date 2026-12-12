@@ -15,7 +15,9 @@ Gates and leaders are a work in progress; follow them at
 
 Requires Node 26 or later, and a **paid Cloudflare Workers plan**: the models a
 generated agent runs on are not served on the free tier, and neither is Browser
-Rendering. There is no free-tier path.
+Rendering. There is no free-tier path. The default model, OpenAI's Luna, is
+billed through AI Gateway, from the account's credits or an OpenAI key stored on
+the gateway; `--model` takes a Workers AI model instead.
 
 The CLI itself has no dependencies: `npm create` downloads one package, runs it,
 and the only install it then does is the one for the project it wrote.
@@ -48,7 +50,7 @@ The `--` is npm's, not ours: without it, npm keeps the flags for itself.
 | `--name`        | The tenant id. Every class, binding and workflow name derives from it. |
 | `--description` | One line for the card, and the first line of the soul.                 |
 | `--dir`         | Where to write it. Defaults to the name.                               |
-| `--model`       | A Workers AI model id. Defaults to one that calls tools reliably.      |
+| `--model`       | A model id from Cloudflare's catalogue. Defaults to OpenAI's Luna.     |
 | `--no-subagent` | Leave out the sub-agent it hands research to.                          |
 | `--browser`     | Install the browser plugin, its binding and its skill.                 |
 | `--yes`         | Do not ask for confirmation.                                           |

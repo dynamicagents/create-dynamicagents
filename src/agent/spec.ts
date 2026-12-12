@@ -24,7 +24,7 @@ export interface AgentSpec {
   subAgent: boolean;
   /** Installed capabilities, in the order they are offered. */
   capabilities: readonly Capability[];
-  /** The Workers AI model id for the turn and for compaction. */
+  /** The model id for the turn and for compaction, as `MODEL_ID_RE` spells one. */
   modelId: string;
 }
 

@@ -1,7 +1,8 @@
 import { isPlatformTransientError } from "agents";
-import type { ChatErrorClassification } from "@cloudflare/think";
+import type { ChatErrorClassification, TurnConfig } from "@cloudflare/think";
 import type { LanguageModel } from "ai";
 import {
+  catalogModel,
   gatewayLogFields,
   workersAIModel,
   type GatewayCorrelation
@@ -14,23 +15,63 @@ import {
  * Gateway about itself has to be spelled the same way everywhere or a log filter
  * on it silently misses the classes that spelled it differently.
  *
+ * Which provider is the id's to say: a leading `@` is a Workers AI model, and
+ * anything else is the `<provider>/<model>` AI Gateway reaches another
+ * provider's model by. Both get the same log fields, so a log filter finds
+ * either.
+ *
  * `sessionAffinity` is the object's name: every call an object makes re-sends
  * one history, so anything finer routes a call away from the prefix it is about
- * to re-send.
+ * to re-send. Workers AI routes on it, and an `openai/*` model takes it as
+ * OpenAI's prompt-cache key.
  *
- * There is no model credential anywhere in this project. Workers AI is reached
- * through the `AI` binding, which Cloudflare authenticates for the Worker.
+ * There is no model credential anywhere in this project. Both reach AI Gateway
+ * through the `AI` binding, which Cloudflare authenticates for the Worker, and
+ * another provider's model is paid for by a key stored on the gateway or else
+ * by the account's credits.
  */
 export function agentModel(
   env: Env,
   model: { modelId: string; name: string },
   correlation: GatewayCorrelation
 ): LanguageModel {
-  return workersAIModel(env, {
-    modelId: model.modelId,
-    sessionAffinity: model.name,
-    ...gatewayLogFields(correlation)
-  });
+  const log = gatewayLogFields(correlation);
+  return model.modelId.startsWith("@")
+    ? workersAIModel(env, {
+        modelId: model.modelId,
+        sessionAffinity: model.name,
+        ...log
+      })
+    : catalogModel(env, {
+        slug: model.modelId,
+        sessionAffinity: model.name,
+        ...log
+      });
+}
+
+/**
+ * A turn's configuration with the reasoning effort the agent's tuning sets, or
+ * as it was when the tuning sets none.
+ *
+ * On the turn rather than the model, because `catalogModel` takes no effort:
+ * it is an `openai` provider option, which the Responses API reads as
+ * `reasoning.effort`. Compaction is not a turn, and core summarizes with
+ * reasoning off.
+ */
+export function withReasoning(
+  config: TurnConfig | void,
+  effort: string | undefined
+): TurnConfig | void {
+  if (effort === undefined) return config;
+  const openai = config?.providerOptions?.openai as
+    Record<string, unknown> | undefined;
+  return {
+    ...config,
+    providerOptions: {
+      ...config?.providerOptions,
+      openai: { ...openai, reasoningEffort: effort }
+    }
+  };
 }
 
 /**

@@ -26,7 +26,7 @@ export const BLUEPRINTS: readonly Blueprint[] = [
     label: "Generic",
     hint: "a delegating assistant, and the one to start from",
     about:
-      "A delegating assistant: it answers over A2A on a Workers AI model, hands self-contained work to a research sub-agent, and keeps one continuous, self-compacting conversation per caller with a durable memory. Its own Worker, its own wrangler config, its own tenant."
+      "A delegating assistant: it answers over A2A on a model AI Gateway reaches, hands self-contained work to a research sub-agent, and keeps one continuous, self-compacting conversation per caller with a durable memory. Its own Worker, its own wrangler config, its own tenant."
   }
 ];
 

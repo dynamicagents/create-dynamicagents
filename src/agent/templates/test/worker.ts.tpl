@@ -31,7 +31,7 @@ import { $WORKFLOW_CLASS } from "@/agents/$TENANT/workflow";
  * The Worker the suite runs: this project's own, plus the agent on a scripted
  * model.
  *
- * Workers AI has no local execution mode, so the real `getModel()` cannot
+ * The `AI` binding has no local execution mode, so the real `getModel()` cannot
  * finish a turn here. Each `Test*` class below is the real one with only its
  * model swapped$SUBAGENT_NOTE, behind the real host and the real pipeline
  * pointed at it, so a spec drives the agent's actual plugins, soul, card and

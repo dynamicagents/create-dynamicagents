@@ -24,7 +24,7 @@ npm run keygen     # one Ed25519 key for this deployment
 
 Put the private JWK in `.env` as `A2A_SIGNING_KEY`, and the gate origins
 you accept calls from in `GATE_ORIGINS`. [`.env.example`](.env.example)
-says what each one is.
+says what each one is.$MODEL_BILLING
 
 ```bash
 npm run check      # types, format, lint, typecheck

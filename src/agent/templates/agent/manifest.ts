@@ -13,8 +13,7 @@ interface Skill {
 const CHAT: Skill = {
   id: "chat",
   name: "Chat",
-  description:
-    "Answer the caller on a Workers AI model, calling tools when useful.",
+  description: "Answer the caller, calling tools when useful.",
   tags: ["chat", "assistant"]
 };
 

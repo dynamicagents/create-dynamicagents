@@ -43,12 +43,12 @@
 
   // --- required by core -----------------------------------------------------
 
-  // Workers AI backs the agent's model, through AI Gateway. There is no model
-  // credential in this project: Cloudflare authenticates this binding for the
-  // Worker. `remote: true` reflects reality — Workers AI has no local execution
-  // mode and always hits remote resources — and suppresses wrangler's per-run
-  // warning; the test pool turns it off (vitest.config.ts) so no connection is
-  // opened per test file.
+  // The agent's model, a Workers AI one or another provider's, is reached
+  // through this binding and AI Gateway. There is no model credential in this
+  // project: Cloudflare authenticates this binding for the Worker.
+  // `remote: true` reflects reality, since the binding has no local execution
+  // mode, and suppresses wrangler's per-run warning; the test pool turns it off
+  // (vitest.config.ts) so no connection is opened per test file.
   "ai": {
     "binding": "AI",
     "remote": true

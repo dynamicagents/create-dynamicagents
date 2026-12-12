@@ -1,4 +1,4 @@
-import type { ThinkModel } from "@cloudflare/think";
+import type { ThinkModel, TurnConfig, TurnContext } from "@cloudflare/think";
 import type { AgentPlugin } from "@dynamicagents/agents-core";
 import { StepAgent } from "@dynamicagents/agents-core/agent";
 // $when subAgent
@@ -8,7 +8,7 @@ import type { StepJob } from "@dynamicagents/agents-core/workflow";
 import type { ContextConfig } from "agents/context";
 import type { LanguageModel } from "ai";
 import { RETRY_BRIEF } from "@/copy";
-import { agentModel, transientChatError } from "@/model";
+import { agentModel, transientChatError, withReasoning } from "@/model";
 // $when subAgent
 import { $CHILD_CLASS } from "./children";
 // $end
@@ -49,6 +49,11 @@ export class $AGENT_CLASS extends StepAgent<Env> {
         phase: "turn"
       }
     );
+  }
+
+  /** The turn core configures, at the reasoning effort `./tuning.ts` sets. */
+  override async beforeTurn(ctx: TurnContext): Promise<TurnConfig | void> {
+    return withReasoning(await super.beforeTurn(ctx), TUNING.reasoningEffort);
   }
 
   /** Compaction runs over a history every task shares, so it has no task. */
