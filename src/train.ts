@@ -60,6 +60,13 @@ export const RUNTIME = {
    */
   "just-bash": "^3.0.1",
   "workers-ai-provider": "^4.0.0",
+  /**
+   * What core's `catalogModel` builds an `openai/*` model with, and an import
+   * of `src/model.ts` whatever the agent runs on. Core declares it as an
+   * *optional* peer, so a manifest that leaves it out is a project relying on
+   * Think's own dependency to bring it.
+   */
+  "@ai-sdk/openai": "^4.0.91",
   /** The A2A protocol's own package: its constants and types. */
   "@a2a-js/sdk": "^1.2.0",
   /** A sub-agent's spec declares its input schema in zod. */
@@ -170,13 +177,24 @@ export const NODE_VERSION = "26";
  *
  * It must call tools reliably over a long context, because a turn ends when the
  * model stops calling them. Choosing another is one question in the CLI; the
- * catalogue is at {@link MODELS_URL}.
+ * catalogue is at {@link MODELS_URL}, and takes a Workers AI `@cf/<org>/<model>`
+ * id or a `<provider>/<model>` one AI Gateway reaches.
  *
- * Workers AI retires models, and a retired id answers every turn with a `410`,
- * so a project scaffolded on one fails from its first message. This moves when
- * the catalogue marks it deprecated.
+ * A model from another provider is billed through AI Gateway, from a key stored
+ * on the gateway for that provider or else the account's credits, and the
+ * generated `README.md` says so. A model a provider retires answers every turn
+ * with an error, so this moves when the catalogue marks it deprecated.
  */
-export const DEFAULT_MODEL_ID = "@cf/zai-org/glm-5.3";
+export const DEFAULT_MODEL_ID = "openai/gpt-6-luna";
 
-/** Where every Workers AI model id comes from. */
+/**
+ * The reasoning effort {@link DEFAULT_MODEL_ID} runs its turns at. A property of
+ * that model rather than a preference: another model may not take this value,
+ * so a project on any other model is written without one. At a lower effort it
+ * has answered from the conversation instead of calling the tool that would have
+ * checked. Compaction is not a turn, and core summarizes with reasoning off.
+ */
+export const DEFAULT_REASONING_EFFORT = "max";
+
+/** Where every model id comes from: Workers AI's and AI Gateway's, in one list. */
 export const MODELS_URL = "https://developers.cloudflare.com/ai/models/";

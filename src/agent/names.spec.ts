@@ -312,13 +312,22 @@ describe("a tenant id the generated code already uses", () => {
 });
 
 describe("validateModelId", () => {
-  it("accepts an id from the catalogue", () => {
+  it("accepts an id from the catalogue, in either of its spellings", () => {
+    expect(validateModelId("openai/gpt-6-luna")).toBeUndefined();
+    expect(validateModelId("anthropic/claude-opus-4.8")).toBeUndefined();
     expect(validateModelId("@cf/zai-org/glm-5.3")).toBeUndefined();
     expect(validateModelId("@cf/meta/llama-3.3-70b-instruct")).toBeUndefined();
   });
 
   it("refuses anything that is not one", () => {
-    for (const value of ["", "glm-5.3", "@cf/only-one-part", "gpt-4o"]) {
+    for (const value of [
+      "",
+      "glm-5.3",
+      "gpt-4o",
+      "@cf/only-one-part",
+      "@openai/gpt-6-luna",
+      "openai/gpt-6-luna/extra"
+    ]) {
       expect(validateModelId(value), value).toBeTypeOf("string");
     }
   });

@@ -158,7 +158,7 @@ async function settle<T>(
  * Every judge trims what it judges, and an answer that arrived at a prompt
  * instead has to be treated the same way: a tenant id with a space around it is
  * a directory and a class name with a space in them, and a model id with one is
- * an id Workers AI does not have.
+ * an id the catalogue does not have.
  */
 const typed = (answer: string | symbol): string | symbol =>
   typeof answer === "string" ? answer.trim() : answer;

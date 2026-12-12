@@ -40,6 +40,7 @@ describe.each(variants())("$label", ({ spec }) => {
       ai: RUNTIME.ai,
       "just-bash": RUNTIME["just-bash"],
       "workers-ai-provider": RUNTIME["workers-ai-provider"],
+      "@ai-sdk/openai": RUNTIME["@ai-sdk/openai"],
       "@a2a-js/sdk": RUNTIME["@a2a-js/sdk"]
     });
   });
