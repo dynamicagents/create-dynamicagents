@@ -41,7 +41,7 @@ const mcpServer = (it: McpServer, indent: number): string =>
     [
       stringProp("name", it.name, indent + 2),
       stringProp("url", it.url, indent + 2),
-      stringProp("transport", it.transport, indent + 2)
+      stringProp("transport", it.transport, indent + 2, true)
     ],
     indent
   );

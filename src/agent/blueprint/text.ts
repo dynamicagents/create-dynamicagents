@@ -17,19 +17,24 @@ export const DESCRIPTION_MAX = 200;
  * Every line terminator JavaScript knows, which is what makes "one line" a rule
  * rather than a hope.
  *
- * A description is written into a TypeScript string literal, a markdown table
- * cell and the agent card. In the first of those a raw newline does not parse;
- * in the second it ends the table.
+ * A card's name and description are written into a TypeScript string literal,
+ * the README and the agent card, where a line break is a heading or a
+ * paragraph cut in two.
  */
 const LINE_BREAK = /[\n\r\u2028\u2029]/;
 
-/** Why `value` is not one line of a card, or `undefined` when it is. */
+/** Why `value` is not one line, or `undefined` when it is. */
+export function lineBreakProblem(value: string): string | undefined {
+  return LINE_BREAK.test(value.trim())
+    ? "One line, with no line breaks: it goes on the agent's card and into its source."
+    : undefined;
+}
+
+/** Why `value` is not one line of a card's description, or `undefined`. */
 export function oneLineProblem(value: string): string | undefined {
-  const trimmed = value.trim();
-  if (LINE_BREAK.test(trimmed)) {
-    return "One line, with no line breaks: it goes on the agent's card and into its source.";
-  }
-  if (trimmed.length > DESCRIPTION_MAX) {
+  const problem = lineBreakProblem(value);
+  if (problem !== undefined) return problem;
+  if (value.trim().length > DESCRIPTION_MAX) {
     return `At most ${DESCRIPTION_MAX} characters: it goes on the agent's card. Say the rest in its soul.`;
   }
   return undefined;

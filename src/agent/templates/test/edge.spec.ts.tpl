@@ -20,7 +20,7 @@ import worker from "@/index";
 
 /** The one tenant this Worker mounts, and the name on its card. */
 const TENANT = "$TENANT";
-const NAME = $NAME_LITERAL;
+// $block NAME_CONST
 
 const harness = createAgentHarness({ worker, env, tenant: TENANT });
 

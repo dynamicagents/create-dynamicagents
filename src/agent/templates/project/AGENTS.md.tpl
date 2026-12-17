@@ -1,6 +1,6 @@
 # AGENTS.md: working in `$TENANT`
 
-One Worker, one agent. `$NAME` is a **tenant** of this deployment,
+One Worker, one agent. $NAME is a **tenant** of this deployment,
 reached over A2A at `/a2a` with `params.tenant` set to `$TENANT`. It runs on
 $HARNESS_LINE
 
@@ -41,7 +41,7 @@ nobody has edited through it.
 npm run keygen   # one signing key for this deployment — see .env.example
 npm run check    # wrangler types, prettier, eslint, tsc (src and test)
 npm test         # vitest, inside real workerd
-npm run dev      # local
+npm run dev      # $DEV_COMMENT
 npm run deploy   # and register the tenant with your gate
 ```
 

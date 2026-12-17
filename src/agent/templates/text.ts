@@ -7,53 +7,93 @@
  * first run. Prettier is a devDependency and cannot be imported at runtime
  * (nothing a user installs would have it), so the rules that actually bite are
  * implemented here and held to the real prettier in `../formatting.spec.ts`,
- * which sweeps lengths across the print width rather than trusting a fixture.
+ * which sweeps every value a blueprint can hold across the print width rather
+ * than trusting a fixture.
  *
  * Every rule below was measured against prettier, not assumed:
  *
- * - **A quoted string** prefers double quotes, and single quotes when that
- *   escapes fewer characters. `JSON.stringify` always escapes instead.
+ * - **Width** is prettier's, not `.length`: a wide East Asian character or an
+ *   emoji takes two columns, a combining mark none. {@link width}.
+ * - **A quoted string** takes double quotes unless it holds more double quotes
+ *   than single ones. `JSON.stringify` always takes double.
  * - **A string-valued property** stays on one line while the line fits
- *   {@link PRINT_WIDTH}, and otherwise breaks after the colon. A string itself
- *   is never split: one longer than the width simply overflows, as prettier
- *   leaves it.
+ *   {@link PRINT_WIDTH}, and otherwise breaks after the colon, unless its key
+ *   is shorter than five columns: prettier never breaks after a key that short.
+ *   A string itself is never split: one longer than the width simply
+ *   overflows, as prettier leaves it.
  * - **An array of short values** is inline while it fits, and one element per
  *   line when it does not. `JSON.stringify` always expands, which is why
  *   {@link jsonFile} is only for values with no array in them.
  * - **A markdown table** has every cell padded to its column's width, and
  *   emphasis spelled `_like this_`.
+ * - **Text in markdown** is escaped and its whitespace collapsed, or prettier
+ *   rewrites it. {@link markdownText}.
  */
+import emojiRegex from "emoji-regex";
+import { eastAsianWidth } from "get-east-asian-width";
+import { isNarrowEmojiCharacter } from "narrow-emojis";
 
 /** Prettier's default, and what every repository in the train uses. */
 export const PRINT_WIDTH = 80;
 
 /**
- * A value as a quoted literal, with the quote prettier would pick: double
- * unless the string holds double quotes and no single ones.
+ * How many columns prettier gives `text`: its `getStringWidth`, from the same
+ * packages at the versions it bundles, and held to it by `./text.spec.ts`.
+ */
+export function width(text: string): number {
+  if (!/[^\x20-\x7F]/.test(text)) return text.length;
+  let columns = 0;
+  const rest = text.replace(emojiRegex(), (emoji) => {
+    columns += isNarrowEmojiCharacter(emoji) ? 1 : 2;
+    return "";
+  });
+  for (const character of rest) {
+    const code = character.codePointAt(0)!;
+    if (code <= 31 || (code >= 127 && code <= 159)) continue;
+    if (/[\p{Mn}\p{Me}]/u.test(character)) continue;
+    columns += eastAsianWidth(code);
+  }
+  return columns;
+}
+
+/**
+ * A value as a quoted literal, with the quote prettier would pick: double,
+ * unless the value holds more double quotes than single ones.
  */
 export function quoted(value: string): string {
   const json = JSON.stringify(value);
-  if (!value.includes('"') || value.includes("'")) return json;
+  const doubles = value.split('"').length - 1;
+  const singles = value.split("'").length - 1;
+  if (doubles <= singles) return json;
   // JSON's escaping, every line break and control character included, with
-  // the double quotes it escaped left bare: inside single quotes they need
-  // none. Each `"` in JSON's inner text is escaped by the `\` just before it,
-  // so the pair is always matched whole.
-  return `'${json.slice(1, -1).replace(/\\"/g, '"')}'`;
+  // the double quotes it escaped left bare and the single ones escaped
+  // instead. Each `"` in JSON's inner text is escaped by the `\` just before
+  // it, so the pair is always matched whole.
+  return `'${json.slice(1, -1).replace(/\\"/g, '"').replace(/'/g, "\\'")}'`;
 }
 
 /**
  * One `key: "value"` property of an object literal, laid out as prettier lays
  * it out. `indent` is the property's own indentation in spaces.
  *
- * The trailing comma counts toward the width. Properties built with this are
+ * The trailing comma counts toward the width, unless the property is `last`:
+ * under `trailingComma: "none"` it has none. Properties built with this are
  * joined with `",\n"`, which works for both layouts because each ends with the
  * value.
  */
-export function stringProp(key: string, value: string, indent = 2): string {
+export function stringProp(
+  key: string,
+  value: string,
+  indent = 2,
+  last = false
+): string {
   const pad = " ".repeat(indent);
   const literal = quoted(value);
-  if (`${pad}${key}: ${literal},`.length <= PRINT_WIDTH) {
-    return `${pad}${key}: ${literal}`;
+  const inline = `${pad}${key}: ${literal}`;
+  // Prettier's `isObjectPropertyWithShortKey`: a key narrower than its tab
+  // width plus three never breaks, since the break would gain almost nothing.
+  if (width(key) < 5 || width(inline) + (last ? 0 : 1) <= PRINT_WIDTH) {
+    return inline;
   }
   return `${pad}${key}:\n${pad}  ${literal}`;
 }
@@ -75,7 +115,7 @@ export function namedFrom(
   from: string
 ): string {
   const inline = `${keyword} { ${names.join(", ")} } from ${quoted(from)};`;
-  if (names.length < 2 || inline.length <= PRINT_WIDTH) return inline;
+  if (names.length < 2 || width(inline) <= PRINT_WIDTH) return inline;
   return `${keyword} {\n${names.map((name) => `  ${name}`).join(",\n")}\n} from ${quoted(from)};`;
 }
 
@@ -91,7 +131,7 @@ export function assigned(left: string, value: string, indent = 2): string {
   const pad = " ".repeat(indent);
   const literal = quoted(value);
   const inline = `${pad}${left} = ${literal};`;
-  if (inline.length <= PRINT_WIDTH) return inline;
+  if (width(inline) <= PRINT_WIDTH) return inline;
   return `${pad}${left} =\n${pad}  ${literal};`;
 }
 
@@ -109,7 +149,7 @@ export function arrayProp(
   const pad = " ".repeat(indent);
   const items = values.map(quoted);
   const inline = `${pad}${key}: [${items.join(", ")}]${last ? "" : ","}`;
-  if (inline.length <= PRINT_WIDTH) {
+  if (width(inline) <= PRINT_WIDTH) {
     return `${pad}${key}: [${items.join(", ")}]`;
   }
   return `${pad}${key}: [\n${items.map((item) => `${pad}  ${item}`).join(",\n")}\n${pad}]`;
@@ -137,7 +177,7 @@ export function objectProp(
   const pad = " ".repeat(indent);
   const pairs = entries.map(([name, value]) => `${name}: ${value}`);
   const inline = `${pad}${key}: { ${pairs.join(", ")} }${last ? "" : ","}`;
-  if (inline.length <= PRINT_WIDTH) {
+  if (width(inline) <= PRINT_WIDTH) {
     return `${pad}${key}: { ${pairs.join(", ")} }`;
   }
   return `${pad}${key}: {\n${pairs.map((pair) => `${pad}  ${pair}`).join(",\n")}\n${pad}}`;
@@ -159,7 +199,7 @@ export function jsonObject(
     ([key, value]) => `${quoted(key)}: ${quoted(value)}`
   );
   const inline = `${pad}{ ${pairs.join(", ")} },`;
-  if (inline.length <= PRINT_WIDTH) return `${pad}{ ${pairs.join(", ")} }`;
+  if (width(inline) <= PRINT_WIDTH) return `${pad}{ ${pairs.join(", ")} }`;
   return `${pad}{\n${pairs.map((pair) => `${pad}  ${pair}`).join(",\n")}\n${pad}}`;
 }
 
@@ -177,22 +217,17 @@ export const jsonFile = (value: unknown): string =>
  * A markdown table, with the column padding prettier applies.
  *
  * Padded to the widest cell in each column, and the separator row filled with
- * dashes to the same width. Width is counted in code points, which is what
- * prettier does for the characters these tables use.
+ * dashes to the same width, counted in prettier's columns.
  */
 export function mdTable(
   headers: readonly string[],
   rows: readonly (readonly string[])[]
 ): string {
   const widths = headers.map((header, column) =>
-    Math.max(
-      [...header].length,
-      3,
-      ...rows.map((row) => [...(row[column] ?? "")].length)
-    )
+    Math.max(width(header), 3, ...rows.map((row) => width(row[column] ?? "")))
   );
   const pad = (cell: string, column: number): string =>
-    cell + " ".repeat(widths[column]! - [...cell].length);
+    cell + " ".repeat(widths[column]! - width(cell));
   const render = (cells: readonly string[]): string =>
     `| ${cells.map((cell, column) => pad(cell, column)).join(" | ")} |`;
 
@@ -207,13 +242,15 @@ export function mdTable(
  * A string as a template literal, for prose that spans lines: a soul, a
  * skill's `SKILL.md`. Prettier leaves a template literal's text exactly as
  * written, so it reads in the generated file as it read in the blueprint.
- * A backslash, a backtick and a `${` are escaped, so the text is the value.
+ * A backslash, a backtick and a `${` are escaped, so the text is the value, and
+ * so is a carriage return: prettier turns a raw one into a line feed.
  */
 export function templateLiteral(text: string): string {
   const escaped = text
     .replace(/\\/g, "\\\\")
     .replace(/`/g, "\\`")
-    .replace(/\$\{/g, "\\${");
+    .replace(/\$\{/g, "\\${")
+    .replace(/\r/g, "\\r");
   return "`" + escaped + "`";
 }
 
@@ -245,3 +282,19 @@ export const expandedObject = (
   const pad = " ".repeat(indent);
   return `${pad}{\n${properties.join(",\n")}\n${pad}}`;
 };
+
+/**
+ * A blueprint's text as markdown that reads as typed: whitespace collapsed,
+ * which is all markdown renders of it, and every character markdown gives a
+ * meaning escaped, so prettier has nothing to rewrite (`*x*` to `_x_`, a
+ * leading `+ ` to `- `) and a reader sees no emphasis, link or list nobody
+ * wrote.
+ */
+export function markdownText(text: string): string {
+  return text
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[\\`*_[\]<>#|~&]/g, "\\$&")
+    .replace(/^([+\-=])/, "\\$1")
+    .replace(/^(\d+)([.)])/, "$1\\$2");
+}

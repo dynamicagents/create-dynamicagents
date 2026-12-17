@@ -48,9 +48,15 @@ const fail = (msg) => failures.push(msg);
  */
 const BUNDLED = [
   "@clack/prompts",
+  // How many columns prettier gives a string, which a generated layout has to
+  // count the same way (`src/agent/templates/text.ts`): the packages prettier
+  // bundles for it, at its versions. None has dependencies of its own.
+  "emoji-regex",
+  "get-east-asian-width",
   // A blueprint is JSONC, which Node does not parse: Microsoft's parser, the
   // one VS Code reads `tsconfig.json` with. No dependencies of its own.
   "jsonc-parser",
+  "narrow-emojis",
   // The blueprint's schema, its validator and the starter's comments, from one
   // declaration (`src/agent/blueprint/schema.ts`).
   "zod"

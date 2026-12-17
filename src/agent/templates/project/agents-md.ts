@@ -1,7 +1,8 @@
 import { MERGE_CAVEAT, mergeSteps } from "../merge-notes";
 import { isCli, type AgentNames, type AgentSpec } from "../../spec";
 import { render } from "../render";
-import { mdTable } from "../text";
+import { markdownText, mdTable } from "../text";
+import { devComment } from "./readme";
 import source from "./AGENTS.md.tpl";
 
 /** What the agent runs on, finishing the sentence `It runs on`. */
@@ -118,7 +119,8 @@ export function agentsMd(spec: AgentSpec, n: AgentNames): string {
   return render(source, {
     tokens: {
       TENANT: spec.tenant,
-      NAME: spec.name,
+      NAME: markdownText(spec.name),
+      DEV_COMMENT: devComment(cli),
       HARNESS_LINE: HARNESS_LINE[spec.harness],
       FRAMEWORK_LINE: cli
         ? "the container, its CLI's harness and its egress are [`@dynamicagents/agents-plugins`][plugins]'s."

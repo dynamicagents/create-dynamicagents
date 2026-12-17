@@ -36,7 +36,7 @@ first turn.
 ```bash
 npm run check      # types, format, lint, typecheck
 npm test           # the suite, in real workerd
-npm run dev        # local
+npm run dev        # $DEV_COMMENT
 ```
 
 To ship, set the same secrets with `wrangler secret put` (or push the file with

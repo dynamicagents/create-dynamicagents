@@ -1,6 +1,6 @@
 import type { AgentSpec } from "../../spec";
 import { render } from "../render";
-import { quoted } from "../text";
+import { assigned } from "../text";
 import source from "./edge.spec.ts.tpl";
 
 /**
@@ -13,8 +13,8 @@ export const edgeSpec = (spec: AgentSpec): string =>
   render(source, {
     tokens: {
       TENANT: spec.tenant,
-      // With the quote prettier would pick: a card's name may hold a double
-      // quote, which `JSON.stringify` would escape instead.
-      NAME_LITERAL: quoted(spec.name)
+      // Laid out as prettier lays it: a card's name may be long enough to
+      // break after the `=`, and may hold quotes of either kind.
+      NAME_CONST: assigned("const NAME", spec.name, 0)
     }
   });

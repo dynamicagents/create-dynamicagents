@@ -1,0 +1,187 @@
+import { describe, expect, it } from "vitest";
+import ts from "typescript";
+import { projectFiles } from "./files";
+import { blueprintFor, maximalBlueprint, specFrom } from "./fixtures";
+import { names } from "./names";
+import { HARNESSES, isCli, type Harness } from "./spec";
+
+/**
+ * Every value a blueprint holds arrives in the project it generates, as that
+ * value: read back out of the generated source with the compiler, so a value a
+ * template dropped, replaced with the starter's, or escaped wrongly is a
+ * different value here.
+ *
+ * Read rather than run, because a generated module imports the train, which a
+ * spec here does not install: a string or template literal is cooked exactly
+ * as the runtime cooks it, and anything that is not a literal is a failure
+ * rather than a guess.
+ */
+
+/** The value of one top-level `const` in `source`. */
+function constant(source: string, name: string): unknown {
+  const file = ts.createSourceFile("m.ts", source, ts.ScriptTarget.Latest);
+  const declared = new Map<string, ts.Expression>();
+  for (const statement of file.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (ts.isIdentifier(declaration.name) && declaration.initializer) {
+        declared.set(declaration.name.text, declaration.initializer);
+      }
+    }
+  }
+  const value = (node: ts.Expression): unknown => {
+    if (
+      ts.isAsExpression(node) ||
+      ts.isSatisfiesExpression(node) ||
+      ts.isParenthesizedExpression(node)
+    ) {
+      return value(node.expression);
+    }
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      return node.text;
+    }
+    if (ts.isNumericLiteral(node)) return Number(node.text.replace(/_/g, ""));
+    if (node.kind === ts.SyntaxKind.TrueKeyword) return true;
+    if (node.kind === ts.SyntaxKind.FalseKeyword) return false;
+    if (ts.isArrayLiteralExpression(node)) return node.elements.map(value);
+    if (ts.isObjectLiteralExpression(node)) {
+      return Object.fromEntries(
+        node.properties.map((property) => {
+          if (!ts.isPropertyAssignment(property)) {
+            throw new Error(`not a plain property: ${property.kind}`);
+          }
+          return [
+            (property.name as ts.Identifier).text,
+            value(property.initializer)
+          ];
+        })
+      );
+    }
+    if (ts.isIdentifier(node)) {
+      if (node.text === "undefined") return undefined;
+      const initializer = declared.get(node.text);
+      if (initializer !== undefined) return value(initializer);
+    }
+    throw new Error(`not a literal: ${ts.SyntaxKind[node.kind]}`);
+  };
+  const initializer = declared.get(name);
+  if (initializer === undefined) throw new Error(`no const ${name}`);
+  return value(initializer);
+}
+
+/** Each blueprint the specs scaffold, by a label. */
+const BLUEPRINTS: { label: string; blueprint: Record<string, unknown> }[] = [
+  ...HARNESSES.flatMap((harness) => [
+    {
+      label: `${harness}, capability`,
+      blueprint: blueprintFor(harness, "support", true)
+    },
+    {
+      label: `${harness}, bare`,
+      blueprint: blueprintFor(harness, "support", false)
+    },
+    { label: `${harness}, maximal`, blueprint: maximalBlueprint(harness) }
+  ])
+];
+
+interface Card {
+  displayName: string;
+  description: string;
+  skills: {
+    id: string;
+    name: string;
+    description: string;
+    tags: string[];
+    examples: string[];
+  }[];
+}
+interface Definition {
+  soul: string;
+  skills: unknown[];
+  mcpServers: unknown[];
+}
+interface Model {
+  id: string;
+  effort?: string;
+}
+
+describe.each(BLUEPRINTS)("$label", ({ blueprint }) => {
+  const spec = specFrom(blueprint);
+  const files = new Map(
+    projectFiles(spec).map((file) => [file.path, file.contents])
+  );
+  const { dir } = names(spec.tenant);
+  const read = (path: string, name: string): unknown => {
+    const source = files.get(path);
+    if (source === undefined) throw new Error(`no ${path}`);
+    return constant(source, name);
+  };
+  const card = blueprint.card as Card;
+  const definition = blueprint.definition as Definition;
+  const model = blueprint.model as Model;
+  const harness = blueprint.harness as Harness;
+
+  it("puts its Definition in defaults.ts, as written", () => {
+    expect(read(`${dir}/defaults.ts`, "DEFAULTS")).toEqual({
+      soul: definition.soul.trim(),
+      skills: definition.skills,
+      mcpServers: definition.mcpServers
+    });
+  });
+
+  it("puts its card in manifest.ts, as written", () => {
+    const manifest = read(`${dir}/manifest.ts`, "manifest") as Record<
+      string,
+      unknown
+    >;
+    expect(manifest.name).toBe(card.displayName.trim());
+    expect(manifest.description).toBe(card.description.trim());
+    const skills = manifest.skills as Record<string, unknown>[];
+    expect(skills.slice(0, card.skills.length)).toEqual(
+      card.skills.map((skill) => ({
+        ...skill,
+        inputModes: [],
+        outputModes: [],
+        securityRequirements: []
+      }))
+    );
+    // Only a capability adds to the card, and only the skill it brings.
+    expect(skills.slice(card.skills.length).map((skill) => skill.id)).toEqual(
+      spec.capabilities.includes("browser") &&
+        !card.skills.some((skill) => skill.id === "browse")
+        ? ["browse"]
+        : []
+    );
+    expect(read("test/edge.spec.ts", "NAME")).toBe(card.displayName.trim());
+  });
+
+  it("runs on its model, at its effort", () => {
+    const config = `${dir}/config.ts`;
+    if (isCli(harness)) {
+      expect(read(config, "MODEL")).toEqual({
+        model: model.id,
+        ...(model.effort === undefined ? {} : { effort: model.effort })
+      });
+    } else {
+      expect(read(config, "MODEL_ID")).toBe(model.id);
+      expect(read(config, "REASONING_EFFORT")).toBe(model.effort);
+    }
+  });
+
+  it("is sized as it says", () => {
+    const config = `${dir}/config.ts`;
+    if (isCli(harness)) {
+      const container = blueprint.container as { instance: unknown };
+      expect(read(config, "INSTANCE")).toEqual(container.instance);
+    } else {
+      const compaction = blueprint.compaction as {
+        afterTokens: number;
+        keepRecentTokens: number;
+      };
+      expect(read(config, "COMPACT_AFTER_TOKENS")).toBe(compaction.afterTokens);
+      expect(read(config, "KEEP_RECENT_TOKENS")).toBe(
+        compaction.keepRecentTokens
+      );
+    }
+  });
+});

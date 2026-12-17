@@ -20,7 +20,7 @@
       "properties": {
         "displayName": {
           "type": "string",
-          "description": "The name a gate shows for this agent, like `Support Agent`."
+          "description": "The name a gate shows for this agent, on one line, like `Support Agent`."
         },
         "description": {
           "type": "string",

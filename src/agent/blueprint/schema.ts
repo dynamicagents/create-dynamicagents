@@ -19,7 +19,12 @@
 import * as z from "zod";
 import { MODEL_ID_RE, PROVIDER_MODEL_ID_RE, validateTenant } from "../names";
 import { HARNESSES, type Harness } from "../spec";
-import { DESCRIPTION_MAX, PLACEHOLDER, oneLineProblem } from "./text";
+import {
+  DESCRIPTION_MAX,
+  PLACEHOLDER,
+  lineBreakProblem,
+  oneLineProblem
+} from "./text";
 import { MODELS, MODELS_URL, PROVIDER_MODELS_URL } from "../../train";
 
 /** The kinds a blueprint describes. One today, and the CLI's first question. */
@@ -86,9 +91,17 @@ const CARD_SKILL = z
 
 const CARD = z
   .strictObject({
-    displayName: authored("the name on the agent's card").meta({
-      description: "The name a gate shows for this agent, like `Support Agent`."
-    }),
+    displayName: authored("the name on the agent's card")
+      .superRefine((value, ctx) => {
+        const problem = lineBreakProblem(value);
+        if (problem !== undefined) {
+          ctx.addIssue({ code: "custom", message: problem });
+        }
+      })
+      .meta({
+        description:
+          "The name a gate shows for this agent, on one line, like `Support Agent`."
+      }),
     description: authored("one line saying what the agent does")
       .superRefine((value, ctx) => {
         const problem = oneLineProblem(value);

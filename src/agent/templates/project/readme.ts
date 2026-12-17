@@ -1,7 +1,15 @@
 import { isCli, type AgentNames, type AgentSpec } from "../../spec";
 import { render } from "../render";
-import { mdTable } from "../text";
+import { markdownText, mdTable } from "../text";
 import source from "./README.md.tpl";
+
+/**
+ * Beside `npm run dev` in both guides: a CLI project's dev server builds its
+ * container image, as a deploy does, which a reader would not guess from a
+ * test suite that needs no Docker.
+ */
+export const devComment = (cli: boolean): string =>
+  cli ? "local, with Docker running" : "local";
 
 /** What a reader is told the agent runs on, ending a sentence. */
 const HARNESS_PHRASE = {
@@ -75,8 +83,8 @@ export function readmeMd(spec: AgentSpec, n: AgentNames): string {
 
   return render(source, {
     tokens: {
-      NAME: spec.name,
-      DESCRIPTION: spec.description,
+      NAME: markdownText(spec.name),
+      DESCRIPTION: markdownText(spec.description),
       TENANT: spec.tenant,
       HARNESS_PHRASE: HARNESS_PHRASE[spec.harness],
       CAPABILITIES: capabilities,
@@ -87,7 +95,8 @@ export function readmeMd(spec: AgentSpec, n: AgentNames): string {
       // The paragraph before the registration, with the Docker note in front of
       // it for a project with a container: a token, since a region in a
       // `.md.tpl` would be reformatted by prettier.
-      REGISTER_LEAD: `${cli ? "Deploying builds its container image, so it needs a running Docker daemon on the machine that deploys. `npm test` does not.\n\n" : ""}Then register the agent with your gate:`,
+      REGISTER_LEAD: `${cli ? "Deploying builds its container image, as `npm run dev` does, so both need a running Docker daemon. `npm test` does not.\n\n" : ""}Then register the agent with your gate:`,
+      DEV_COMMENT: devComment(cli),
       // Both tables keep their helper: `mdTable` pads every cell to its
       // column's width, so the layout depends on the tenant id in it.
       REGISTRATION: registration,

@@ -82,9 +82,33 @@ export function specFrom(blueprint: Record<string, unknown>): AgentSpec {
   return specOf(read.blueprint);
 }
 
+/**
+ * What a maximal blueprint sets per harness, each value unlike the starter's,
+ * so a template that wrote the starter's value instead of the blueprint's is
+ * told apart: another model or another effort, a CLI with no effort, sizes of
+ * its own, and the capability on one CLI and off on the other.
+ */
+const MAXIMAL_RUN: Record<Harness, Record<string, unknown>> = {
+  think: {
+    model: { id: MODELS.think[1]!.id },
+    capabilities: { browser: true },
+    compaction: { afterTokens: 123_456, keepRecentTokens: 7_890 }
+  },
+  "claude-code": {
+    model: { id: MODELS["claude-code"][1]!.id },
+    capabilities: { github: true },
+    container: { instance: "standard-3" }
+  },
+  codex: {
+    model: { id: MODELS.codex[0].id, effort: "medium" },
+    capabilities: { github: false },
+    container: { instance: { vcpu: 4, memoryMib: 12_288, diskMb: 20_000 } }
+  }
+};
+
 /** Every field a blueprint can set, filled, with text long enough to wrap. */
-const maximal = (): Record<string, unknown> => {
-  const base = blueprintFor("think", "handbook-desk", true);
+export const maximalBlueprint = (harness: Harness): Record<string, unknown> => {
+  const base = blueprintFor(harness, "handbook-desk", true);
   return {
     ...base,
     card: {
@@ -135,10 +159,15 @@ const maximal = (): Record<string, unknown> => {
           name: "handbook",
           url: "https://handbook.example.com/mcp",
           transport: "streamable-http"
+        },
+        {
+          name: "status",
+          url: "https://status.example.com/sse",
+          transport: "sse"
         }
       ]
     },
-    model: { id: "anthropic/claude-opus-5.5" }
+    ...MAXIMAL_RUN[harness]
   };
 };
 
@@ -152,7 +181,9 @@ export const specs = {
   /** A multi-word tenant id, which every derived name has to handle. */
   multiWord: specFrom(blueprintFor("think", "release-notes", true)),
   multiWordCli: specFrom(blueprintFor("claude-code", "release-notes", true)),
-  maximal: specFrom(maximal())
+  maximal: specFrom(maximalBlueprint("think")),
+  maximalClaude: specFrom(maximalBlueprint("claude-code")),
+  maximalCodex: specFrom(maximalBlueprint("codex"))
 } as const;
 
 /** Each fixture with a label, for `describe.each`. */
