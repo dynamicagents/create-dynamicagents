@@ -25,11 +25,13 @@ interface Wrangler {
   build?: { command: string };
   limits?: { cpu_ms: number };
   workers_dev: boolean;
-  ai: { binding: string };
-  browser?: { binding: string };
+  ai: { binding: string; remote?: boolean };
+  browser?: { binding: string; remote?: boolean };
   worker_loaders?: { binding: string }[];
   containers?: {
     class_name: string;
+    scheduling_policy?: string;
+    observability?: unknown;
     images: { app: { dockerfile: string; build_vars: Record<string, string> } };
   }[];
   r2_buckets?: { binding: string; bucket_name: string }[];
@@ -119,6 +121,13 @@ describe.each(variants())("$label", ({ spec }) => {
     const browser = spec.capabilities.includes("browser");
     expect(wrangler.browser !== undefined).toBe(browser);
     expect(wrangler.worker_loaders !== undefined).toBe(browser);
+    if (browser) expect(wrangler.browser?.remote).toBe(true);
+  });
+
+  it("reaches its models through the account, even in development", () => {
+    // The `AI` binding has no local mode, so `wrangler dev` without `remote`
+    // would answer every turn with an error.
+    expect(wrangler.ai).toEqual({ binding: "AI", remote: true });
   });
 
   it("gives a CLI agent its container, its build and its bucket", () => {
@@ -136,6 +145,10 @@ describe.each(variants())("$label", ({ spec }) => {
     expect(wrangler.containers).toHaveLength(1);
     const container = wrangler.containers![0]!;
     expect(container.class_name).toBe(n.sessionClass);
+    // A container per session object, and the daemon's output kept: what a
+    // session's failure is read from afterwards.
+    expect(container.scheduling_policy).toBe("durable_object");
+    expect(container.observability).toEqual({ logs: { enabled: true } });
     expect(container.images.app.dockerfile).toBe("./Dockerfile");
     expect(container.images.app.build_vars).toMatchObject({
       DAEMON: spec.tenant,

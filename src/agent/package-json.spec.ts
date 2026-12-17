@@ -85,6 +85,19 @@ describe.each(variants())("$label", ({ spec }) => {
     expect("workers-ai-provider" in deps(spec)).toBe(false);
   });
 
+  it("checks the whole project, types first", () => {
+    const check = (manifest(spec).scripts as Record<string, string>).check!;
+    // Each step in the order it depends on the last: stale runtime types fail
+    // first, and the specs, which vitest does not typecheck, are typechecked.
+    expect(check.split(" && ").slice(0, 5)).toEqual([
+      "wrangler types --check",
+      "prettier --check .",
+      "eslint .",
+      "tsc",
+      "tsc -p test/tsconfig.json"
+    ]);
+  });
+
   it("keeps both dependency maps sorted, as npm would", () => {
     // npm rewrites an unsorted map on the first install, so an unsorted one
     // here is a diff in the user's first commit that they did not make.

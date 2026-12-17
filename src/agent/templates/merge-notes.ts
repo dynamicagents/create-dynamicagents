@@ -93,7 +93,11 @@ export const mergeSteps = (dir: string): readonly MergeStep[] => [
   },
   {
     path: "test/worker.ts",
-    what: "Merge rather than copy: the suite runs one test Worker. For a `think` agent, add its `Test*` classes, their bindings to `TestEnv`, its `manifest` import under an alias, and a second `defineAgent({ tenant, manifest, agent })` to the `agents` array, without which its turn specs call a tenant the test Worker does not serve. For a CLI agent, add its definition to that array, its session over `stoppedContainer()`, and its egress to the named exports."
+    what: "Merge rather than copy: the suite runs one test Worker. A `think` agent brings its `Test*` classes, their bindings in `TestEnv`, its `manifest` import under an alias, and a `defineAgent({ tenant, manifest, agent })` in the `agents` array of the test Worker's `createA2AWorker`, without which its turn specs call a tenant the test Worker does not serve. A CLI project's test Worker re-exports `default` from `@/index` and has no such array: replace that line with the `think` project's `TestEnv`, `createA2AWorker` and `default`, and put the CLI agent's own `definition` in the array beside the arriving one."
+  },
+  {
+    path: "test/worker.ts",
+    what: "A CLI agent brings its session, re-exported under its class name over `stoppedContainer()`, which a `think` project's test Worker has to copy across, and its egress among the named exports, beside `DirectoryBackupGateway` once: its wiring spec reads both from `ctx.exports`, which lists only what the module exports by name. In a `think` project's test Worker, add its `definition` to the `agents` array too."
   },
   {
     path: "vitest.config.ts",

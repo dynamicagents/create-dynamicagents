@@ -111,8 +111,32 @@ describe.each(variants())("$label", ({ spec }) => {
     const ignore = at(files, ".prettierignore").split("\n");
     expect(ignore).toContain(".vscode/");
     expect(ignore).toContain(".idea/");
-    expect(ignore).toContain("container/");
-    expect(ignore).toContain("wrangler.test.json");
+    expect(ignore).toContain("/container/");
+    expect(ignore).toContain("/wrangler.test.json");
+  });
+
+  it("ignores only what it builds, at the root, where a tenant's folder cannot be", () => {
+    // A tenant may be called `dist` or `container`, and its folder is then
+    // `src/agents/dist/`: a pattern that is not anchored would leave it out of
+    // git, or out of the format check.
+    for (const path of [".gitignore", ".prettierignore"]) {
+      const ignore = at(files, path).split("\n");
+      expect(ignore, path).toContain("/dist/");
+      expect(ignore, path).not.toContain("dist/");
+      expect(ignore, path).not.toContain("container/");
+    }
+    const git = at(files, ".gitignore").split("\n");
+    expect(git).toContain("/container/");
+    expect(git).toContain("/wrangler.test.json");
+  });
+
+  it("says a paid Workers plan is needed, in both guides", () => {
+    expect(at(files, "README.md")).toContain(
+      "A paid Cloudflare Workers plan is required."
+    );
+    expect(at(files, "AGENTS.md")).toContain(
+      "A paid Cloudflare Workers plan is a requirement"
+    );
   });
 
   it("nests the agent under src/agents/<tenant>/", () => {
@@ -294,6 +318,13 @@ describe("a CLI's container", () => {
     expect(at(projectFiles(specs.codexFull), "wrangler.jsonc")).toContain(
       `"CODEX_VERSION": "${CLI_VERSIONS.codex}"`
     );
+  });
+
+  it("hands its image the daemons and nothing else", () => {
+    const ignore = at(projectFiles(specs.claudeBare), ".dockerignore")
+      .split("\n")
+      .filter((line) => line !== "" && !line.startsWith("#"));
+    expect(ignore).toEqual(["*", "!container/*.mjs"]);
   });
 
   it("checks its pins as part of the project's check", () => {

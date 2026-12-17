@@ -81,8 +81,8 @@ export function agentsMd(spec: AgentSpec, n: AgentNames): string {
       [
         "`test/wiring.spec.ts`",
         cli
-          ? "That the host, the agent, the session and its container agree: which binding, which harness, which egress, and where its disk is kept."
-          : "That the host, the agent and the session agree: which binding, which harness, and that the Definition defaults load."
+          ? "That the host, the agent, the session and its container agree: which binding, which harness, which egress, and where its disk is kept. That the agent starts, which is where core checks the Definition defaults."
+          : "That the host, the agent and the session agree: which binding and which harness. That the agent starts, which is where core checks the Definition defaults."
       ],
       ...(cli
         ? [

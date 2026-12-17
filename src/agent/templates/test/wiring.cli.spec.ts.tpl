@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import { runInDurableObject } from "cloudflare:test";
-import type { DefinitionDefaults, Harness } from "@dynamicagents/agents-core";
+import type { Harness } from "@dynamicagents/agents-core";
 import { $PLACEHOLDER_HOST } from "@dynamicagents/agents-plugins/$PLUGIN";
 import {
   SESSION_HOST,
@@ -9,7 +9,6 @@ import {
   sessionSandboxName,
   type SandboxObjectConfig
 } from "@dynamicagents/agents-plugins/sandbox";
-import { DEFAULTS } from "@/agents/$TENANT/defaults";
 import { driver } from "@/agents/$TENANT/driver";
 
 /**
@@ -28,7 +27,7 @@ interface HostFields {
 interface StepAgentHooks {
   name: string;
   harness(): Harness;
-  definitionDefaults(): DefinitionDefaults;
+  onStart(): Promise<void>;
 }
 interface SessionHooks {
   env: Env;
@@ -97,12 +96,15 @@ describe("$TENANT as deployed", () => {
     );
   });
 
-  it("starts from the Definition its blueprint wrote", async () => {
-    const defaults = await runInDurableObject(
-      namespace("$AGENT_CLASS").getByName("defaults"),
-      (agent) => (agent as unknown as StepAgentHooks).definitionDefaults()
+  it("starts, on the Definition its blueprint wrote", async () => {
+    // Core checks the Definition's defaults as the agent starts, and refuses
+    // one it cannot hold by name: here, rather than on every request once
+    // deployed. Started by hand, since the pool hands a spec the object
+    // without starting it.
+    await runInDurableObject(
+      namespace("$AGENT_CLASS").getByName("starts"),
+      (agent) => (agent as unknown as StepAgentHooks).onStart()
     );
-    expect(defaults).toEqual(DEFAULTS);
   });
 
   it("runs each session's CLI in a container of its own, its disk kept in R2", async () => {
