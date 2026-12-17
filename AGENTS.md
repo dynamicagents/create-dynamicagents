@@ -109,17 +109,43 @@ blueprint's `$schema` names (`npm run schemas`, held current by `schema.spec.ts`
 starter, and `blueprint/read.ts` validates with it. A rule a JSON Schema can
 state reaches the schema file, through a check or through `.meta()` from the
 constant the refinement reads; what only a refinement can say, a relation
-between fields or a `SKILL.md` parsed by `agents/skills`, is the validator's
-alone, so an editor shows less than `--dry-run` does and never more. A blueprint is filled in by
+between fields, is the validator's alone, and a skill is checked once it is
+fetched, so an editor shows less than `--dry-run` does and never more. A blueprint is filled in by
 people and by coding agents alike, which is what the starter is written for:
 every field in it, a comment on each, a placeholder the reader refuses by name,
 and every problem reported at once with its line and column.
 
-zod and `jsonc-parser` are compiled in, beside `@clack/prompts`. Node 26 parses
+zod, `jsonc-parser` and `skills` are compiled in, beside `@clack/prompts`. Node 26 parses
 no JSONC, and zod is imported as a namespace (`import * as z`) rather than as
 `{ z }`, which carries every locale's messages and bundles at four times the
 size. `jsonc-parser`'s `main` is a UMD build esbuild cannot follow, so
 `scripts/build.mjs` reads its `module` entry instead.
+
+### A blueprint names its skills, and the CLI fetches them
+
+A blueprint lists a skill as `{ source, skill?, ref? }`, never as its files: a
+skill carries scripts, and somebody reviews a folder or a repository, not a
+string in a blueprint. `cli/skills.ts` hands each entry to Vercel's
+[`skills`](https://github.com/vercel-labs/skills), compiled in, the way
+`npx skills add` does, so a `source` is anything that CLI takes and a path is
+read from the blueprint's own folder. It installs them into a staging folder
+first, and a skill core would refuse (`skillProblems` in `agent/skills.ts`,
+through the `agents/skills` parser core starts an agent with) fails the run at
+its entry, `--dry-run` included, before anything is written.
+
+So a blueprint with a remote skill reaches the network before the install does:
+git for a repository, and for a GitHub one named without a `ref`, skills.sh,
+whose files the library checks against GitHub's own blob hashes. Telemetry is
+off.
+
+A project holds each agent's skills as a `skills` project of its own:
+`src/agents/<tenant>/.agents/skills/<name>/`, with `skills-lock.json` beside
+them recording where each fetched one came from, so the same CLI checks and
+updates them there. A folder is copied and left out of the lock, as `skills`
+leaves a local one. A Worker reads no folder, so the project's
+`scripts/skills.mjs` writes `skills.ts` from them and its `check` fails when
+they disagree; `agent/skills.ts` says how this CLI writes the first one to the
+same bytes.
 
 ### A generated file is a real file
 

@@ -74,13 +74,46 @@ The `--` is npm's, not ours: without it, npm keeps the flags for itself.
 | `--help`           | Usage, the three steps, and every flag. Also `-h`.                          |
 | `--version`        | The version that would run. Also `-v`.                                      |
 
+### Skills
+
+A blueprint names an agent's skills rather than holding them, each as the
+[`skills`](https://github.com/vercel-labs/skills) CLI would take it: a folder,
+read from the blueprint's own, or a repository, with `skill` naming one when it
+holds several and `ref` pinning a branch, tag or commit.
+
+```jsonc
+{
+  "definition": {
+    "skills": [
+      { "source": "./skills/cite-pages" },
+      {
+        "source": "vercel-labs/agent-skills",
+        "skill": "web-design-guidelines"
+      },
+      {
+        "source": "acme/handbook-skills",
+        "skill": "quote-pages",
+        "ref": "v1.2.0"
+      }
+    ]
+  }
+}
+```
+
+Creating the project fetches them, and so does `--dry-run`, so a private
+repository needs git's own sign-in, `gh`'s or SSH. Each has to pass the checks
+core starts an agent with. In the project, an agent's skills are folders in
+`src/agents/<tenant>/.agents/skills/`, and its `skills-lock.json` records where
+each fetched one came from, so `npx skills check` and `npx skills update` work
+there. The generated `AGENTS.md` has the commands.
+
 ## What you get
 
 ```
 support/
-  src/agents/support/   the agent: its card, its Definition defaults, its config,
-                        its host and agent, its session, and for a CLI its egress
-                        and its container's daemon
+  src/agents/support/   the agent: its card, its Definition defaults, its skills,
+                        its config, its host and agent, its session, and for a
+                        CLI its egress and its container's daemon
   src/index.ts          one Worker, this agent mounted as the tenant `support`
   wrangler.jsonc        its own bindings, its own migration v1
   Dockerfile            for a CLI agent, the image its sessions run in
