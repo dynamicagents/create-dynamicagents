@@ -119,13 +119,13 @@ const CARD = z
   })
   .meta({ description: "The agent's A2A card: what a gate shows for it." });
 
-/** An MCP server's or a skill's name, as core checks it: `MCP_NAME` in its `definition.ts`. */
+/** An MCP server's name, as core checks it: `MCP_NAME` in its `definition.ts`. */
 const FOLDER_NAME = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 
 const SKILL_FILE = z.strictObject({
-  path: z.string().min(1).meta({
+  path: z.string().meta({
     description:
-      "Relative to the skill's folder. One file is `SKILL.md`, in Agent Skills format, its frontmatter `name` matching the skill's."
+      "Relative to the skill's folder, with no `..`, `.`, empty segment or backslash in it. One file is `SKILL.md`."
   }),
   content: z.string().meta({ description: "The file's text, or base64." }),
   encoding: z
@@ -134,30 +134,135 @@ const SKILL_FILE = z.strictObject({
     .meta({ description: "`text` unless it is `base64`. `SKILL.md` is text." })
 });
 
+/**
+ * What the Agent Skills spec takes as a skill's name, which core holds a
+ * stored skill to (`skillProblem` in its `agent/definition.ts`, through
+ * `agents/skills`): lowercase letters, digits and single hyphens.
+ */
+const SKILL_NAME = /^[a-z0-9](?:-?[a-z0-9]){0,63}$/;
+
+/** A resource path as `agents/skills` takes one: inside the folder, plainly. */
+const resourcePathProblem = (path: string): string | undefined =>
+  path === "" ||
+  path.startsWith("/") ||
+  path.includes("\0") ||
+  path.includes("\\") ||
+  path.split("/").some((part) => part === "" || part === "." || part === "..")
+    ? "A path inside the skill's folder: no leading `/`, no `..`, `.` or empty segment, no backslash."
+    : undefined;
+
+/**
+ * The frontmatter of a `SKILL.md`, as far as it matters here: the top-level
+ * `name` and `description`. Read line by line rather than as YAML, which would
+ * be a parser to bundle for two keys; core parses it whole when the agent
+ * starts, and a project's wiring spec runs that start.
+ */
+function frontmatterProblem(content: string, name: string): string | undefined {
+  const block = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content)?.[1];
+  if (block === undefined) {
+    return "`SKILL.md` starts with YAML frontmatter between `---` lines, setting `name` and `description`.";
+  }
+  const lines = block.split(/\r?\n/);
+  const value = (key: string): string | undefined => {
+    const at = lines.findIndex((line) => line.startsWith(`${key}:`));
+    if (at === -1) return undefined;
+    const inline = lines[at]!.slice(key.length + 1).trim();
+    // A block scalar, `>` or `|`, holds its text on the indented lines after it.
+    if (/^[>|][+-]?$/.test(inline)) {
+      const rest: string[] = [];
+      for (const line of lines.slice(at + 1)) {
+        if (!/^\s+\S/.test(line)) break;
+        rest.push(line.trim());
+      }
+      return rest.join(" ");
+    }
+    return inline.replace(/^(["'])(.*)\1$/, "$2");
+  };
+  const declared = value("name");
+  if (declared !== name) {
+    return `\`SKILL.md\`'s frontmatter sets \`name: ${name}\`, the skill's own name.`;
+  }
+  if (!value("description")) {
+    return "`SKILL.md`'s frontmatter sets a `description`: what the skill is for, which the model reads.";
+  }
+  return undefined;
+}
+
+/** Whether `content` decodes as base64, the way core checks it. */
+function decodes(content: string): boolean {
+  try {
+    atob(content);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const DEFINITION_SKILL = z
   .strictObject({
     name: z
       .string()
+      .max(64, "At most 64 characters.")
       .regex(
-        FOLDER_NAME,
-        "1 to 64 lowercase letters, digits and dashes, not starting or ending with a dash."
+        SKILL_NAME,
+        "Lowercase letters and digits, single hyphens between them."
       )
-      .meta({ description: "The skill's folder name." }),
-    files: z
-      .array(SKILL_FILE)
-      .min(1)
-      .superRefine((files, ctx) => {
-        const markdown = files.find((file) => file.path === "SKILL.md");
-        if (markdown === undefined) {
+      .meta({
+        description:
+          "The skill's folder name: lowercase letters and digits, single hyphens between them."
+      }),
+    files: z.array(SKILL_FILE).min(1).meta({
+      description:
+        "The skill's files. One is `SKILL.md`: text, its YAML frontmatter setting `name` to the skill's name and a `description`."
+    })
+  })
+  .superRefine((skill, ctx) => {
+    const seen = new Set<string>();
+    let markdown = false;
+    skill.files.forEach((file, i) => {
+      const at = (key: string) => ["files", i, key];
+      if (seen.has(file.path)) {
+        ctx.addIssue({
+          code: "custom",
+          path: at("path"),
+          message: `Two files are at \`${file.path}\`.`
+        });
+      }
+      seen.add(file.path);
+      if (file.encoding === "base64" && !decodes(file.content)) {
+        ctx.addIssue({
+          code: "custom",
+          path: at("content"),
+          message: "Not base64."
+        });
+      }
+      if (file.path === "SKILL.md") {
+        markdown = true;
+        const problem =
+          file.encoding === "base64"
+            ? "`SKILL.md` is text."
+            : frontmatterProblem(file.content, skill.name);
+        if (problem !== undefined) {
           ctx.addIssue({
             code: "custom",
-            message: "A skill needs a `SKILL.md`."
+            path: at(file.encoding === "base64" ? "encoding" : "content"),
+            message: problem
           });
-        } else if (markdown.encoding === "base64") {
-          ctx.addIssue({ code: "custom", message: "`SKILL.md` is text." });
         }
-      })
-      .meta({ description: "The skill's files, `SKILL.md` among them." })
+        return;
+      }
+      const problem = resourcePathProblem(file.path);
+      if (problem !== undefined) {
+        ctx.addIssue({ code: "custom", path: at("path"), message: problem });
+      }
+    });
+    if (!markdown) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["files"],
+        message: "A skill needs a `SKILL.md`."
+      });
+    }
   })
   .meta({ description: "A skill in Agent Skills format." });
 

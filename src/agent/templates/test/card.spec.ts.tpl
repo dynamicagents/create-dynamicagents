@@ -41,13 +41,15 @@ describe("the agent card", () => {
   });
   // $when think
 
-  it("advertises a browse skill only when the browser plugin is installed", () => {
-    // The assertion that keeps the card honest: a skill nobody can call is
-    // worse than a short card. `plugins()` is read rather than a literal, so
-    // adding or removing a capability fails here until the card follows.
+  it("advertises a browse skill whenever the browser plugin is installed", () => {
+    // A capability brings its skill to the card, so one installed and not
+    // advertised is a skill nobody asks for. `plugins()` is read rather than a
+    // literal, so installing a plugin fails here until the card follows. The
+    // other direction is the card's author's: a `browse` skill may come from an
+    // MCP server as well as from the plugin.
     const installed = plugins(env).map((plugin) => plugin.name);
-    const browses = manifest.skills.some((skill) => skill.id === "browse");
-    expect(browses).toBe(installed.includes("browser"));
+    if (!installed.includes("browser")) return;
+    expect(manifest.skills.map((skill) => skill.id)).toContain("browse");
   });
   // $end
 });

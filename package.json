@@ -42,7 +42,7 @@
     "prepack": "npm run build && npm run verify:package",
     "prepublishOnly": "npm run check && npm test && npm run verify:package",
     "prepare": "husky",
-    "schemas": "vitest run -u src/agent/blueprint/schema.spec.ts"
+    "schemas": "vitest run src/agent/blueprint/schema.spec.ts --update"
   },
   "devDependencies": {
     "@clack/prompts": "^1.8.1",

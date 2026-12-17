@@ -34,7 +34,11 @@ export const PRINT_WIDTH = 80;
 export function quoted(value: string): string {
   const json = JSON.stringify(value);
   if (!value.includes('"') || value.includes("'")) return json;
-  return `'${value.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+  // JSON's escaping, every line break and control character included, with
+  // the double quotes it escaped left bare: inside single quotes they need
+  // none. Each `"` in JSON's inner text is escaped by the `\` just before it,
+  // so the pair is always matched whole.
+  return `'${json.slice(1, -1).replace(/\\"/g, '"')}'`;
 }
 
 /**

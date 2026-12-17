@@ -117,9 +117,81 @@ describe("readBlueprint", () => {
     expect(paths(problems)).toEqual([
       "definition.skills",
       "definition.skills[0].files",
+      "definition.skills[1].files[0].content",
       "definition.mcpServers[0].url",
       "definition.mcpServers[1].url"
     ]);
+  });
+
+  it("refuses a skill core would refuse when the agent starts", () => {
+    // `skillProblem` in core's `agent/definition.ts`, through `agents/skills`:
+    // what passes here and fails there is a dry run that succeeds and an agent
+    // that does not start.
+    const skillMd = (name: string) =>
+      `---\nname: ${name}\ndescription: Cite the page.\n---\n\nCite it.`;
+    const blueprint = blueprintFor("think", "support", false);
+    const problems = problemsOf({
+      ...blueprint,
+      definition: {
+        soul: "You answer.",
+        skills: [
+          {
+            name: "cite-pages",
+            files: [
+              { path: "SKILL.md", content: skillMd("other-name") },
+              { path: "notes/a.md", content: "a" },
+              { path: "notes/a.md", content: "b" },
+              { path: "../outside.md", content: "c" },
+              { path: "blob.bin", content: "not base64!", encoding: "base64" }
+            ]
+          },
+          {
+            name: "bad--name",
+            files: [{ path: "SKILL.md", content: skillMd("bad--name") }]
+          },
+          {
+            name: "no-description",
+            files: [
+              { path: "SKILL.md", content: "---\nname: no-description\n---\n" }
+            ]
+          }
+        ],
+        mcpServers: []
+      }
+    });
+    expect(paths(problems)).toEqual([
+      "definition.skills[0].files[0].content",
+      "definition.skills[0].files[2].path",
+      "definition.skills[0].files[3].path",
+      "definition.skills[0].files[4].content",
+      "definition.skills[1].name",
+      "definition.skills[2].files[0].content"
+    ]);
+  });
+
+  it("takes a SKILL.md whose description is a block scalar", () => {
+    const blueprint = blueprintFor("think", "support", false);
+    expect(
+      problemsOf({
+        ...blueprint,
+        definition: {
+          soul: "You answer.",
+          skills: [
+            {
+              name: "cite",
+              files: [
+                {
+                  path: "SKILL.md",
+                  content:
+                    "---\nname: cite\ndescription: >\n  Cite the page\n  an answer rests on.\n---\n"
+                }
+              ]
+            }
+          ],
+          mcpServers: []
+        }
+      })
+    ).toEqual([]);
   });
 
   it("takes an effort on think only for an openai model", () => {

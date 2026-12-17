@@ -10,6 +10,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { experimental_readRawConfig } from "wrangler";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -41,7 +42,9 @@ async function verifiedVersion(cli) {
     "verified.js"
   );
   if (!existsSync(file)) return undefined;
-  return (await import(file))[cli.verified];
+  // A file URL, not the path: `import()` reads a drive letter as a scheme and
+  // a `#` in a folder's name as a fragment.
+  return (await import(pathToFileURL(file).href))[cli.verified];
 }
 
 for (const container of rawConfig.containers ?? []) {

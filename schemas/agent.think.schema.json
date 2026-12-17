@@ -94,8 +94,9 @@
             "properties": {
               "name": {
                 "type": "string",
-                "pattern": "^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$",
-                "description": "The skill's folder name."
+                "maxLength": 64,
+                "pattern": "^[a-z0-9](?:-?[a-z0-9]){0,63}$",
+                "description": "The skill's folder name: lowercase letters and digits, single hyphens between them."
               },
               "files": {
                 "minItems": 1,
@@ -105,8 +106,7 @@
                   "properties": {
                     "path": {
                       "type": "string",
-                      "minLength": 1,
-                      "description": "Relative to the skill's folder. One file is `SKILL.md`, in Agent Skills format, its frontmatter `name` matching the skill's."
+                      "description": "Relative to the skill's folder, with no `..`, `.`, empty segment or backslash in it. One file is `SKILL.md`."
                     },
                     "content": {
                       "type": "string",
@@ -127,7 +127,7 @@
                   ],
                   "additionalProperties": false
                 },
-                "description": "The skill's files, `SKILL.md` among them."
+                "description": "The skill's files. One is `SKILL.md`: text, its YAML frontmatter setting `name` to the skill's name and a `description`."
               }
             },
             "required": [

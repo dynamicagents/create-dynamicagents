@@ -100,7 +100,10 @@ const maximal = (): Record<string, unknown> => {
           tags: ["support", "handbook", "product", "questions", "answers"],
           examples: [
             "How do I reset my password?",
-            "Which plans include single sign-on, and what does it cost?"
+            "Which plans include single sign-on, and what does it cost?",
+            // Quotes and a line break, which a single-quoted literal has to
+            // escape: prettier refuses the file a raw newline would leave.
+            'Say "hello"\non the next line'
           ]
         },
         {
