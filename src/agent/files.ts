@@ -34,6 +34,7 @@ import { manifestTs } from "./templates/agent/manifest";
 import { agentsMd } from "./templates/project/agents-md";
 import {
   eslintConfigJs,
+  gitattributes,
   gitignore,
   nvmrc,
   prettierignore,
@@ -114,6 +115,7 @@ export function projectFiles(spec: AgentSpec): GeneratedFile[] {
     file(".prettierrc", prettierrc),
     file(".prettierignore", prettierignore),
     file(".gitignore", gitignore),
+    file(".gitattributes", gitattributes),
     file(".nvmrc", nvmrc),
     file(".env.example", envExample(spec)),
     file("README.md", readmeMd(spec, n)),

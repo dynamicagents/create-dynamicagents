@@ -42,6 +42,7 @@ describe.each(variants())("$label", ({ spec }) => {
       ".prettierrc",
       ".prettierignore",
       ".gitignore",
+      ".gitattributes",
       ".nvmrc",
       ".env.example",
       "README.md",

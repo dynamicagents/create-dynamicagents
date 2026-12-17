@@ -60,8 +60,11 @@ agent.
 
 A Worker cannot read a folder, so `$DIR/skills.ts` carries the skills as data:
 `npm run skills` writes it, and `npm run check` fails when it no longer
-matches them. A skill reaches the agent at its next deploy, as `defaults.ts`
-does, unless the agent edited that skill live.
+matches them. Both refuse a skill core would not start the agent with, such
+as one an update brought with a description past its limit, and say why. A
+skill reaches the agent at its next deploy, as `defaults.ts` does, unless the
+agent edited that skill live. Git keeps a skill's files as they were fetched,
+every one of them and byte for byte (`.gitattributes`, `.gitignore`).
 
 ---
 

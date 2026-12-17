@@ -145,7 +145,11 @@ updates them there. A folder is copied and left out of the lock, as `skills`
 leaves a local one. A Worker reads no folder, so the project's
 `scripts/skills.mjs` writes `skills.ts` from them and its `check` fails when
 they disagree; `agent/skills.ts` says how this CLI writes the first one to the
-same bytes.
+same bytes. The script also refuses a skill core would refuse, since
+`npx skills update` brings whatever upstream wrote: it runs the checks
+`skillProblems` runs, and `agent/skills.spec.ts` holds the two to the same
+verdicts, and the project's `.gitignore` and `.gitattributes` to committing
+what they embed.
 
 ### A generated file is a real file
 

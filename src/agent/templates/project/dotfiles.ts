@@ -1,11 +1,12 @@
 /**
  * The files a generated project needs that say nothing about the agent: how it
- * builds, lints, formats and typechecks, and what git ignores.
+ * builds, lints, formats and typechecks, and what git ignores and how it
+ * checks a file out.
  *
- * Constants, like `./shared.ts` and for the same reason — identical in every
- * generated project, so a later merge has nothing to reconcile. Five of them
- * are `.tpl` files with no bindings; the two that are not are the two with
- * nothing to hold in a file.
+ * Constants, like `./shared.ts` and for the same reason: identical in every
+ * generated project, so a later merge has nothing to reconcile. Each is a
+ * `.tpl` file with no bindings, but for the ones with nothing to hold in a
+ * file.
  *
  * `tsconfig.json` carries no comments on purpose: prettier's own parser for it
  * is the JSON one, and the explanations that would go in it are in the
@@ -15,6 +16,7 @@
 import { NODE_VERSION } from "../../../train";
 import { jsonFile } from "../text";
 import eslintConfigJsSource from "./eslint.config.js.tpl";
+import gitattributesSource from "./gitattributes.tpl";
 import gitignoreSource from "./gitignore.tpl";
 import prettierignoreSource from "./prettierignore.tpl";
 import testTsconfigJsonSource from "./test-tsconfig.json.tpl";
@@ -50,6 +52,9 @@ export const prettierignore = prettierignoreSource;
 
 /** `.gitignore` */
 export const gitignore = gitignoreSource;
+
+/** `.gitattributes` */
+export const gitattributes = gitattributesSource;
 
 /** `eslint.config.js` */
 export const eslintConfigJs = eslintConfigJsSource;

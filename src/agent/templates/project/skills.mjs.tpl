@@ -6,12 +6,18 @@
  * A Worker cannot read a folder, so the skills an agent starts with reach its
  * Definition as data. The folders are what to edit, by hand or with the
  * `skills` CLI in the agent's folder (AGENTS.md has the commands), and this is
- * the step after either.
+ * the step after either. A skill core would not start the agent with is
+ * refused here, naming why, rather than when the agent starts.
  *
  * The same in every generated project.
  */
 import { lstat, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import {
+  parseSkill,
+  parseSkillName,
+  parseSkillResourcePath
+} from "agents/skills";
 
 const AGENTS = "src/agents";
 const SKILLS_DIR = ".agents/skills";
@@ -24,6 +30,13 @@ const LEFT_OUT = new Set([
   "__pycache__",
   "node_modules"
 ]);
+
+/**
+ * Core's limits on a Definition: a skill file in a stored row beside a little
+ * overhead, and the whole in the RPC a session reads it in.
+ */
+const FILE_MAX_BYTES = 8 * 1024 * 1024 - 4 * 1024;
+const DEFINITION_MAX_BYTES = 32 * 1024 * 1024;
 
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
@@ -98,6 +111,46 @@ async function skillsOf(agentDir) {
   return skills;
 }
 
+/**
+ * Why core would not start the agent with `skill`, through the `agents/skills`
+ * parser it checks a Definition with: what it fails and what it warns about
+ * alike, since core refuses both.
+ */
+function problemsOf(skill) {
+  const problems = [];
+  const name = parseSkillName(skill.name);
+  if (!name.ok) problems.push(name.error.message);
+  const markdown = skill.files.find((file) => file.path === "SKILL.md");
+  if (markdown === undefined) {
+    problems.push("it has no `SKILL.md`.");
+  } else if (markdown.encoding === "base64") {
+    problems.push("its `SKILL.md` is not UTF-8 text.");
+  } else if (name.ok) {
+    const parsed = parseSkill(markdown.content, { directory: skill.name });
+    if (!parsed.ok) {
+      problems.push(`its \`SKILL.md\`: ${parsed.error.message}`);
+    } else if (parsed.warnings.length > 0) {
+      problems.push(
+        `its \`SKILL.md\`: ${parsed.warnings.map((w) => w.message).join(" ")}`
+      );
+    }
+  }
+  for (const file of skill.files) {
+    if (file.path !== "SKILL.md") {
+      const resource = parseSkillResourcePath(file.path);
+      if (!resource.ok) {
+        problems.push(`\`${file.path}\`: ${resource.error.message}`);
+      }
+    }
+    if (Buffer.byteLength(file.content) > FILE_MAX_BYTES) {
+      problems.push(
+        `\`${file.path}\` is larger than the 8 MiB core stores a skill file in.`
+      );
+    }
+  }
+  return problems;
+}
+
 const moduleOf = (skills) =>
   [
     "// Written by `npm run skills` from the folders in `.agents/skills/` beside",
@@ -111,11 +164,28 @@ const moduleOf = (skills) =>
 
 const check = process.argv.includes("--check");
 const stale = [];
+const refused = [];
 for (const agent of (await entries(AGENTS)).sort(byBytes)) {
   const dir = path.join(AGENTS, agent);
   if (!(await lstat(dir)).isDirectory()) continue;
+  const skills = await skillsOf(dir);
+  const problems = skills.flatMap((skill) =>
+    problemsOf(skill).map(
+      (problem) =>
+        `${path.join(dir, SKILLS_DIR, skill.name)} would not start: ${problem}`
+    )
+  );
+  if (Buffer.byteLength(JSON.stringify(skills)) > DEFINITION_MAX_BYTES) {
+    problems.push(
+      `${path.join(dir, SKILLS_DIR)}: together, its skills are more than the 32 MiB core reads a Definition in.`
+    );
+  }
+  if (problems.length > 0) {
+    refused.push(...problems);
+    continue;
+  }
   const file = path.join(dir, "skills.ts");
-  const wanted = moduleOf(await skillsOf(dir));
+  const wanted = moduleOf(skills);
   const written = await readFile(file, "utf8").catch(() => undefined);
   if (written === wanted) continue;
   if (check) {
@@ -125,9 +195,10 @@ for (const agent of (await entries(AGENTS)).sort(byBytes)) {
     console.log(`Wrote ${file}`);
   }
 }
+for (const problem of refused) console.error(problem);
 if (stale.length > 0) {
   console.error(
     `${stale.join(", ")} no longer ${stale.length === 1 ? "matches its" : "match their"} ${SKILLS_DIR}: run \`npm run skills\`.`
   );
-  process.exit(1);
 }
+if (refused.length > 0 || stale.length > 0) process.exit(1);
