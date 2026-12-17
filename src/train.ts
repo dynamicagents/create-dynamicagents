@@ -7,8 +7,9 @@
  * write the ranges into a project. It belongs to neither.
  *
  * **Everything a generated project runs on is pinned here**, and the reason is
- * not caution. The code this CLI writes *uses* core's classes — `StepAgent`,
- * `TaskHost`, `TaskWorkflow`, `SubAgent`, `defineAgent` — and the config files
+ * not caution. The code this CLI writes *uses* core's classes (`StepAgent`,
+ * `TaskHost`, `ThinkSessionAgent`, `defineAgent`) and plugins' (`ClaudeCodeSession`,
+ * `CodexSession`, the daemon drivers), and the config files
  * it writes are read by wrangler, eslint, tsc and vitest, so neither set can
  * honestly ask for "latest": a minor of either moves what the templates were
  * written against. When the train moves, this file moves, and this package
@@ -26,8 +27,8 @@
 
 /** The train itself: what the generated code is written against. */
 export const TRAIN = {
-  core: ">=0.24.0 <0.25.0",
-  plugins: ">=0.24.1 <0.25.0"
+  core: ">=0.28.1 <0.29.0",
+  plugins: ">=0.26.1 <0.27.0"
 } as const;
 
 /**
@@ -59,18 +60,55 @@ export const RUNTIME = {
    * import. Core declares it for the same reason.
    */
   "just-bash": "^3.0.1",
-  "workers-ai-provider": "^4.0.0",
   /**
    * What core's `catalogModel` builds an `openai/*` model with, and an import
-   * of `src/model.ts` whatever the agent runs on. Core declares it as an
-   * *optional* peer, so a manifest that leaves it out is a project relying on
-   * Think's own dependency to bring it.
+   * of a `think` agent's `src/model.ts`. Core declares it as an *optional*
+   * peer, so a manifest that leaves it out is a project relying on Think's own
+   * dependency to bring it.
    */
   "@ai-sdk/openai": "^4.0.91",
   /** The A2A protocol's own package: its constants and types. */
   "@a2a-js/sdk": "^1.2.0",
-  /** A sub-agent's spec declares its input schema in zod. */
-  zod: "^4.6.5"
+  /**
+   * The container a Claude Code or Codex session runs in. **Exact**, because
+   * the generated `Dockerfile` takes the sandbox shim from the image of this
+   * same version, and its `verify-container-env.mjs` fails when the two differ.
+   */
+  "@cloudflare/sandbox": "1.0.3",
+  /**
+   * What core's tool server is built on, for a CLI session's MCP tools. Core
+   * declares it as an optional peer, and `agents` as an exact one, so this is
+   * the only version both admit.
+   */
+  "@modelcontextprotocol/server": "2.4.0"
+} as const;
+
+/**
+ * What a project with a container builds with besides {@link TOOLCHAIN}: the
+ * bundler its `scripts/build-daemon.mjs` packs each session's daemon with.
+ */
+export const BUILD = {
+  esbuild: "^0.28.2"
+} as const;
+
+/**
+ * The CLI each container installs, at the version agents-plugins verified it
+ * at. A generated project's `scripts/verify-container-env.mjs` holds its pin to
+ * plugins' `VERIFIED_*` constant, so a plugins release that moves one fails
+ * the scaffold's CI until this follows.
+ */
+export const CLI_VERSIONS = {
+  "claude-code": "2.1.317",
+  codex: "0.177.4"
+} as const;
+
+/**
+ * The GitHub CLI a container with the `github` capability installs, checked
+ * against the sha256 of its linux amd64 release tarball.
+ */
+export const GH = {
+  version: "2.103.3",
+  sha256: "4c806978ffce1cec70853302a56d70ac6da4f19bae7adca4e1a8ab00633dd91d"
 } as const;
 
 /**
@@ -172,29 +210,63 @@ export const NODE_ENGINE = ">=26";
 /** The `.nvmrc` a generated project ships, matching {@link NODE_ENGINE}. */
 export const NODE_VERSION = "26";
 
-/**
- * The model a generated agent runs unless one is named.
- *
- * It must call tools reliably over a long context, because a turn ends when the
- * model stops calling them. Choosing another is one question in the CLI; the
- * catalogue is at {@link MODELS_URL}, and takes a Workers AI `@cf/<org>/<model>`
- * id or a `<provider>/<model>` one AI Gateway reaches.
- *
- * A model from another provider is billed through AI Gateway, from a key stored
- * on the gateway for that provider or else the account's credits, and the
- * generated `README.md` says so. A model a provider retires answers every turn
- * with an error, so this moves when the catalogue marks it deprecated.
- */
-export const DEFAULT_MODEL_ID = "openai/gpt-6-luna";
+/** One model a blueprint's starter recommends. */
+export interface RecommendedModel {
+  /** The id as the harness takes it. */
+  id: string;
+  /** The reasoning effort its turns run at, where the model takes one. */
+  effort?: string;
+  /** What it is good for, in a few words, for the starter's comment. */
+  note: string;
+}
 
 /**
- * The reasoning effort {@link DEFAULT_MODEL_ID} runs its turns at. A property of
- * that model rather than a preference: another model may not take this value,
- * so a project on any other model is written without one. At a lower effort it
- * has answered from the conversation instead of calling the tool that would have
- * checked. Compaction is not a turn, and core summarizes with reasoning off.
+ * The models a blueprint's starter lists, newest first, and the first is the
+ * one it writes. Each has answered a turn through AI Gateway on the harness it
+ * is listed for: a model the API does not serve yet is refused by Unified
+ * Billing with error 2049, which is why Codex's list is not the CLI's own
+ * default.
+ *
+ * Every model must call tools reliably over a long context, because a turn
+ * ends when the model stops calling them. A model a provider retires answers
+ * every turn with an error, so a line here goes when the catalogue marks one
+ * deprecated.
+ *
+ * `think` takes a catalogue slug, `<provider>/<model>` or a Workers AI
+ * `@cf/<org>/<model>`; a CLI takes its provider's own id.
  */
-export const DEFAULT_REASONING_EFFORT = "max";
+export const MODELS = {
+  think: [
+    {
+      id: "openai/gpt-6-luna",
+      effort: "max",
+      note: "reliable tool calls over a long context"
+    },
+    { id: "anthropic/claude-opus-5.5", note: "Anthropic's strongest" },
+    { id: "anthropic/claude-sonnet-5.5", note: "faster and cheaper" }
+  ],
+  "claude-code": [
+    {
+      id: "claude-opus-5-5",
+      effort: "xhigh",
+      note: "Anthropic's strongest"
+    },
+    { id: "claude-sonnet-5-5", effort: "high", note: "faster and cheaper" }
+  ],
+  codex: [
+    {
+      id: "gpt-6-luna",
+      effort: "xhigh",
+      note: "served by AI Gateway's Unified Billing"
+    }
+  ]
+} as const satisfies Record<string, readonly RecommendedModel[]>;
 
-/** Where every model id comes from: Workers AI's and AI Gateway's, in one list. */
+/** Where every catalogue slug comes from: Workers AI's and AI Gateway's, in one list. */
 export const MODELS_URL = "https://developers.cloudflare.com/ai/models/";
+
+/** Every model id each CLI harness takes, from its provider. */
+export const PROVIDER_MODELS_URL = {
+  "claude-code": "https://docs.claude.com/en/docs/about-claude/models/overview",
+  codex: "https://platform.openai.com/docs/models"
+} as const;

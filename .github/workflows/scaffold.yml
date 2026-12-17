@@ -2,20 +2,18 @@ name: Scaffold
 
 # What `test.yml` cannot tell you: whether what this CLI writes actually
 # installs, typechecks, passes its own suite and bundles for Cloudflare. Every
-# spec there is about strings; this job is about a project.
+# spec there is about strings; this job is about a project, one per harness.
 #
-# One leg, and it is the train's default branches rather than what is published.
-# The train releases in order — core, then plugins, then this package — and a
-# merge to `main` here is aimed at syncing with those two mains, so the contracts
-# the templates are written against are the ones on those branches. By the time a
-# version of this CLI publishes, what a user installs is those tips as they stood
-# at that moment. A leg against the registry would hold this package to the
-# previous release of a train it is deliberately ahead of, which is a check
-# nothing could make pass.
+# Against the train's default branches rather than what is published. The train
+# releases in order, core, then plugins, then this package, and a merge to
+# `main` here is aimed at syncing with those two mains, so the contracts the
+# templates are written against are the ones on those branches. A leg against
+# the registry would hold this package to the previous release of a train it is
+# deliberately ahead of, which is a check nothing could make pass.
 #
-# Nothing is deployed — `wrangler deploy --dry-run` compiles and bundles the
-# Worker and needs no Cloudflare credentials — so this job has no secrets of any
-# kind.
+# Nothing is deployed: `wrangler deploy --dry-run` compiles and bundles the
+# Worker, and builds a CLI agent's container image, and needs no Cloudflare
+# credentials. So this job has no secrets of any kind.
 on:
   push:
     branches:
@@ -29,8 +27,36 @@ concurrency:
 
 jobs:
   scaffold:
-    timeout-minutes: 25
+    timeout-minutes: 30
     runs-on: ubuntu-24.04
+    strategy:
+      # One leg failing says nothing about the others.
+      fail-fast: false
+      matrix:
+        # Per harness, the starter as handed over with its capability on, and
+        # one leg turning every other choice the starter offers: the capability
+        # off, no effort, a named instance, a skill and an MCP server. The
+        # second leg's tenant is the harness's own name, which the templates'
+        # imports would take but for their aliases.
+        include:
+          - harness: think
+            tenant: support
+            fill: --browser
+          - harness: think
+            tenant: think
+            fill: --no-effort --skill --mcp
+          - harness: claude-code
+            tenant: release-notes
+            fill: --github
+          - harness: claude-code
+            tenant: claude-code
+            fill: --no-effort --instance standard-1 --skill --mcp
+          - harness: codex
+            tenant: support
+            fill: --github
+          - harness: codex
+            tenant: codex
+            fill: --no-effort --instance standard-1 --skill --mcp
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,30 +69,30 @@ jobs:
       - run: npm ci
 
       # Against the tarball this commit would publish, installed the way `npm
-      # create` installs it — without devDependencies. The install the CLI runs
-      # for the new project resolves `src/train.ts`'s pins from the registry;
-      # the step below replaces the two that this repository moves with it.
-      - name: Scaffold an agent
+      # create` installs it, without devDependencies. A starter is written,
+      # filled the way a person or an agent would fill it, and the project
+      # created from it; the install the CLI runs resolves `src/train.ts`'s pins
+      # from the registry, and the step below replaces the two that this
+      # repository moves with.
+      - name: Scaffold an agent on ${{ matrix.harness }}
         run: |
           set -euo pipefail
           tarball="$PWD/$(npm pack --silent)"
+          fill="$PWD/scripts/fill-blueprint.mjs"
           cd "$RUNNER_TEMP"
-          npm exec --yes --package="$tarball" -- create-dynamicagents \
-            agent generic support \
-            --name support \
-            --description "Answers product questions from the handbook" \
-            --browser \
-            --yes
+          run() { npm exec --yes --package="$tarball" -- create-dynamicagents "$@"; }
+          run agent ${{ matrix.harness }} --init-blueprint
+          node "$fill" agent.${{ matrix.harness }}.blueprint.jsonc \
+            ${{ matrix.tenant }} ${{ matrix.fill }}
+          run agent ${{ matrix.harness }} project \
+            --blueprint agent.${{ matrix.harness }}.blueprint.jsonc --yes
 
       # The train's own default branches, in place of the published core and
       # plugins the scaffold installed. Both carry a `prepare` that builds, and
       # npm runs it for a git dependency, which is what makes `dist/` exist in
-      # the install.
-      #
-      # The Worker types are regenerated after it, so the `check` below reads a
-      # `worker-configuration.d.ts` written against what is now installed.
+      # the install. The Worker types are regenerated after it.
       - name: On the train's main
-        working-directory: ${{ runner.temp }}/support
+        working-directory: ${{ runner.temp }}/project
         run: |
           set -euo pipefail
           npm install --no-audit --no-fund \
@@ -74,32 +100,26 @@ jobs:
             github:dynamicagents/agents-plugins
           npx wrangler types
 
-      # The other half of pinning a compatibility date, and the half this
-      # repository was missing. `scripts/check-compat-date.mjs` carries the
-      # reasoning and the threshold; what belongs here is why it can only run
-      # here.
-      #
-      # workerd is not a dependency of this package — it arrives as a transitive
-      # of the `wrangler` a *generated* project pins — so no local `npm test`
-      # can read the installed runtime. The install above is the one place the
-      # date a user receives and the runtime a user's install produces are both
-      # on disk. Adopted from create-cloudflare's `check:compat-date`.
+      # The other half of pinning a compatibility date: `scripts/check-compat-date.mjs`
+      # carries the reasoning and the threshold. workerd arrives only inside a
+      # *generated* project's install, so this is the one place both are on disk.
       - name: The date against the runtime it was pinned from
-        run: node scripts/check-compat-date.mjs "$RUNNER_TEMP/support"
+        run: node scripts/check-compat-date.mjs "$RUNNER_TEMP/project"
 
       # The generated project's own checks, run as its own README tells a dev to
-      # run them. `check` begins with `wrangler types --check`, so a scaffold
-      # that wrote a `wrangler.jsonc` its own types do not match fails here.
+      # run them. For a CLI agent that includes its container's pins against the
+      # plugins it installed.
       - name: Its checks
-        working-directory: ${{ runner.temp }}/support
+        working-directory: ${{ runner.temp }}/project
         run: npm run check
 
       - name: Its tests
-        working-directory: ${{ runner.temp }}/support
+        working-directory: ${{ runner.temp }}/project
         run: npm test
 
-      # Deployable: the Worker compiles, bundles, and resolves every binding
-      # its wrangler config declares. No account, no token, nothing deployed.
+      # Deployable: the Worker compiles, bundles, resolves every binding its
+      # wrangler config declares, and for a CLI agent builds its image. No
+      # account, no token, nothing deployed.
       - name: Deployable
-        working-directory: ${{ runner.temp }}/support
+        working-directory: ${{ runner.temp }}/project
         run: npx wrangler deploy --dry-run --outdir dist

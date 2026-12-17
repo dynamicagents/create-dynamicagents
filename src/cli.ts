@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
-import { readdir, stat } from "node:fs/promises";
+import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   cancel,
@@ -8,29 +8,21 @@ import {
   intro,
   isCancel,
   log,
-  multiselect,
   note,
   outro,
   select,
   spinner,
   text
 } from "@clack/prompts";
-import { BLUEPRINTS } from "./agent/offer/blueprints";
-import { CAPABILITIES } from "./agent/offer/capabilities";
-import { displayName } from "./agent/names";
-import type { AgentSpec, Capability } from "./agent/spec";
-import {
-  asBlueprint,
-  asDescription,
-  asKind,
-  asModelId,
-  asTenant,
-  replyTo,
-  whyNot,
-  type Reply
-} from "./cli/answers";
+import { problemsAt, readBlueprint } from "./agent/blueprint/read";
+import { starterBlueprint } from "./agent/blueprint/starter";
+import { specOf } from "./agent/blueprint/to-spec";
+import { HARNESS_OFFERS } from "./agent/offer/harnesses";
+import { isCli, type Harness } from "./agent/spec";
+import { asHarness, asKind, replyTo, type Reply } from "./cli/answers";
 import { read } from "./cli/args";
 import { installProject } from "./cli/install";
+import { fetchSkills } from "./cli/skills";
 import { KINDS } from "./cli/kinds";
 import * as say from "./cli/messages";
 import {
@@ -40,7 +32,6 @@ import {
   type Target,
   type TargetState
 } from "./cli/plan";
-import { DEFAULT_MODEL_ID } from "./train";
 import { TargetChanged, writeProject } from "./cli/write";
 
 /**
@@ -97,16 +88,6 @@ if (argv.want === "version") {
 
 const interactive = process.stdin.isTTY === true;
 
-/**
- * Terminals that take OSC 8 hyperlinks. Both variables are set by terminals
- * that do, and absent in a pipe — where an escape sequence would be noise in
- * somebody's log.
- */
-const hyperlinks =
-  interactive &&
-  (process.env.TERM_PROGRAM !== undefined ||
-    process.env.WT_SESSION !== undefined);
-
 /** Stop. Nothing has been written when this is called. */
 function stop(message: string): never {
   log.error(message);
@@ -150,28 +131,6 @@ async function settle<T>(
   if (reply.kind === "stop") stop(reply.problem);
   if (reply.problem !== undefined) log.warn(reply.problem);
   return answered(await ask(reply.initial));
-}
-
-/**
- * What was typed at a prompt, trimmed.
- *
- * Every judge trims what it judges, and an answer that arrived at a prompt
- * instead has to be treated the same way: a tenant id with a space around it is
- * a directory and a class name with a space in them, and a model id with one is
- * an id the catalogue does not have.
- */
-const typed = (answer: string | symbol): string | symbol =>
-  typeof answer === "string" ? answer.trim() : answer;
-
-/** A flag, or the answer to a question, or its default where nobody can be asked. */
-async function optional<T>(
-  flag: T | undefined,
-  ask: () => Promise<NoInfer<T> | symbol>,
-  fallback: T
-): Promise<T> {
-  if (flag !== undefined) return flag;
-  if (!interactive) return fallback;
-  return answered(await ask());
 }
 
 intro(say.title(version));
@@ -223,29 +182,6 @@ async function targetAt(named: string): Promise<Target> {
   return target;
 }
 
-/** The id prompt, which a `--model` that will not do arrives straight at. */
-const askModelId = (initial?: string): Promise<string | symbol> =>
-  text({
-    message: say.askModelId,
-    placeholder: DEFAULT_MODEL_ID,
-    initialValue: initial,
-    validate: whyNot(asModelId)
-  });
-
-async function chooseModel(): Promise<string | symbol> {
-  const choice = answered(
-    await select({
-      message: say.askModel,
-      options: [
-        { value: "default", label: say.defaultModelLabel },
-        { value: "other", label: say.otherModelLabel(hyperlinks) }
-      ]
-    })
-  );
-  if (choice === "default") return DEFAULT_MODEL_ID;
-  return typed(await askModelId());
-}
-
 const kind = await settle(
   replyTo(positionals[0], asKind, { interactive }),
   () =>
@@ -270,119 +206,140 @@ if (!kind.ready) {
 // --- an agent ---------------------------------------------------------------
 
 // A directory that was named is judged here: first of everything about the
-// agent, and before any question about it. Not before the question above it,
-// because a directory is only where an *agent* goes — the kind that writes one
-// is the one this is relevant to, and a kind that writes nothing yet has a note
-// of its own to print instead.
+// agent. Not before the question above it, because a directory is only where
+// an *agent* goes, and a kind that writes nothing yet has a note of its own.
 const namedDir = flags.dir ?? positionals[2];
 const judgedDir = namedDir === undefined ? undefined : await targetAt(namedDir);
 
-const blueprint = await settle(
-  replyTo(positionals[1], asBlueprint, { interactive }),
-  () =>
+const harness: Harness = (
+  await settle(replyTo(positionals[1], asHarness, { interactive }), () =>
     select({
-      message: say.whichAgent,
-      options: BLUEPRINTS.map((entry) => ({
-        value: entry,
-        label: entry.label,
-        hint: entry.hint
+      message: say.whichHarness,
+      options: HARNESS_OFFERS.map((offer) => ({
+        value: offer,
+        label: offer.label,
+        hint: offer.hint
       }))
     })
-);
+  )
+).value;
 
-const tenant = await settle(
-  replyTo(flags.name, asTenant, { interactive, named: "--name" }),
-  async (initial) => {
-    // Above the prompt rather than inside it, because clack's `text()` has no
-    // help field. Inside this thunk because this is where the question is
-    // actually asked: a run that carried `--name` never reaches it, and the one
-    // moment the id is cheap to change is while somebody is typing it.
-    log.info(say.tenantHelp);
-    return typed(
-      await text({
-        message: say.askTenant,
-        placeholder: say.tenantPlaceholder,
-        initialValue: initial,
-        validate: whyNot(asTenant)
-      })
+/**
+ * Write a starter blueprint into `dir` and stop: the first of the three steps,
+ * whose next one is somebody filling it in. A file already there is never
+ * overwritten, since it may be one somebody has filled in.
+ */
+async function writeStarter(dir: string): Promise<never> {
+  const file = say.starterPath(dir, harness);
+  try {
+    await mkdir(path.dirname(path.resolve(process.cwd(), file)), {
+      recursive: true
+    });
+    // `wx`: created here or refused, in one call, so a blueprint that
+    // appeared since anybody looked is never truncated.
+    await writeFile(file, starterBlueprint(harness, version), { flag: "wx" });
+  } catch (err) {
+    const { code, message } = err as NodeJS.ErrnoException;
+    // From the write: `mkdir` answers EEXIST only through `recursive`'s
+    // refusal of a file where a folder goes, which is said as a failure.
+    if (code === "EEXIST" && (err as { syscall?: string }).syscall === "open") {
+      stop(say.starterExists(file));
+    }
+    stop(say.cannotWriteStarter(file, message));
+  }
+  note(say.starterWritten(file, harness), "Next");
+  outro(say.starterOutro);
+  process.exit(0);
+}
+
+if (flags["init-blueprint"] !== undefined) {
+  await writeStarter(flags["init-blueprint"]);
+}
+
+/**
+ * The blueprint's path: the flag, or the question, whose empty answer is the
+ * starter. With nobody to ask and no flag, the run says how to get one.
+ */
+async function blueprintPath(): Promise<string> {
+  if (flags.blueprint !== undefined) return flags.blueprint;
+  if (!interactive) stop(say.noBlueprint(harness));
+  // Above the prompt rather than inside it, because clack's `text()` has no
+  // help field.
+  // A dry run writes nothing, so its empty answer is refused rather than a
+  // starter.
+  const dryRun = flags["dry-run"] === true;
+  log.info(dryRun ? say.blueprintHelpDryRun : say.blueprintHelp);
+  const answer = answered(
+    await text({
+      message: say.askBlueprint,
+      ...(dryRun
+        ? {
+            validate: (value) =>
+              (value ?? "").trim() === "" ? say.dryRunNeedsBlueprint : undefined
+          }
+        : { placeholder: say.blueprintPlaceholder })
+    })
+  );
+  const file = (answer ?? "").trim();
+  if (file === "") await writeStarter(".");
+  return file;
+}
+
+const blueprintFile = await blueprintPath();
+
+let source: string;
+try {
+  source = await readFile(blueprintFile, "utf8");
+} catch (err) {
+  if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+    stop(say.blueprintNotFound(blueprintFile, harness));
+  }
+  stop(say.cannotReadBlueprint(blueprintFile, (err as Error).message));
+}
+
+const blueprint = readBlueprint(source, { kind: "agent", harness });
+if (!blueprint.ok) {
+  stop(say.blueprintProblems(blueprintFile, blueprint.problems));
+}
+
+// Fetched before anything is asked or written, and on a dry run too: a skill
+// that cannot be fetched, or that core would refuse, is a problem with the
+// blueprint, said where it is in the file like every other one.
+const { definition } = blueprint.blueprint;
+let fetched: Awaited<ReturnType<typeof fetchSkills>> = { ok: true, skills: [] };
+if (definition.skills.length > 0) {
+  const count = definition.skills.length;
+  const fetching = spinner();
+  fetching.start(say.fetchingSkills(count));
+  try {
+    fetched = await fetchSkills(
+      definition.skills,
+      path.dirname(path.resolve(process.cwd(), blueprintFile)),
+      definition
+    );
+  } catch (err) {
+    fetching.stop(say.fetchingSkills(count));
+    throw err;
+  }
+  fetching.stop(
+    fetched.ok ? say.fetchedSkills(count) : say.fetchingSkills(count)
+  );
+  if (!fetched.ok) {
+    stop(
+      say.blueprintProblems(blueprintFile, problemsAt(source, fetched.problems))
     );
   }
-);
+}
+const spec = specOf(blueprint.blueprint, fetched.ok ? fetched : undefined);
 
-const description = await settle(
-  replyTo(flags.description, asDescription, {
-    interactive,
-    named: "--description"
-  }),
-  async (initial) =>
-    typed(
-      await text({
-        message: say.askDescription,
-        placeholder: say.descriptionPlaceholder,
-        initialValue: initial,
-        validate: whyNot(asDescription)
-      })
-    )
-);
-
-const subAgent = await optional(
-  flags.subagent,
-  () => confirm({ message: say.askSubAgent, initialValue: true }),
-  true
-);
-
-const capabilities = await optional<Capability[]>(
-  flags.browser === true
-    ? ["browser"]
-    : flags.browser === false
-      ? []
-      : undefined,
-  () =>
-    multiselect<Capability>({
-      message: say.askCapabilities,
-      options: CAPABILITIES.map((capability) => ({
-        value: capability.value,
-        label: capability.label,
-        hint: capability.hint
-      })),
-      // Nothing is pre-selected: a capability arrives because it was asked for,
-      // never because it was the default.
-      initialValues: [],
-      required: false
-    }),
-  []
-);
-
-const modelId = await settle(
-  replyTo(flags.model, asModelId, {
-    interactive,
-    named: "--model",
-    fallback: DEFAULT_MODEL_ID
-  }),
-  // A `--model` that will not do means a model was chosen deliberately, so the
-  // menu is skipped and the id itself is asked for, on what was typed.
-  async (initial) =>
-    initial === undefined ? chooseModel() : typed(await askModelId(initial))
-);
-
-const target = judgedDir ?? (await targetAt(tenant));
-
-const spec: AgentSpec = {
-  tenant,
-  name: displayName(tenant),
-  description,
-  blueprint: blueprint.value,
-  subAgent,
-  capabilities,
-  modelId
-};
+const target = judgedDir ?? (await targetAt(spec.tenant));
 
 const planned = plan(spec, target);
 if (!planned.ok) stop(planned.problem);
 
 // No `format` here, unlike the notes above: the tree and the steps are laid
 // out with indentation that means something, and clack's default keeps it.
-note(say.tree(target.named, planned.plan.files), blueprint.label);
+note(say.tree(target.named, planned.plan.files), spec.name);
 
 if (flags["dry-run"] === true) {
   outro(say.dryRun);
@@ -403,7 +360,7 @@ try {
   // The one failure this has an answer for: something arrived at the target
   // while the questions were being answered, which is the refusal this run
   // would have printed before them. Nothing was written. Every other failure
-  // keeps propagating, deliberately — `stop()` ends on "Nothing was built",
+  // keeps propagating, deliberately: `stop()` ends on "Nothing was built",
   // and a write that failed partway through cannot promise that.
   if (!(err instanceof TargetChanged)) throw err;
   stop(say.notEmpty(target.named));
@@ -426,5 +383,5 @@ try {
   process.exit(1);
 }
 
-note(say.nextSteps(target.named, tenant), "Next");
+note(say.nextSteps(target.named, spec.tenant, isCli(spec.harness)), "Next");
 outro(say.outroLine(spec.name));

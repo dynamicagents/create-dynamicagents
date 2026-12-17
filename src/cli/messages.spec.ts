@@ -1,33 +1,38 @@
 import { readdirSync, readFileSync } from "node:fs";
 import * as ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { BLUEPRINTS } from "../agent/offer/blueprints";
+import { HARNESS_OFFERS } from "../agent/offer/harnesses";
 import { projectFiles } from "../agent/files";
 import { specs } from "../agent/fixtures";
 import { OPTIONS } from "./args";
 import { KINDS, kindOf } from "./kinds";
 import {
   badArgument,
-  badValue,
+  blueprintHelp,
+  blueprintHelpDryRun,
+  cannotWriteStarter,
+  blueprintNotFound,
+  blueprintProblems,
   finishByHand,
   FLAGS,
   help,
-  link,
   nextSteps,
+  noBlueprint,
   noTerminal,
   notEmpty,
   notInstalled,
-  otherModelLabel,
   outroLine,
-  tenantHelp,
+  starterExists,
+  starterPath,
+  starterWritten,
+  shellWord,
   tree,
-  unknownBlueprint,
+  unknownHarness,
   unknownKind,
   title,
   WEBSITE,
   workInProgress
 } from "./messages";
-import { MODELS_URL } from "../train";
 
 /** Prettier's print width, which is what these messages are laid out for. */
 const PRINT_WIDTH = 80;
@@ -260,16 +265,17 @@ describe("help", () => {
     expect(help("1.2.3")).toContain("1.2.3");
   });
 
-  it("shows both ways in: the questions, and every answer up front", () => {
+  it("shows both ways in: the questions, and the generate, fill, create steps", () => {
     const text = help("1.2.3");
     expect(text).toContain("npm create dynamicagents@latest");
-    expect(text).toContain("agent");
-    expect(text).toContain("--name <tenant>");
+    expect(text).toContain("--init-blueprint");
+    expect(text).toContain("--blueprint agent.<harness>.blueprint.jsonc");
   });
 
-  it("lists every kind and every flag", () => {
+  it("lists every kind, every harness and every flag", () => {
     const text = help("1.2.3");
     for (const kind of KINDS) expect(text, kind.value).toContain(kind.value);
+    for (const offer of HARNESS_OFFERS) expect(text).toContain(offer.value);
     for (const flag of FLAGS) {
       expect(text, flag.key).toContain(flag.spelled);
       expect(text, flag.key).toContain(flag.answers);
@@ -291,7 +297,7 @@ describe("noTerminal", () => {
   });
 
   it("warns about npm's own argument separator", () => {
-    // `npm create x agent --name y` keeps the flags for npm. Everybody hits
+    // `npm create x agent think --blueprint y` keeps the flags for npm. Everybody hits
     // this once; the message is where they find out.
     expect(noTerminal()).toContain("--");
     expect(noTerminal()).toMatch(/npm's/);
@@ -324,8 +330,10 @@ describe("the printed width", () => {
    */
   it("leaves clack's guide room in the help above a prompt", () => {
     const GUIDE = "│  ".length;
-    for (const line of tenantHelp.split("\n")) {
-      expect(line.length + GUIDE, line).toBeLessThanOrEqual(PRINT_WIDTH);
+    for (const help of [blueprintHelp, blueprintHelpDryRun]) {
+      for (const line of help.split("\n")) {
+        expect(line.length + GUIDE, line).toBeLessThanOrEqual(PRINT_WIDTH);
+      }
     }
   });
 });
@@ -369,17 +377,6 @@ describe("badArgument", () => {
   });
 });
 
-describe("badValue", () => {
-  it("names the flag, the value, and why it will not do", () => {
-    // What a prompt would have made obvious, for a run with no prompts in it.
-    const text = badValue("--name", "My Agent", "Lowercase letters.");
-    expect(text).toContain("--name");
-    expect(text).toContain("My Agent");
-    expect(text).toContain("Lowercase letters.");
-    expect(text).not.toMatch(/terminal/i);
-  });
-});
-
 describe("unknownKind", () => {
   it("quotes what was typed and lists every kind", () => {
     const text = unknownKind("bot");
@@ -388,37 +385,82 @@ describe("unknownKind", () => {
   });
 });
 
-describe("unknownBlueprint", () => {
-  it("quotes what was typed and lists what it can build", () => {
-    const text = unknownBlueprint("coding");
-    expect(text).toContain('"coding"');
-    for (const blueprint of BLUEPRINTS) expect(text).toContain(blueprint.value);
+describe("unknownHarness", () => {
+  it("quotes what was typed and lists every harness", () => {
+    const text = unknownHarness("generic");
+    expect(text).toContain('"generic"');
+    for (const offer of HARNESS_OFFERS) expect(text).toContain(offer.value);
   });
 });
 
-describe("link", () => {
-  it("is clickable where the terminal takes one", () => {
-    const text = link(MODELS_URL, "the catalogue", true);
-    expect(text).toContain("\u001B]8;;");
-    expect(text).toContain(MODELS_URL);
-    expect(text).toContain("the catalogue");
+describe("the blueprint", () => {
+  it("is asked for by command where nobody can be asked", () => {
+    const text = noBlueprint("codex");
+    expect(text).toContain("agent codex -- \\\n    --blueprint <file>");
+    expect(text).toContain("agent codex -- --init-blueprint");
   });
 
-  it("is the bare url everywhere else", () => {
-    // An escape sequence in a pipe is noise in somebody's log.
-    expect(link(MODELS_URL, "the catalogue", false)).toBe(MODELS_URL);
+  it("says how to get one where the file is not there", () => {
+    const text = blueprintNotFound("bp.jsonc", "think");
+    expect(text).toContain("`bp.jsonc`");
+    expect(text).toContain("--init-blueprint");
   });
-});
 
-describe("otherModelLabel", () => {
-  it("points at the catalogue every id comes from", () => {
-    expect(otherModelLabel(false)).toContain(MODELS_URL);
+  it("lists every problem with its place, and how to check again", () => {
+    const text = blueprintProblems("bp.jsonc", [
+      { path: "name", line: 3, column: 11, message: "Write it." },
+      { path: "card.description", line: 9, column: 20, message: "One line." }
+    ]);
+    expect(text).toContain("bp.jsonc:3:11 name: Write it.");
+    expect(text).toContain("bp.jsonc:9:20 card.description: One line.");
+    expect(text).toContain("--dry-run");
+  });
+
+  it("writes a starter into the folder named, under its own name", () => {
+    expect(starterPath(".", "think")).toBe("agent.think.blueprint.jsonc");
+    expect(starterPath("blueprints/", "codex")).toBe(
+      "blueprints/agent.codex.blueprint.jsonc"
+    );
+    // An empty folder is this one, never the root.
+    expect(starterPath("", "think")).toBe("agent.think.blueprint.jsonc");
+    expect(
+      cannotWriteStarter("x/agent.think.blueprint.jsonc", "EEXIST")
+    ).toContain("EEXIST");
+  });
+
+  it("prints a path as one word of the shell it is copied into", () => {
+    expect(shellWord("blueprints/agent.think.blueprint.jsonc", "linux")).toBe(
+      "blueprints/agent.think.blueprint.jsonc"
+    );
+    expect(shellWord("my dir/agent.jsonc", "darwin")).toBe(
+      "'my dir/agent.jsonc'"
+    );
+    expect(shellWord("it's/a.jsonc", "linux")).toBe("'it'\\''s/a.jsonc'");
+    expect(shellWord("C:\\My Agents\\a.jsonc", "win32")).toBe(
+      '"C:\\My Agents\\a.jsonc"'
+    );
+    expect(
+      starterWritten("my dir/agent.think.blueprint.jsonc", "think")
+    ).toContain("--blueprint 'my dir/agent.think.blueprint.jsonc'");
+  });
+
+  it("names the flags --init-blueprint takes none of", () => {
+    const text = badArgument({ beside: ["--blueprint", "--dry-run"] });
+    expect(text).toContain("`--blueprint` or `--dry-run`");
+    expect(text).toMatch(/writes a starter and stops/);
+  });
+
+  it("says what to do with a starter, and never overwrites one", () => {
+    const text = starterWritten("agent.think.blueprint.jsonc", "think");
+    expect(text).toContain('"TODO:"');
+    expect(text).toContain("--blueprint agent.think.blueprint.jsonc");
+    expect(starterExists("x.jsonc")).toMatch(/never overwrites/);
   });
 });
 
 describe("tree", () => {
   it("shows what would be written, by directory", () => {
-    const text = tree("support", projectFiles(specs.full));
+    const text = tree("support", projectFiles(specs.thinkFull));
     expect(text).toContain("support/");
     expect(text).toContain("src/agents/support/");
     expect(text).toContain("test/");
@@ -428,20 +470,20 @@ describe("tree", () => {
 
 describe("nextSteps", () => {
   it("names each command in the order the project needs them", () => {
-    const text = nextSteps("support", "support");
-    const order = ["cd support", "keygen", "check", "test", "dev"];
+    const text = nextSteps("support", "support", false);
+    const order = ["cd support", "keygen", "check", "test", "deploy"];
     let at = -1;
     for (const step of order) {
       const found = text.indexOf(step);
       expect(found, step).toBeGreaterThan(at);
       at = found;
     }
+    expect(text).toContain("/a2a");
   });
 
-  it("says the soul is the part nobody else can write", () => {
-    const text = nextSteps("support", "support");
-    expect(text).toContain("src/agents/support/soul.ts");
-    expect(text).toContain("/a2a");
+  it("says a container's deploy needs Docker, and only then", () => {
+    expect(nextSteps("support", "support", true)).toMatch(/Docker/);
+    expect(nextSteps("support", "support", false)).not.toMatch(/Docker/);
   });
 });
 

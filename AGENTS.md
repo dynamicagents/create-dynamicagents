@@ -87,12 +87,69 @@ this package carries the code it writes, prompt copy included.
 Its root is what something outside reaches for: `spec.ts` and `names.ts` are the
 vocabulary every layer reads, `files.ts` is the project as data, and every spec
 there is a spec on what `projectFiles` returns, which is why they sit beside it.
-Below it, `offer/` is the two menus the CLI puts in front of somebody — nothing
-a template writes reads them — and `templates/` is what a template _reads_
-(`text.ts`, `render.ts`, `dependencies.ts`, `merge-notes.ts`), with
-`templates/agent|project|test/` the files a template _writes_ — each one a
-**pair**: the `.tpl` file holding the text verbatim, and the module that binds
-its variation.
+Below it, `blueprint/` is what an agent is, as the file somebody writes before
+running the CLI; `offer/` is the harness menu the CLI puts in front of somebody,
+which nothing a template writes reads; and `templates/` is what a template
+_reads_ (`text.ts`, `render.ts`, `dependencies.ts`, `merge-notes.ts`), with
+`templates/agent|think|cli|container|project|test/` the files a template
+_writes_, each one a **pair**: the `.tpl` file holding the text verbatim, and
+the module that binds its variation. `agent/` is what every harness writes,
+`think/` and `cli/` what one does (one `cli/` set for Claude Code and Codex,
+told apart by `cli/kinds.ts`), and `container/` a CLI project's image.
+
+### A blueprint is the input, and one declaration says what it is
+
+An agent is created from a blueprint file, JSONC, and nothing about it is asked
+one question at a time: the CLI asks the kind, the harness and the file's path,
+and everything else is in the file. `blueprint/schema.ts` declares it once, per
+kind and harness, in zod, and three readers take it from there:
+`z.toJSONSchema()` writes the published `schemas/*.schema.json` that a
+blueprint's `$schema` names (`npm run schemas`, held current by `schema.spec.ts`),
+`blueprint/starter.ts` prints each field's description as its comment in the
+starter, and `blueprint/read.ts` validates with it. A rule a JSON Schema can
+state reaches the schema file, through a check or through `.meta()` from the
+constant the refinement reads; what only a refinement can say, a relation
+between fields, is the validator's alone, and a skill is checked once it is
+fetched, so an editor shows less than `--dry-run` does and never more. A blueprint is filled in by
+people and by coding agents alike, which is what the starter is written for:
+every field in it, a comment on each, a placeholder the reader refuses by name,
+and every problem reported at once with its line and column.
+
+zod, `jsonc-parser` and `skills` are compiled in, beside `@clack/prompts`. Node 26 parses
+no JSONC, and zod is imported as a namespace (`import * as z`) rather than as
+`{ z }`, which carries every locale's messages and bundles at four times the
+size. `jsonc-parser`'s `main` is a UMD build esbuild cannot follow, so
+`scripts/build.mjs` reads its `module` entry instead.
+
+### A blueprint names its skills, and the CLI fetches them
+
+A blueprint lists a skill as `{ source, skill?, ref? }`, never as its files: a
+skill carries scripts, and somebody reviews a folder or a repository, not a
+string in a blueprint. `cli/skills.ts` hands each entry to Vercel's
+[`skills`](https://github.com/vercel-labs/skills), compiled in, the way
+`npx skills add` does, so a `source` is anything that CLI takes and a path is
+read from the blueprint's own folder. It installs them into a staging folder
+first, and a skill core would refuse (`skillProblems` in `agent/skills.ts`,
+through the `agents/skills` parser core starts an agent with) fails the run at
+its entry, `--dry-run` included, before anything is written.
+
+So a blueprint with a remote skill reaches the network before the install does:
+git for a repository, and for a GitHub one named without a `ref`, skills.sh,
+whose files the library checks against GitHub's own blob hashes. Telemetry is
+off.
+
+A project holds each agent's skills as a `skills` project of its own:
+`src/agents/<tenant>/.agents/skills/<name>/`, with `skills-lock.json` beside
+them recording where each fetched one came from, so the same CLI checks and
+updates them there. A folder is copied and left out of the lock, as `skills`
+leaves a local one. A Worker reads no folder, so the project's
+`scripts/skills.mjs` writes `skills.ts` from them and its `check` fails when
+they disagree; `agent/skills.ts` says how this CLI writes the first one to the
+same bytes. The script also refuses a skill core would refuse, since
+`npx skills update` brings whatever upstream wrote: it runs the checks
+`skillProblems` runs, and `agent/skills.spec.ts` holds the two to the same
+verdicts, and the project's `.gitignore` and `.gitattributes` to committing
+what they embed.
 
 ### A generated file is a real file
 
@@ -160,9 +217,10 @@ file would fail on every intended change to the text, which is most changes
 here, and say only that something moved; none of the scaffolders this one is
 measured against pins its output that way either.
 
-That makes the templates **a use of core's published class contract**. They name
-`StepAgent`, `TaskHost`, `TaskWorkflow`, `SubAgent` and `defineAgent`, and the
-config files they write are read by wrangler, eslint, tsc and vitest. So neither
+That makes the templates **a use of core's and plugins' published class
+contracts**. They name `StepAgent`, `TaskHost`, `ThinkSessionAgent`,
+`defineAgent`, plugins' session classes and daemon drivers, and the config files
+they write are read by wrangler, eslint, tsc, vitest and Docker. So neither
 set can ask for "latest": `src/train.ts` pins both, and a minor of core means a
 diff there and a patch here. Nothing validates those pins locally — `npm
 install` in a generated project owns semver, and `.github/workflows/scaffold.yml`
@@ -227,6 +285,7 @@ Two rules follow, and breaking either is invisible until somebody's first run:
 ```bash
 npm run check              # prettier, eslint, tsc (typecheck only), esbuild
 npm test                   # vitest
+npm run schemas            # rewrite schemas/ after a change to the blueprint
 npm run verify:package     # the publish gate — read it before changing it
 node dist/cli.js           # after a build, what a user sees
 ```
@@ -239,17 +298,21 @@ else: one esbuild call, about 50 ms, writing `dist/cli.js` and the
 `build-meta.json` beside it that the gate reads.
 
 None of those installs anything, so none of them proves a generated project
-works. That is one command, and worth running after a change to a template:
+works. That is the three steps a user takes, and worth running after a change to
+a template, once per harness it touches:
 
 ```bash
-node dist/cli.js agent generic /tmp/demo \
-  --name demo --description "A demo agent" --yes
+cd /tmp && node <repo>/dist/cli.js agent claude-code --init-blueprint
+node <repo>/scripts/fill-blueprint.mjs agent.claude-code.blueprint.jsonc demo --github
+node <repo>/dist/cli.js agent claude-code demo \
+  --blueprint agent.claude-code.blueprint.jsonc --yes
 cd /tmp/demo && npm run check && npm test
-npx wrangler deploy --dry-run --outdir dist
+npx wrangler deploy --dry-run --outdir dist   # builds the image: Docker
 ```
 
-`.github/workflows/scaffold.yml` runs exactly that on every pull request, with
-core and plugins installed from their default branches. The train releases in
+`.github/workflows/scaffold.yml` runs exactly that on every pull request, two legs
+per harness, the second turning every choice the starter offers (the fill script
+takes each as a flag), with core and plugins installed from their default branches. The train releases in
 order — core, then plugins, then this package — so those tips are the contracts
 the templates are written against, and what a user installs once this publishes.
 

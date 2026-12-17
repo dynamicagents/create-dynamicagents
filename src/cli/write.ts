@@ -29,7 +29,7 @@ import {
   writeFile
 } from "node:fs/promises";
 import path from "node:path";
-import type { GeneratedFile } from "../agent/files";
+import type { ProjectFile } from "../agent/files";
 import { blocking } from "./existing";
 
 /**
@@ -140,7 +140,7 @@ async function commit(staging: string, target: string): Promise<void> {
 /** Write `files` so that `target` ends up complete, or as it was before. */
 export async function writeProject(
   target: string,
-  files: readonly GeneratedFile[]
+  files: readonly ProjectFile[]
 ): Promise<void> {
   const parent = path.dirname(target);
   await mkdir(parent, { recursive: true });
@@ -149,7 +149,13 @@ export async function writeProject(
     for (const file of files) {
       const full = path.join(staging, file.path);
       await mkdir(path.dirname(full), { recursive: true });
-      await writeFile(full, file.contents, "utf8");
+      if ("contents" in file) {
+        await writeFile(full, file.contents, "utf8");
+      } else {
+        await writeFile(full, file.bytes, {
+          mode: file.executable ? 0o755 : 0o644
+        });
+      }
     }
     await commit(staging, target);
   } catch (err) {

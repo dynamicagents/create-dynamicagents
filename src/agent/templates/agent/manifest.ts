@@ -1,46 +1,30 @@
-import type { AgentSpec } from "../../spec";
+import type { AgentSpec, CardSkill } from "../../spec";
 import { render } from "../render";
-import { quoted, stringProp } from "../text";
+import { arrayProp, stringProp } from "../text";
 import source from "./manifest.ts.tpl";
 
-interface Skill {
-  id: string;
-  name: string;
-  description: string;
-  tags: readonly string[];
-}
-
-const CHAT: Skill = {
-  id: "chat",
-  name: "Chat",
-  description: "Answer the caller, calling tools when useful.",
-  tags: ["chat", "assistant"]
-};
-
-const DELEGATE: Skill = {
-  id: "delegate",
-  name: "Research and self-contained work",
-  description:
-    "Hand self-contained pieces of a request to sub-agents, several at once when it splits cleanly, then compose their results into one answer.",
-  tags: ["research", "delegation"]
-};
-
-const BROWSE: Skill = {
+/**
+ * The skill a capability brings to the card, which arrives with it: a card
+ * advertising what the agent cannot do is worse than a short one, and one that
+ * leaves out what it can is a skill nobody asks for.
+ */
+const BROWSE: CardSkill = {
   id: "browse",
   name: "Browse the web",
   description:
     "Drive a real browser to read and interact with live web pages, writing code against a session that keeps its tabs, cookies and logins between calls.",
-  tags: ["web", "browser"]
+  tags: ["web", "browser"],
+  examples: []
 };
 
 /** One skill as an element of the card's `skills`, laid out as prettier would. */
-const skill = (it: Skill): string => {
+const skill = (it: CardSkill): string => {
   const props = [
     stringProp("id", it.id, 6),
     stringProp("name", it.name, 6),
     stringProp("description", it.description, 6),
-    `      tags: [${it.tags.map(quoted).join(", ")}]`,
-    "      examples: []",
+    arrayProp("tags", it.tags, 6),
+    arrayProp("examples", it.examples, 6),
     "      inputModes: []",
     "      outputModes: []",
     "      securityRequirements: []"
@@ -48,22 +32,24 @@ const skill = (it: Skill): string => {
   return `    {\n${props.join(",\n")}\n    }`;
 };
 
+/** The skills on the card: the blueprint's, and what each capability brings. */
+export const cardSkillsOf = (spec: AgentSpec): readonly CardSkill[] => [
+  ...spec.cardSkills,
+  ...(spec.capabilities.includes("browser") &&
+  !spec.cardSkills.some((it) => it.id === BROWSE.id)
+    ? [BROWSE]
+    : [])
+];
+
 /**
- * `<dir>/manifest.ts` — the agent card.
+ * `<dir>/manifest.ts`: the agent card.
  *
- * Its skills are the installed capabilities and nothing else: a card
- * advertising what the agent cannot do is worse than a short card. That makes
- * `skills` the one list here whose *number of elements* is computed, so it
- * stays composed and arrives as a block — and the card's name and description
- * are a block too, because a long description breaks after the colon.
+ * Its skills are the blueprint's and those its capabilities bring, so `skills`
+ * is a list whose *number of elements* is computed: it stays composed and
+ * arrives as a block. The card's name and description are a block too, because
+ * a long description breaks after the colon.
  */
 export function manifestTs(spec: AgentSpec): string {
-  const skills = [
-    CHAT,
-    ...(spec.subAgent ? [DELEGATE] : []),
-    ...(spec.capabilities.includes("browser") ? [BROWSE] : [])
-  ];
-
   return render(source, {
     tokens: {
       /**
@@ -76,7 +62,7 @@ export function manifestTs(spec: AgentSpec): string {
         stringProp("name", spec.name),
         stringProp("description", spec.description)
       ].join(",\n")},`,
-      SKILLS: skills.map(skill).join(",\n")
+      SKILLS: cardSkillsOf(spec).map(skill).join(",\n")
     }
   });
 }

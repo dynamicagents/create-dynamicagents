@@ -7,3 +7,7 @@ build-meta.json
 # AGENTS.md, which CLAUDE.md points at, is still checked.
 CLAUDE.md
 .claude/
+
+# Written by `npm run schemas` from src/agent/blueprint/schema.ts, and held to
+# it by schema.spec.ts byte for byte.
+schemas/

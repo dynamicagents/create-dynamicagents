@@ -3,20 +3,13 @@ import { render } from "../render";
 import source from "./turn.spec.ts.tpl";
 
 /**
- * `test/turn.spec.ts` — the whole A2A lifecycle on a scripted model.
+ * `test/turn.spec.ts`, on `think`: the whole A2A lifecycle on a scripted model.
  *
- * This is the spec that proves the project is wired: a gate-signed
- * request reaches the host, the host runs the pipeline, the pipeline runs the
- * step agent, the agent's turn answers, and the push callback the gate
- * would receive says so. Nothing here touches the network or a real model.
+ * This is the spec that proves the project is wired: a gate-signed request
+ * reaches the host, core's workflow runs the agent, the session's turn answers,
+ * and the push callback the gate would receive says so. Nothing here touches
+ * the network or a real model. A CLI agent's run needs a container, which the
+ * pool never starts, so it has no such spec.
  */
 export const turnSpec = (spec: AgentSpec): string =>
-  render(source, {
-    when: { subAgent: spec.subAgent },
-    tokens: {
-      TENANT: spec.tenant,
-      SUBAGENT_NOTE: spec.subAgent
-        ? ", its sub-agent is reachable under\n * the tool name its model is told"
-        : ""
-    }
-  });
+  render(source, { tokens: { TENANT: spec.tenant } });

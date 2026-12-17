@@ -46,7 +46,30 @@ const fail = (msg) => failures.push(msg);
  * licence, their bugs, their patch cadence against our release cadence — so it
  * belongs in a diff rather than in a resolver.
  */
-const BUNDLED = ["@clack/prompts"];
+const BUNDLED = [
+  "@clack/prompts",
+  // `agents/skills`, the parser core holds a stored skill to, so a blueprint's
+  // skill is refused here rather than when its agent first starts. Its range
+  // is the one a generated project installs (`RUNTIME` in `src/train.ts`).
+  "agents",
+  // How many columns prettier gives a string, which a generated layout has to
+  // count the same way (`src/agent/templates/text.ts`): the packages prettier
+  // bundles for it, at its versions. None has dependencies of its own.
+  "emoji-regex",
+  "get-east-asian-width",
+  // A blueprint is JSONC, which Node does not parse: Microsoft's parser, the
+  // one VS Code reads `tsconfig.json` with. No dependencies of its own.
+  "jsonc-parser",
+  "narrow-emojis",
+  // How a blueprint's skills are fetched (`src/cli/skills.ts`): the code
+  // `npx skills add` runs, so a project's skill folders and `skills-lock.json`
+  // are the ones the `skills` CLI updates later. It brings `tar` and `nostics`,
+  // and shares `yaml` with `agents/skills`.
+  "skills",
+  // The blueprint's schema, its validator and the starter's comments, from one
+  // declaration (`src/agent/blueprint/schema.ts`).
+  "zod"
+];
 
 /** `@scope/name/sub` → `@scope/name`, `name/sub` → `name`. */
 const packageOf = (spec) =>

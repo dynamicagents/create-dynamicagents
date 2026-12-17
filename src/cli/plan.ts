@@ -6,21 +6,13 @@
  * not. The CLI reads the filesystem and does the writing; everything judged
  * here, a spec can reach with no process at all.
  *
- * It is the backstop rather than the first word on an answer: every rule it
- * applies is `./answers.ts`'s, and the flags and the prompts apply the same
- * judges as each answer arrives — so a refusal here is a spec on what reaches
- * `projectFiles`, not the sentence somebody is meant to read.
+ * The answers themselves are judged before they get here: the kind and the
+ * harness by `./answers.ts`, and everything else by the blueprint reader, so
+ * what is left to judge is where the project goes.
  */
-import { projectFiles, type GeneratedFile } from "../agent/files";
+import { copiedFiles, projectFiles, type ProjectFile } from "../agent/files";
 import type { AgentSpec } from "../agent/spec";
 import { blocking } from "./existing";
-import {
-  asBlueprint,
-  asDescription,
-  asModelId,
-  asTenant,
-  type Judged
-} from "./answers";
 import { notEmpty } from "./messages";
 
 /** What the CLI found at the path the project would go. */
@@ -63,7 +55,7 @@ export interface Target {
 export interface Plan {
   spec: AgentSpec;
   target: Target;
-  files: GeneratedFile[];
+  files: ProjectFile[];
 }
 
 export type Planned = { ok: true; plan: Plan } | { ok: false; problem: string };
@@ -80,21 +72,14 @@ export const whyNotTarget = (target: Target): string | undefined =>
 
 /** The plan for these answers, or the one sentence that stops it. */
 export function plan(spec: AgentSpec, target: Target): Planned {
-  const refuse = (problem: string): Planned => ({ ok: false, problem });
-
-  // In the order a reader meets the questions, and each one the judge the flag
-  // and the prompt already used.
-  const answers: readonly Judged<unknown>[] = [
-    asBlueprint(spec.blueprint),
-    asTenant(spec.tenant),
-    asModelId(spec.modelId),
-    asDescription(spec.description)
-  ];
-  for (const answer of answers) {
-    if ("problem" in answer) return refuse(answer.problem);
-  }
   const problem = whyNotTarget(target);
-  if (problem !== undefined) return refuse(problem);
-
-  return { ok: true, plan: { spec, target, files: projectFiles(spec) } };
+  if (problem !== undefined) return { ok: false, problem };
+  return {
+    ok: true,
+    plan: {
+      spec,
+      target,
+      files: [...projectFiles(spec), ...copiedFiles(spec)]
+    }
+  };
 }

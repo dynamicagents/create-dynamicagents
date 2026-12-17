@@ -54,15 +54,18 @@ jobs:
       # what the bin *says* is `src/cli.spec.ts`'s, where an assertion can be
       # read in a diff and run on a laptop.
       #
-      # Every answer arrives as a flag, because there is no TTY here to ask in.
-      # The tarball's name is derived rather than read: `npm pack --silent`
-      # shares its stdout with whatever a lifecycle script prints.
+      # Every answer arrives as a flag, because there is no TTY here to ask in:
+      # a starter written, filled the way a person or an agent would, and a
+      # dry run from it. The tarball's name is derived rather than read: `npm
+      # pack --silent` shares its stdout with whatever a lifecycle script prints.
       - name: The packed tarball runs
         run: |
           set -euo pipefail
           named=$(node -p 'const p = require("./package.json"); `${p.name}-${p.version}.tgz`')
           npm pack --silent --pack-destination "$RUNNER_TEMP" >/dev/null
+          fill="$PWD/scripts/fill-blueprint.mjs"
           cd "$RUNNER_TEMP"
-          npm exec --yes --package="$RUNNER_TEMP/$named" -- create-dynamicagents \
-            agent generic demo \
-            --name demo --description "A demo agent" --yes --dry-run
+          run() { npm exec --yes --package="$RUNNER_TEMP/$named" -- create-dynamicagents "$@"; }
+          run agent think --init-blueprint
+          node "$fill" agent.think.blueprint.jsonc demo
+          run agent think demo --blueprint agent.think.blueprint.jsonc --yes --dry-run

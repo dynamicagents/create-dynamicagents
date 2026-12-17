@@ -6,7 +6,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { asTenant, whyNot } from "./cli/answers";
+import { blueprintFor } from "./agent/fixtures";
+import type { Harness } from "./agent/spec";
 import { needsShell } from "./cli/install";
 import * as say from "./cli/messages";
 
@@ -22,8 +23,8 @@ import * as say from "./cli/messages";
  * `.github/workflows/test.yml`, where an assertion cannot be reviewed in a diff
  * or run on a laptop.
  *
- * What it expects comes from the data the CLI prints from — `FLAGS`,
- * `package.json`, the messages themselves — so a flag added to the table is
+ * What it expects comes from the data the CLI prints from, `FLAGS`,
+ * `package.json` and the messages themselves, so a flag added to the table is
  * covered here without an edit, and a reworded sentence stays `messages.spec.ts`'s
  * business. The literals that remain are the two claims that are about
  * behaviour rather than wording: that a mistyped flag is called a flag, and
@@ -171,8 +172,21 @@ describe("--help", () => {
   });
 });
 
+/** A filled-in blueprint for `harness`, written into the workspace. */
+async function blueprintFile(
+  name: string,
+  harness: Harness,
+  edit: (blueprint: Record<string, unknown>) => Record<string, unknown> = (b) =>
+    b
+): Promise<string> {
+  const file = path.join(workspace, `${name}.jsonc`);
+  const blueprint = edit(blueprintFor(harness, "demo", false));
+  await writeFile(file, `// ${name}\n${JSON.stringify(blueprint, null, 2)}\n`);
+  return file;
+}
+
 describe("a run with no terminal to ask in", () => {
-  it("refuses when an answer is missing, and names every flag", async () => {
+  it("refuses when the harness is missing, and names every flag", async () => {
     const run = await bin("agent");
     expect(run.status).toBe(1);
     expect(run.said).toMatch(/no terminal/i);
@@ -192,39 +206,59 @@ describe("a run with no terminal to ask in", () => {
     expect(run.said).not.toMatch(/terminal/i);
   });
 
-  it("refuses a value that will not do, naming the flag that carried it", async () => {
-    const run = await bin(
-      "agent",
-      "generic",
-      "demo",
-      "--name",
-      "My Agent",
-      "--description",
-      "A demo agent",
-      "--yes"
-    );
+  it("refuses a harness it does not have, listing those it does", async () => {
+    const run = await bin("agent", "generic");
     expect(run.status).toBe(1);
-    // Where it was given, rather than after every other answer — which is what
-    // naming the flag shows: `plan()`'s refusal names nothing.
-    expect(run.said).toMatch(/--name .* will not do/);
-    const problem = whyNot(asTenant)("My Agent");
-    expect(problem).toBeDefined();
-    expect(run.said).toContain(problem);
+    expect(run.said).toContain('"generic"');
+    expect(run.said).toContain("claude-code");
     expect(run.said).not.toMatch(/terminal/i);
+  });
+
+  it("asks for a blueprint by command where it cannot ask", async () => {
+    const run = await bin("agent", "codex");
+    expect(run.status).toBe(1);
+    expect(run.said).toContain("--blueprint <file>");
+    expect(run.said).toContain("--init-blueprint");
+  });
+
+  it("refuses a blueprint that is not there, saying how to write one", async () => {
+    const run = await bin("agent", "think", "--blueprint", "nowhere.jsonc");
+    expect(run.status).toBe(1);
+    expect(run.said).toContain("`nowhere.jsonc` does not exist");
+    expect(run.said).toContain("--init-blueprint");
+  });
+
+  it("lists every problem a blueprint has, each with its place", async () => {
+    const file = await blueprintFile("broken", "claude-code", (b) => ({
+      ...b,
+      name: "My Agent",
+      model: { id: "anthropic/claude-opus-5.5" }
+    }));
+    const run = await bin("agent", "claude-code", "--blueprint", file);
+    expect(run.status).toBe(1);
+    expect(run.said).toMatch(/broken\.jsonc:\d+:\d+ name: /);
+    expect(run.said).toMatch(/broken\.jsonc:\d+:\d+ model\.id: /);
+    expect(run.said).toContain("--dry-run");
+  });
+
+  it("refuses a blueprint written for another harness", async () => {
+    const file = await blueprintFile("for-think", "think");
+    const run = await bin("agent", "codex", "--blueprint", file);
+    expect(run.status).toBe(1);
+    expect(run.said).toContain("is for `think`");
   });
 
   it("refuses a directory with something in it", async () => {
     const occupied = path.join(workspace, "occupied");
     await mkdir(occupied, { recursive: true });
     await writeFile(path.join(occupied, "something"), "", "utf8");
+    const file = await blueprintFile("occupied", "think");
     const run = await bin(
       "agent",
-      "generic",
+      "think",
       occupied,
-      "--name",
-      "demo",
-      "--description",
-      "A demo agent",
+      "--blueprint",
+      file,
       "--yes"
     );
     expect(run.status).toBe(1);
@@ -232,22 +266,88 @@ describe("a run with no terminal to ask in", () => {
   });
 });
 
+describe("--init-blueprint", () => {
+  it("writes a starter into the current directory, and never overwrites it", async () => {
+    const starter = path.join(workspace, "agent.think.blueprint.jsonc");
+    const first = await bin("agent", "think", "--init-blueprint");
+    expect(first.status).toBe(0);
+    expect(existsSync(starter)).toBe(true);
+    expect(first.said).toContain("--blueprint agent.think.blueprint.jsonc");
+
+    await writeFile(starter, "// mine\n{}\n", "utf8");
+    const second = await bin("agent", "think", "--init-blueprint");
+    expect(second.status).toBe(1);
+    expect(second.said).toMatch(/never overwrites/);
+    expect(readFileSync(starter, "utf8")).toBe("// mine\n{}\n");
+  });
+
+  it("writes into the folder named, making it, under the same name", async () => {
+    const run = await bin("agent", "codex", "--init-blueprint", "blueprints");
+    expect(run.status).toBe(0);
+    expect(
+      existsSync(
+        path.join(workspace, "blueprints", "agent.codex.blueprint.jsonc")
+      )
+    ).toBe(true);
+  });
+
+  it("reads an empty folder as the current directory", async () => {
+    const run = await bin("agent", "codex", "--init-blueprint", "");
+    expect(run.status).toBe(0);
+    expect(
+      existsSync(path.join(workspace, "agent.codex.blueprint.jsonc"))
+    ).toBe(true);
+  });
+
+  it("says why a folder cannot be written to, without a stack", async () => {
+    await writeFile(path.join(workspace, "taken"), "", "utf8");
+    const run = await bin("agent", "think", "--init-blueprint", "taken");
+    expect(run.status).toBe(1);
+    expect(run.said).toContain("A starter cannot be written to");
+    expect(run.said).not.toMatch(/^\s+at /m);
+  });
+
+  it("refuses a flag it would ignore, and writes nothing", async () => {
+    const run = await bin(
+      "agent",
+      "think",
+      "--init-blueprint",
+      "ignored",
+      "--dry-run"
+    );
+    expect(run.status).toBe(1);
+    expect(run.said).toContain("takes no `--dry-run`");
+    expect(existsSync(path.join(workspace, "ignored"))).toBe(false);
+  });
+
+  it("writes a starter the CLI then refuses until it is filled in", async () => {
+    await bin("agent", "claude-code", "--init-blueprint", "fresh");
+    const run = await bin(
+      "agent",
+      "claude-code",
+      "--blueprint",
+      path.join("fresh", "agent.claude-code.blueprint.jsonc"),
+      "--dry-run"
+    );
+    expect(run.status).toBe(1);
+    expect(run.said).toMatch(/placeholder/);
+  });
+});
+
 describe("a directory that is as good as empty", () => {
   /**
    * The two directories somebody actually arrives with, judged by the built
    * bin: both used to be refused. `--dry-run`, because what is under test is
-   * the judgement rather than the write — `cli/write.spec.ts` has that on a
+   * the judgement rather than the write: `cli/write.spec.ts` has that on a
    * real filesystem.
    */
-  const dryRunInto = (dir: string): Promise<Run> =>
+  const dryRunInto = async (dir: string): Promise<Run> =>
     bin(
       "agent",
-      "generic",
+      "think",
       dir,
-      "--name",
-      "demo",
-      "--description",
-      "A demo agent",
+      "--blueprint",
+      await blueprintFile(path.basename(dir), "think"),
       "--yes",
       "--dry-run"
     );
@@ -275,36 +375,80 @@ describe("a directory that is as good as empty", () => {
 });
 
 describe("--dry-run", () => {
-  it("prints what it would write, and writes nothing", async () => {
-    const dir = path.join(workspace, "demo");
+  it.each(["think", "claude-code", "codex"] as const)(
+    "prints what it would write on %s, and writes nothing",
+    async (harness) => {
+      const dir = path.join(workspace, `dry-${harness}`);
+      const run = await bin(
+        "agent",
+        harness,
+        dir,
+        "--blueprint",
+        await blueprintFile(`dry-${harness}`, harness),
+        "--dry-run"
+      );
+      expect(run.status).toBe(0);
+      expect(run.said).toContain("src/agents/demo/");
+      expect(run.said).toContain(say.dryRun);
+      // A run that named its blueprint was asked nothing, so it is told
+      // nothing of what a blueprint is. A line at a time, because clack
+      // prefixes every line it prints after the first with its guide.
+      for (const line of say.blueprintHelp.split("\n")) {
+        expect(run.said, line).not.toContain(line);
+      }
+      // The promise `--dry-run` makes is about the filesystem, which is the one
+      // thing no pure spec can check.
+      expect(existsSync(dir)).toBe(false);
+    }
+  );
+
+  it("fetches its skills, shows each as one entry, and writes nothing", async () => {
+    // A folder beside the blueprint: no network, and read from the blueprint's
+    // own folder whatever the run's.
+    const skill = path.join(workspace, "skills", "cite-pages");
+    await mkdir(path.join(skill, "references"), { recursive: true });
+    await writeFile(
+      path.join(skill, "SKILL.md"),
+      "---\nname: cite-pages\ndescription: Cite the page.\n---\n\nCite it.\n"
+    );
+    await writeFile(path.join(skill, "references", "a.md"), "A.\n");
+    await writeFile(path.join(skill, "references", "b.md"), "B.\n");
+    const file = await blueprintFile("with-skill", "think", (b) => ({
+      ...b,
+      definition: {
+        ...(b.definition as object),
+        skills: [{ source: "./skills/cite-pages" }]
+      }
+    }));
+    const dir = path.join(workspace, "dry-skill");
     const run = await bin(
       "agent",
-      "generic",
+      "think",
       dir,
-      "--name",
-      "demo",
-      "--description",
-      "A demo agent",
-      "--yes",
+      "--blueprint",
+      file,
       "--dry-run"
     );
     expect(run.status).toBe(0);
-    expect(run.said).toContain("src/agents/demo/");
-    expect(run.said).toContain(say.dryRun);
-    // The help above a question belongs to the question: a run that answered
-    // everything on the command line was asked nothing, so it is told nothing
-    // about how awkward the id is to change. Checkable only out here, because
-    // where that line is printed from is what decides it.
-    //
-    // A line at a time, because clack prefixes every line it prints after the
-    // first with its guide: the message as one string is never a substring of
-    // what was said, so an assertion about the whole of it would hold however
-    // the message was printed.
-    for (const line of say.tenantHelp.split("\n")) {
-      expect(run.said, line).not.toContain(line);
-    }
-    // The promise `--dry-run` makes is about the filesystem, which is the one
-    // thing no pure spec can check.
+    expect(run.said).toContain(say.fetchedSkills(1));
+    expect(run.said).toContain(
+      "src/agents/demo/.agents/skills/cite-pages/ — 3 files"
+    );
     expect(existsSync(dir)).toBe(false);
+  });
+
+  it("places a skill it cannot fetch in the blueprint, like any problem", async () => {
+    const file = await blueprintFile("skill-missing", "codex", (b) => ({
+      ...b,
+      definition: {
+        ...(b.definition as object),
+        skills: [{ source: "./skills/nowhere" }]
+      }
+    }));
+    const run = await bin("agent", "codex", "--blueprint", file, "--dry-run");
+    expect(run.status).toBe(1);
+    expect(run.said).toMatch(
+      /skill-missing\.jsonc:\d+:\d+ definition\.skills\[0\]\.source: No folder at /
+    );
   });
 });

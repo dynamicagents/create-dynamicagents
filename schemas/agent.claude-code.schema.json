@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "The schema editors check this file against.",
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "const": "agent",
+      "description": "What this blueprint creates."
+    },
+    "name": {
+      "type": "string",
+      "description": "The tenant id: lowercase words joined by single dashes, each starting with a letter, 2 to 32 characters, like `support` or `release-notes`. The Worker, the directory, every class and binding, and the id a gate registers the agent under derive from it, so it is awkward to change later.",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*$",
+      "minLength": 2,
+      "maxLength": 32
+    },
+    "card": {
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "description": "The name a gate shows for this agent, on one line, like `Support Agent`.",
+          "pattern": "^[^\\n\\r\\u2028\\u2029]*$"
+        },
+        "description": {
+          "type": "string",
+          "description": "One line, up to 200 characters, saying what the agent does. It goes on the card and in the deployment's stub card.",
+          "pattern": "^[^\\n\\r\\u2028\\u2029]*$",
+          "maxLength": 200
+        },
+        "skills": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Unique on the card: lowercase letters, digits and dashes, like `answer-questions`.",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "description": "What the skill is called, in a few words."
+              },
+              "description": {
+                "type": "string",
+                "description": "What the agent does when asked for this skill."
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Words a caller might search for. May be empty."
+              },
+              "examples": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Requests a person might send for this skill. May be empty."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "description",
+              "tags",
+              "examples"
+            ],
+            "additionalProperties": false,
+            "description": "One thing the agent can be asked to do."
+          },
+          "description": "What the agent advertises it can do. A capability below that comes with a skill adds it itself."
+        }
+      },
+      "required": [
+        "displayName",
+        "description",
+        "skills"
+      ],
+      "additionalProperties": false,
+      "description": "The agent's A2A card: what a gate shows for it."
+    },
+    "definition": {
+      "type": "object",
+      "properties": {
+        "soul": {
+          "type": "string",
+          "description": "Who the agent is and how it works, in its own words. Short: the tools describe themselves, so the soul need not. It is the agent's starting point, which it and its people can edit live once it runs."
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "Where the skill is, in any form `npx skills add` takes: `owner/repo`, `owner/repo@skill`, a GitHub or GitLab URL (a folder's `/tree/<ref>/<path>` too), any git URL, or a folder on this machine, relative to this file, like `./skills/release-notes`. One from a repository is fetched as `npx skills add` fetches it, and `skills-lock.json` in the agent's folder records where from, so `npx skills update` updates it there. A folder is copied, and the project owns it from then on.",
+                "pattern": "^[^\\n\\r\\u2028\\u2029]*$"
+              },
+              "skill": {
+                "description": "Which skill, by its name, when the source holds more than one: a name, not `*` or a glob. Left out, the source holds exactly one.",
+                "pattern": "^[^\\n\\r\\u2028\\u2029]*$",
+                "type": "string"
+              },
+              "ref": {
+                "description": "For a repository: the branch, tag or commit to fetch, and the one `npx skills update` follows. Left out, its default branch. A folder has none.",
+                "pattern": "^[^\\n\\r\\u2028\\u2029]*$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source"
+            ],
+            "additionalProperties": false,
+            "description": "A skill the agent starts with: fetched when the project is created, into the agent's folder, and checked the way core checks one."
+          },
+          "description": "Skills it starts with, in Agent Skills format, each fetched or copied when the project is created. Often none: an agent writes its own as it works."
+        },
+        "mcpServers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$",
+                "description": "What the agent and its people call the server."
+              },
+              "url": {
+                "type": "string",
+                "description": "An https URL with no credential in it: anybody talking to the agent can read its Definition."
+              },
+              "transport": {
+                "type": "string",
+                "enum": [
+                  "streamable-http",
+                  "sse"
+                ],
+                "description": "`streamable-http`, or `sse` for an older server."
+              }
+            },
+            "required": [
+              "name",
+              "url",
+              "transport"
+            ],
+            "additionalProperties": false,
+            "description": "An MCP server the agent's sessions connect to."
+          },
+          "description": "MCP servers it starts connected to. Often none."
+        }
+      },
+      "required": [
+        "soul",
+        "skills",
+        "mcpServers"
+      ],
+      "additionalProperties": false,
+      "description": "What the agent *is* when it first starts: core's Definition defaults. The agent edits them live from there, and an unedited part follows each deploy."
+    },
+    "harness": {
+      "type": "string",
+      "const": "claude-code",
+      "description": "The loop the agent runs in. `claude-code`: Claude Code, in a container per A2A context, its model reached through AI Gateway."
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "description": "Anthropic's own model id, which Claude Code is started with. Recommended: `claude-opus-5-5` at effort `xhigh`, Anthropic's strongest (this file's default); `claude-sonnet-5-5` at effort `high`, faster and cheaper. Every one is at https://docs.claude.com/en/docs/about-claude/models/overview"
+        },
+        "effort": {
+          "description": "Claude Code's `--effort`: `low`, `medium`, `high`, `xhigh` or `max`. A model without the level runs at `high`.",
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "description": "The model the CLI runs."
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "github": {
+          "type": "boolean",
+          "description": "Reach GitHub as one account: `git` and `gh` in the container, the token added at egress so the container never holds it. Needs a `GITHUB_TOKEN` secret."
+        }
+      },
+      "required": [
+        "github"
+      ],
+      "additionalProperties": false,
+      "description": "What it can do beyond its container."
+    },
+    "container": {
+      "type": "object",
+      "properties": {
+        "instance": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "lite",
+                "standard-1",
+                "standard-2",
+                "standard-3",
+                "standard-4"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "vcpu": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "memoryMib": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "diskMb": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "vcpu",
+                "memoryMib",
+                "diskMb"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "description": "A container size: a named instance type (`lite`, `standard-1` to `standard-4`), or `{ vcpu, memoryMib, diskMb }`. Sizes and limits: https://developers.cloudflare.com/containers/platform-details/limits/"
+        }
+      },
+      "required": [
+        "instance"
+      ],
+      "additionalProperties": false,
+      "description": "The container each session runs in: one per A2A context, holding its checkout."
+    }
+  },
+  "required": [
+    "kind",
+    "name",
+    "card",
+    "definition",
+    "harness",
+    "model",
+    "capabilities",
+    "container"
+  ],
+  "additionalProperties": false,
+  "title": "A Dynamic Agent on claude-code"
+}

@@ -15,23 +15,34 @@
   "main": "src/index.ts",
   // The date is the runtime: a workerd version *is* a release date, and this is
   // the one the pinned wrangler version installs. No `compatibility_flags`
-  // beside it, and that is the date's doing — `nodejs_compat` is on by default
+  // beside it, and that is the date's doing: `nodejs_compat` is on by default
   // from 2026-08-04, so declaring it here would say nothing this date does not
   // already say.
   "compatibility_date": "$COMPATIBILITY_DATE",
+  // $when cli
+
+  // The daemon each container runs, bundled before every deploy, dev run and
+  // type generation. `scripts/build-daemon.mjs` says why it is built rather
+  // than committed.
+  "build": { "command": "node scripts/build-daemon.mjs" },
+
+  // Core's artifact tools write each version with isomorphic-git, and an
+  // artifact made from a file in a session's container is that whole file:
+  // the default CPU limit cuts a large one off mid-write.
+  "limits": { "cpu_ms": 300000 },
+  // $end
 
   // **One origin, and keep it.**
   //
   // Core derives the card's interface URL, its `jku` and the token audience it
   // verifies from `new URL(request.url).origin`. A second origin therefore
-  // advertises a second audience, and a gate token minted for one does
-  // not verify against the other — it could only ever serve a card nobody can
-  // call.
+  // advertises a second audience, and a gate token minted for one does not
+  // verify against the other: it could only ever serve a card nobody can call.
   //
   // `workers_dev` is on so the first deploy is reachable at a URL you already
   // have. Moving to a domain of your own is one change: turn it off, declare
-  // the route, deploy, and re-register the tenant with your gate against
-  // the new origin.
+  // the route, deploy, and re-register the tenant with your gate against the
+  // new origin.
   //
   //   "workers_dev": false,
   //   "routes": [{ "pattern": "agents.example.com", "custom_domain": true }]
@@ -43,12 +54,12 @@
 
   // --- required by core -----------------------------------------------------
 
-  // The agent's model, a Workers AI one or another provider's, is reached
-  // through this binding and AI Gateway. There is no model credential in this
-  // project: Cloudflare authenticates this binding for the Worker.
-  // `remote: true` reflects reality, since the binding has no local execution
-  // mode, and suppresses wrangler's per-run warning; the test pool turns it off
-  // (vitest.config.ts) so no connection is opened per test file.
+  // Models are reached through this binding and AI Gateway, whatever runs
+  // them: a `think` session's turns, and a CLI's calls through its egress.
+  // There is no model credential in this project: Cloudflare authenticates
+  // this binding for the Worker, and AI Gateway holds or bills the provider's
+  // key. `remote: true` reflects reality, since the binding has no local
+  // execution mode; the test pool turns it off (vitest.config.ts).
   "ai": {
     "binding": "AI",
     "remote": true
@@ -71,42 +82,62 @@
   // Not inherited by a named environment, so each one needs its own entry.
   "worker_loaders": [{ "binding": "LOADER" }],
   // $end
+  // $when cli
 
-  // The agent's task host, which holds a caller's A2A tasks, and the step agent
-  // its pipeline runs on, which holds the SQLite-backed Session — one
-  // continuous history plus writable memory. Both are keyed by the verified
-  // caller, which is what makes a task unreachable from any other caller by
-  // construction.
+  // The container each session runs in: one per caller per A2A context,
+  // belonging to that session's Durable Object. Every entry builds from the one
+  // `Dockerfile`, and its `build_vars` say which CLI it installs, at the
+  // version its plugin verified, and which agent's daemon it runs.
+  // `npm run check` fails when a pin and its plugin disagree.
   //
-  // A host's binding is named as its class: `hostBinding` in
-  // $DIR/host.ts names it, and the pipeline reaches the
-  // host through it.
-  //
-  // $when subAgent
-  // The sub-agent class (`$CHILD_CLASS`) is deliberately absent. It is a
-  // facet created beneath its agent, so it needs no binding and no
-  // `new_sqlite_classes` entry — only its export from src/index.ts. It does
-  // need a test-only binding; see the comment in vitest.config.ts.
-  //
+  // Each application takes wrangler's default name, the Worker's and the
+  // class's. `observability` is per entry and carries the daemon's own output.
+  "containers": [
+    // $block CONTAINER
+  ],
+
+  // Where each session's disk is kept between runs: its checkout and its
+  // uncommitted work survive the container stopping. Wrangler creates the
+  // bucket at the first deploy if it does not exist.
+  "r2_buckets": [
+    // $block BUCKET
+  ],
   // $end
-  // `ARTIFACTS` is **not optional**. Core files every sub-agent note on the
-  // task's transcript and posts a link instead of the note, so an agent Durable
-  // Object that starts without this binding throws `ArtifactsNotBoundError`
-  // naming every part of the wiring — the route delegation at the top of
-  // `fetch` in src/index.ts included, since without that one an artifact URL
-  // falls through to routes that know nothing about it. The class is core's
-  // own, re-exported unchanged from src/index.ts, and one object serves the
-  // whole deployment: a reader arrives holding a token and nothing else, so the
-  // object it reaches cannot be keyed by task.
+
+  // The agent's task host, which holds a caller's A2A tasks, and its step
+  // agent, which holds the caller's Definition, memory and sessions. Both are
+  // keyed by the verified caller, which is what makes a task unreachable from
+  // any other caller by construction. A host's and a step agent's binding is
+  // named as its class: `$DIR/host.ts` names both.
+  //
+  // $when think
+  // The session class (`$SESSION_CLASS`) is deliberately absent. It is a facet
+  // created beneath its step agent, so it needs no binding and no
+  // `new_sqlite_classes` entry, only its export from src/index.ts. It does need
+  // a test-only binding; see vitest.config.ts.
+  // $end
+  // $when cli
+  // The session class (`$SESSION_CLASS`) is bound because its container is: a
+  // container belongs to a Durable Object class, and its egress reaches it back
+  // through this binding.
+  // $end
   "durable_objects": {
     "bindings": [
       // $block DO_BINDINGS
     ]
   },
 
+  // `ARTIFACTS` is **not optional**. The agent's documents and the transcript
+  // of every run are artifacts, and a step agent that starts without this
+  // binding throws `ArtifactsNotBoundError` naming every part of the wiring:
+  // the route delegation at the top of `fetch` in src/index.ts included, since
+  // without it an artifact link falls through to routes that know nothing
+  // about it. Cloudflare Artifacts creates the namespace on first use.
+  // $block ARTIFACTS
+
   // **A tag is applied once, ever.** Anything appended to a tag already
   // deployed is simply never applied: the class is never created, and the
-  // failure surfaces far from this file — at the first request to the agent, or
+  // failure surfaces far from this file, at the first request to the agent, or
   // at deploy with "New version of script does not export class 'X' which is
   // depended on by existing Durable Objects". Always add a new tag.
   //
@@ -120,23 +151,25 @@
     }
   ],
 
-  // The agent's pipeline: every task is an instance, its id the task's. The
-  // name is derived from the tenant id rather than from this Worker, so moving
-  // the agent into another Worker never renames it — a rename would abandon
-  // every instance still running under the old name.
+  // Core's one-step workflow runs every task: an instance per task, its id the
+  // task's. Every agent in this Worker shares this one binding, since which
+  // agent a task runs on travels in its params. A workflow's name is unique
+  // across the Cloudflare account, and a deploy takes over a name another
+  // Worker owns without a word, so it is named for this Worker, and a merge
+  // keeps it.
   "workflows": [
     {
       "name": "$WORKFLOW_NAME",
-      "binding": "$WORKFLOW_BINDING",
-      "class_name": "$WORKFLOW_CLASS"
+      "binding": "ONE_STEP_WORKFLOW",
+      "class_name": "OneStepWorkflow"
     }
   ],
 
   // What an operator fills in; `.env.example` says what each one is. Declared
   // here because `secrets.required` is what drives type generation and
-  // `wrangler dev`'s missing-secret warnings — so a name left here and unset is
+  // `wrangler dev`'s missing-secret warnings, so a name left here and unset is
   // typed as a definite string that is undefined at runtime.
   "secrets": {
-    "required": ["A2A_SIGNING_KEY", "GATE_ORIGINS"]
+    // $block SECRETS
   }
 }

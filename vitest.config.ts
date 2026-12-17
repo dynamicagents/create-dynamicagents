@@ -32,11 +32,11 @@ export default defineConfig({
      * stated rather than inferred.
      *
      * **What keeps a generated project's spec out is the extension, not this
-     * line.** `templates/test/soul.spec.ts.tpl` is a spec of the project this
+     * line.** `templates/test/edge.spec.ts.tpl` is a spec of the project this
      * CLI writes — it imports `@dynamicagents/agents-core` and would fail here — and
      * measured, vitest's default glob never matches it: the glob wants a name
      * *ending* in `.spec.ts`, and that one ends in `.tpl`. Collection is the
-     * same 18 files with this line and without it.
+     * same files with this line and without it.
      *
      * It stays because the set is worth pinning: a `.tpl` dropped from a
      * template's name, or a default that widens, becomes a failure in a file

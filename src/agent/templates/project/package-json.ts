@@ -1,6 +1,6 @@
 import { NODE_ENGINE } from "../../../train";
 import { dependenciesFor, devDependenciesFor } from "../dependencies";
-import type { AgentSpec } from "../../spec";
+import { isCli, type AgentSpec } from "../../spec";
 import { jsonFile } from "../text";
 
 /**
@@ -12,8 +12,11 @@ import { jsonFile } from "../text";
  * `../dependencies.ts` to what this agent actually imports.
  *
  * `check` is ordered the way it is because each step depends on the last:
- * `wrangler types --check` fails on a stale `worker-configuration.d.ts`, which
- * every `tsc` below it then reads.
+ * `wrangler types --check` fails on a stale `worker-configuration.d.ts`, and
+ * `scripts/skills.mjs --check` on a `skills.ts` its skill folders moved past,
+ * both of which every `tsc` below them then reads. A project with a container
+ * ends it with the pins its image is released apart from
+ * (`scripts/verify-container-env.mjs`).
  */
 export const packageJson = (spec: AgentSpec): string =>
   jsonFile({
@@ -26,15 +29,15 @@ export const packageJson = (spec: AgentSpec): string =>
       dev: "wrangler dev",
       deploy: "wrangler deploy",
       types: "wrangler types",
+      skills: "node scripts/skills.mjs",
       keygen: "da-keys",
       format: "prettier --write .",
       lint: "eslint .",
-      check:
-        "wrangler types --check && prettier --check . && eslint . && tsc && tsc -p test/tsconfig.json",
+      check: `wrangler types --check && node scripts/skills.mjs --check && prettier --check . && eslint . && tsc && tsc -p test/tsconfig.json${isCli(spec.harness) ? " && node scripts/verify-container-env.mjs" : ""}`,
       test: "vitest run",
       "test:watch": "vitest"
     },
     dependencies: dependenciesFor(spec),
-    devDependencies: devDependenciesFor(),
+    devDependencies: devDependenciesFor(spec),
     engines: { node: NODE_ENGINE }
   });

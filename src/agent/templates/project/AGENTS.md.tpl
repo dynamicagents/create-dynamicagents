@@ -1,18 +1,18 @@
-# AGENTS.md — working in `$TENANT`
+# AGENTS.md: working in `$TENANT`
 
-One Worker, one agent. `$NAME` is a **tenant** of this deployment,
-reached over A2A at `/a2a` with `params.tenant` set to `$TENANT`.
+One Worker, one agent. $NAME is a **tenant** of this deployment,
+reached over A2A at `/a2a` with `params.tenant` set to `$TENANT`. It runs on
+$HARNESS_LINE
 
-Almost nothing here is framework. The turn is [`@cloudflare/think`][think]'s;
-the A2A task, the workflow that runs its steps, the step job and delegation to
-sub-agents are [`@dynamicagents/agents-core`][core]'s; optional capabilities are
-[`@dynamicagents/agents-plugins`][plugins]. What lives here is what those deliberately
-refuse to ship — the words, the numbers, the capabilities this agent has, and
-which steps its task runs.
+Almost nothing here is framework. The A2A task, the workflow that runs it, the
+session per context, the Definition and memory are
+[`@dynamicagents/agents-core`][core]'s; $FRAMEWORK_LINE What lives here is what
+those deliberately refuse to ship: who the agent is when it starts, the
+numbers, what it can reach, and its words.
 
-[think]: https://www.npmjs.com/package/@cloudflare/think
 [core]: https://github.com/dynamicagents/agents-core
 [plugins]: https://github.com/dynamicagents/agents-plugins
+[think]: https://www.npmjs.com/package/@cloudflare/think
 
 **A paid Cloudflare Workers plan is a requirement**, not a recommendation. There
 is no free-tier path in this project.
@@ -26,9 +26,45 @@ $WHERE_TABLE
 If you find yourself writing durable-execution logic here, that is the signal it
 belongs in core instead.
 
-**The soul is yours.** Core ships no prompt copy at all, deliberately: a run
-must never execute under an identity nobody chose. `soul.ts` was seeded from one
-line of description — read it, and make it say what this agent actually is.
+**What the agent is lives in its Definition, not in code.** `defaults.ts` is
+where it starts, written from the blueprint it was created from; from its first
+run, it and the people talking to it edit its soul, skills and MCP servers live
+with core's `definition_*` tools, and an edit is kept over the defaults. So a
+change to `defaults.ts` reaches the agent at its next deploy only for a part
+nobody has edited through it.
+
+### The skills it starts with
+
+Each is a folder in `$DIR/.agents/skills/`. Those fetched from a repository are
+recorded in `$DIR/skills-lock.json`, with the commit each came from. That is
+the layout the [`skills`](https://github.com/vercel-labs/skills) CLI reads, so
+it is how a skill is added, checked, updated and removed, run in the agent's
+folder:
+
+```bash
+cd $DIR
+npx skills add <owner/repo> --skill <name> -a universal --copy -y
+npx skills check              # what moved upstream, or was edited here
+npx skills update -p -y       # take what moved upstream
+npx skills remove <name>
+cd -
+npm run skills                # then write skills.ts from the folders
+```
+
+`-a universal --copy` keeps a skill to that folder: without them, `skills` run
+inside a coding agent also links it into that agent's own. A skill written by
+hand, or copied from a folder when this project was created, is a folder there
+with no entry in the lock, and `skills` leaves it alone. The project's own
+`.agents/` and `.claude/` at its root are for whoever works on it, not for this
+agent.
+
+A Worker cannot read a folder, so `$DIR/skills.ts` carries the skills as data:
+`npm run skills` writes it, and `npm run check` fails when it no longer
+matches them. Both refuse a skill core would not start the agent with, such
+as one an update brought with a description past its limit, and say why. A
+skill reaches the agent at its next deploy, as `defaults.ts` does, unless the
+agent edited that skill live. Git keeps a skill's files as they were fetched,
+every one of them and byte for byte (`.gitattributes`, `.gitignore`).
 
 ---
 
@@ -36,9 +72,9 @@ line of description — read it, and make it say what this agent actually is.
 
 ```bash
 npm run keygen   # one signing key for this deployment — see .env.example
-npm run check    # wrangler types, prettier, eslint, tsc (src and test)
+npm run check    # wrangler types, skills.ts, prettier, eslint, tsc (src and test)
 npm test         # vitest, inside real workerd
-npm run dev      # local
+npm run dev      # $DEV_COMMENT
 npm run deploy   # and register the tenant with your gate
 ```
 
@@ -51,12 +87,10 @@ run `npm run types` after any change to `wrangler.jsonc`.
 
 $TESTS_TABLE
 
-Nothing in the suite reaches the network or a real model: `test/worker.ts` is
-this Worker with the agent's model swapped for a scripted one, and
-`createAgentHarness` from `@dynamicagents/agents-core/testing` drives a turn the way a
-gate does. A spec that wants a real model needs a recorded cassette —
-`@dynamicagents/agents-core/testing` ships the recorder; it is deliberately not wired
-up here.
+Nothing in the suite reaches the network or a real model: $TEST_WORKER_LINE
+A spec that wants a real model needs a recorded cassette, and
+`@dynamicagents/agents-core/testing` ships the recorder; it is deliberately not
+wired up here.
 
 ---
 
@@ -84,12 +118,13 @@ required on every request either way, so mounting a second agent is additive
 rather than a redesign.
 
 Two generated projects merge mechanically because of how they are laid out:
-everything specific to an agent is in its own directory, including its numbers;
-outside that directory the support files — the toolchain config, `src/copy.ts`,
-`src/model.ts` — are identical in every generated project, and what is left is
-the short list of wiring points below; and every class, binding and workflow
-name derives from the tenant id, so two agents with different tenant ids cannot
-collide and nothing has to be renamed.
+everything specific to an agent is in its own directory, including its numbers
+and, on a CLI, its container's daemon; outside that directory the support files
+(the toolchain config, `src/copy.ts`, a `think` agent's `src/model.ts`, the
+container files) are identical in every generated project that has them, and
+what is left is the short list of wiring points below; and every class and
+binding name derives from the tenant id, so two agents with different tenant ids
+cannot collide and nothing has to be renamed.
 
 To bring another generated agent in:
 
