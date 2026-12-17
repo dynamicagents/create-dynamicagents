@@ -110,7 +110,7 @@ describe.each(HARNESSES)("the %s starter", (harness) => {
     expect(read.ok && "compaction" in read.blueprint).toBe(false);
     if (harness === "think") {
       expect(commentText(starter)).toContain(
-        "compaction (optional): When the conversation compacts."
+        "compaction (optional): When an A2A context's history compacts."
       );
     }
   });

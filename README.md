@@ -14,7 +14,7 @@ migration tag and signing key, reached over A2A as its own tenant, with a
 session per A2A context. Gates and leaders are a work in progress; follow them
 at [dynamicagents.dev](https://dynamicagents.dev).
 
-| harness       | how each conversation runs                                                   |
+| harness       | how each A2A context runs                                                    |
 | ------------- | ---------------------------------------------------------------------------- |
 | `think`       | Think's loop, in a Durable Object, its files in that object's workspace      |
 | `claude-code` | Claude Code, in a container of its own, its model reached through AI Gateway |

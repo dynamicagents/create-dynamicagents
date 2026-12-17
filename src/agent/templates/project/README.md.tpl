@@ -13,7 +13,7 @@ scaffolded with `npm create dynamicagents`.
   work, not queued behind it.
 - **It is its own.** What it is, its soul, skills and MCP servers, is a
   Definition it and its people edit live; its memory is one for every
-  conversation of a caller.$CAPABILITIES
+  A2A context of a caller.$CAPABILITIES
 
 > **A paid Cloudflare Workers plan is required.** There is no free-tier
 > configuration of this project.

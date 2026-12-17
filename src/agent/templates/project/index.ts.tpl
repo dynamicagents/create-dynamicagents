@@ -6,7 +6,7 @@ import { $CAMEL } from "./agents/$TENANT/definition";
 
 // Durable Objects, Workflows and entrypoints must be exported from the Worker
 // entry so the runtime can resolve them by class name: the task host, the step
-// agent its tasks run on, and the session class each conversation runs in.
+// agent its tasks run on, and the session class each A2A context runs in.
 // $when think
 //
 // The session class is a **facet**: it is created beneath its step agent, so it

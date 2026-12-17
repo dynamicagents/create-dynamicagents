@@ -1,7 +1,7 @@
 import type { Reconcile } from "@dynamicagents/agents-core/workflow";
 
 /**
- * What this agent runs with: its model, when its conversation compacts, and
+ * What this agent runs with: its model, when an A2A context's history compacts, and
  * how long a task waits on its run. What the agent *is* lives in its
  * Definition instead (`./defaults.ts`), which it and its people edit live;
  * this file is what only a deploy changes.
@@ -24,7 +24,7 @@ import type { Reconcile } from "@dynamicagents/agents-core/workflow";
  */
 // $block REASONING_EFFORT
 
-/** Compact the conversation once its estimate crosses this. */
+/** Compact an A2A context's history once its estimate crosses this. */
 export const COMPACT_AFTER_TOKENS = $COMPACT_AFTER_TOKENS;
 
 /** The recent tail a compaction keeps word for word. */

@@ -121,4 +121,4 @@ export const mergeSteps = (dir: string): readonly MergeStep[] => [
  * stay in the old script, reachable only by redeploying it.
  */
 export const MERGE_CAVEAT =
-  "A merge does not move state. Every task, conversation and memory the agent had belongs to the Worker it was deployed as; in the merged Worker it starts empty. Finish or drain what is running before you cut over, and keep the old script deployed until you have.";
+  "A merge does not move state. Every task, A2A context and memory the agent had belongs to the Worker it was deployed as; in the merged Worker it starts empty. Finish or drain what is running before you cut over, and keep the old script deployed until you have.";

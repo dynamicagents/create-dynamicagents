@@ -8,11 +8,11 @@ import source from "./AGENTS.md.tpl";
 /** What the agent runs on, finishing the sentence `It runs on`. */
 const HARNESS_LINE = {
   think:
-    "Think: each conversation is a Durable Object facet of the agent, its files in that object's workspace, with no container.",
+    "Think: each A2A context is a Durable Object facet of the agent, its files in that object's workspace, with no container.",
   "claude-code":
-    "Claude Code: each conversation runs the CLI in a container of its own, reaching its model through AI Gateway.",
+    "Claude Code: each A2A context runs the CLI in a container of its own, reaching its model through AI Gateway.",
   codex:
-    "Codex: each conversation runs the CLI in a container of its own, reaching its model through AI Gateway."
+    "Codex: each A2A context runs the CLI in a container of its own, reaching its model through AI Gateway."
 } as const;
 
 /**

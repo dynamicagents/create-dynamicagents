@@ -14,11 +14,11 @@ export const devComment = (cli: boolean): string =>
 /** What a reader is told the agent runs on, ending a sentence. */
 const HARNESS_PHRASE = {
   think:
-    "on Think: a Durable Object runs each conversation, its files in that object's own workspace.",
+    "on Think: a Durable Object facet runs each A2A context, its files in that object's own workspace.",
   "claude-code":
-    "on Claude Code: each conversation runs the CLI in a container of its own, its model reached through AI Gateway.",
+    "on Claude Code: each A2A context runs the CLI in a container of its own, its model reached through AI Gateway.",
   codex:
-    "on Codex: each conversation runs the CLI in a container of its own, its model reached through AI Gateway."
+    "on Codex: each A2A context runs the CLI in a container of its own, its model reached through AI Gateway."
 } as const;
 
 /** `README.md`: what this is, how to run it, how to put it in front of people. */
@@ -62,8 +62,8 @@ export function readmeMd(spec: AgentSpec, n: AgentNames): string {
       [
         `[\`${n.dir}/config.ts\`](${n.dir}/config.ts)`,
         cli
-          ? "Its model, the container each conversation runs in, and how long a task waits on its run."
-          : "Its model, when its conversation compacts, and how long a task waits on its run."
+          ? "Its model, the container each A2A context runs in, and how long a task waits on its run."
+          : "Its model, when an A2A context's history compacts, and how long a task waits on its run."
       ],
       cli
         ? [

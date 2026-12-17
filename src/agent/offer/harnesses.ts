@@ -18,17 +18,17 @@ export const HARNESS_OFFERS: readonly HarnessOffer[] = [
   {
     value: "think",
     label: "Think",
-    hint: "a Durable Object per conversation, its files in its workspace"
+    hint: "a Durable Object facet per A2A context, its files in its workspace"
   },
   {
     value: "claude-code",
     label: "Claude Code",
-    hint: "the CLI in a container per conversation, through AI Gateway"
+    hint: "the CLI in a container per A2A context, through AI Gateway"
   },
   {
     value: "codex",
     label: "Codex",
-    hint: "the CLI in a container per conversation, through AI Gateway"
+    hint: "the CLI in a container per A2A context, through AI Gateway"
   }
 ];
 

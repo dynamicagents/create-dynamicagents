@@ -81,9 +81,9 @@ export type ContainerInstance =
   | "standard-4"
   | { vcpu: number; memoryMib: number; diskMb: number };
 
-/** When a `think` agent's conversation compacts, in tokens. */
+/** When a `think` agent compacts an A2A context's history, in tokens. */
 export interface Compaction {
-  /** Compact once the conversation's estimate passes this. */
+  /** Compact once the history's estimate passes this. */
   afterTokens: number;
   /** The recent tail a compaction keeps word for word. */
   keepRecentTokens: number;
@@ -92,7 +92,7 @@ export interface Compaction {
 /**
  * What a `think` agent compacts at where its blueprint says nothing.
  * `afterTokens` stays under the context window of every model `MODELS.think`
- * recommends (`../train.ts`), or a conversation overflows before it compacts.
+ * recommends (`../train.ts`), or an A2A context's history overflows it before it compacts.
  * The tail is the one Looping-AI/coding-agents keeps.
  */
 export const COMPACTION_DEFAULTS: Compaction = {
@@ -128,7 +128,7 @@ export interface AgentSpec {
   /** A CLI harness's container size. */
   instance?: ContainerInstance;
   /**
-   * When a `think` agent's conversation compacts: what its blueprint changed of
+   * When a `think` agent compacts an A2A context's history: what its blueprint changed of
    * `COMPACTION_DEFAULTS`.
    */
   compaction?: Partial<Compaction>;

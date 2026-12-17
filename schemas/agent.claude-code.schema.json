@@ -168,7 +168,7 @@
     "harness": {
       "type": "string",
       "const": "claude-code",
-      "description": "The loop the agent runs in. `claude-code`: Claude Code, in a container per conversation, its model reached through AI Gateway."
+      "description": "The loop the agent runs in. `claude-code`: Claude Code, in a container per A2A context, its model reached through AI Gateway."
     },
     "model": {
       "type": "object",
@@ -258,7 +258,7 @@
         "instance"
       ],
       "additionalProperties": false,
-      "description": "The container each session runs in: one per conversation, holding its checkout."
+      "description": "The container each session runs in: one per A2A context, holding its checkout."
     }
   },
   "required": [

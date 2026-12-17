@@ -385,7 +385,7 @@ const COMPACTION = z
       .positive()
       .optional()
       .meta({
-        description: `Compact the conversation once it passes this many tokens: a long history is re-sent on every call of a turn. Keep it under the model's context window. Left out, ${tokens(COMPACTION_DEFAULTS.afterTokens)}.`,
+        description: `Compact an A2A context's history once it passes this many tokens: a long history is re-sent on every call of a turn. Keep it under the model's context window. Left out, ${tokens(COMPACTION_DEFAULTS.afterTokens)}.`,
         default: COMPACTION_DEFAULTS.afterTokens
       }),
     keepRecentTokens: z
@@ -394,7 +394,7 @@ const COMPACTION = z
       .positive()
       .optional()
       .meta({
-        description: `How much of the most recent conversation a compaction keeps word for word. Less than \`afterTokens\`. Left out, ${tokens(COMPACTION_DEFAULTS.keepRecentTokens)}.`,
+        description: `How much of an A2A context's most recent history a compaction keeps word for word. Less than \`afterTokens\`. Left out, ${tokens(COMPACTION_DEFAULTS.keepRecentTokens)}.`,
         default: COMPACTION_DEFAULTS.keepRecentTokens
       })
   })
@@ -425,7 +425,7 @@ const COMPACTION = z
   .optional()
   .meta({
     description:
-      "When the conversation compacts. Leave it out for the defaults, and add a field only to change it."
+      "When an A2A context's history compacts. Leave it out for the defaults, and add a field only to change it."
   });
 
 const INSTANCE = z
@@ -444,7 +444,7 @@ const INSTANCE = z
 
 const CONTAINER = z.strictObject({ instance: INSTANCE }).meta({
   description:
-    "The container each session runs in: one per conversation, holding its checkout."
+    "The container each session runs in: one per A2A context, holding its checkout."
 });
 
 const CAPABILITIES = {
@@ -483,9 +483,9 @@ const HARNESS_NOTE: Record<Harness, string> = {
   think:
     "The loop the agent runs in. `think`: Think's own loop, in a Durable Object, its files in that object's workspace. No container.",
   "claude-code":
-    "The loop the agent runs in. `claude-code`: Claude Code, in a container per conversation, its model reached through AI Gateway.",
+    "The loop the agent runs in. `claude-code`: Claude Code, in a container per A2A context, its model reached through AI Gateway.",
   codex:
-    "The loop the agent runs in. `codex`: Codex, in a container per conversation, its model reached through AI Gateway."
+    "The loop the agent runs in. `codex`: Codex, in a container per A2A context, its model reached through AI Gateway."
 };
 
 /** The blueprint schema for an agent on `harness`. */

@@ -11,7 +11,7 @@ import {
 import { plugins } from "./plugins";
 
 /**
- * One A2A context's conversation, on Think: a facet of `./agent.ts`'s object,
+ * One A2A context's session, on Think: a facet of `./agent.ts`'s object,
  * so it needs no binding and no migration, only its export from
  * `src/index.ts`. Its files are Think's own workspace, in this facet's SQLite,
  * so there is no container.
