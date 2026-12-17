@@ -18,7 +18,7 @@ export const HARNESS_OFFERS: readonly HarnessOffer[] = [
   {
     value: "think",
     label: "Think",
-    hint: "a Durable Object facet per A2A context, its files in its workspace"
+    hint: "a Durable Object facet per A2A context, with its own workspace"
   },
   {
     value: "claude-code",
