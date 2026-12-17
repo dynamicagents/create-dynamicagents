@@ -1,62 +1,72 @@
-import { MODEL_ID_RE } from "../../names";
-import type { AgentSpec } from "../../spec";
+import { isCli, type AgentSpec } from "../../spec";
 import { render } from "../render";
-import { namedFrom } from "../text";
-import manifestSource from "./manifest.spec.ts.tpl";
+import { objectProp, quoted } from "../text";
+import cardSource from "./card.spec.ts.tpl";
+import daemonClaudeSource from "./daemon.claude-code.spec.ts.tpl";
+import daemonCodexSource from "./daemon.codex.spec.ts.tpl";
 import pluginsSource from "./plugins.spec.ts.tpl";
-import soulSource from "./soul.spec.ts.tpl";
-import tuningSource from "./tuning.spec.ts.tpl";
+import wiringCliSource from "./wiring.cli.spec.ts.tpl";
+import wiringThinkSource from "./wiring.think.spec.ts.tpl";
+import { CLI_KINDS } from "../cli/kinds";
+import type { AgentNames } from "../../spec";
 
 /**
- * The specs over the agent's own data: its soul, its card, its numbers and its
- * capabilities. No Worker, no model, no network — each one guards a rule the
- * next person editing that file would otherwise have to remember.
- *
- * Four files, and one module for them because they are one idea. Three of the
- * four vary in the tenant alone: every `import … from "@/agents/<tenant>/…"`
- * in them names a single specifier, and `namedFrom` never breaks one however
- * long the path, so those are written out in the templates. The exception is
- * `soul.spec.ts`, which imports two names or three and does break — see below.
+ * The specs over the agent's wiring and its own data: no model and no network,
+ * and each one guards a rule the next person editing that file would otherwise
+ * have to remember. Every `import … from "@/agents/<tenant>/…"` in them names
+ * a single specifier, and `namedFrom` never breaks one however long the path,
+ * so they are written out in the templates.
  */
 
-/** `test/soul.spec.ts` */
-export const soulSpec = (spec: AgentSpec): string =>
-  render(soulSource, {
-    when: { subAgent: spec.subAgent },
-    tokens: {
-      /**
-       * The one import here that is laid out rather than written: with the
-       * sub-agent's `GENERAL_SOUL` it is three names, and prettier breaks it
-       * one per line once a long tenant pushes the line past the print width.
-       */
-      SOUL_IMPORT: namedFrom(
-        "import",
-        ["MEMORY", "SOUL", ...(spec.subAgent ? ["GENERAL_SOUL"] : [])],
-        `@/agents/${spec.tenant}/soul`
-      ),
-      NAME_LITERAL: JSON.stringify(spec.name),
-      SUBAGENT_NOTE: spec.subAgent
-        ? ", and each sub-agent in its tool's description"
-        : ""
-    }
+/** `test/card.spec.ts` */
+export const cardSpec = (spec: AgentSpec): string =>
+  render(cardSource, {
+    when: { think: !isCli(spec.harness) },
+    tokens: { TENANT: spec.tenant }
   });
 
-/** `test/manifest.spec.ts` */
-export const manifestSpec = (spec: AgentSpec): string =>
-  render(manifestSource, { tokens: { TENANT: spec.tenant } });
-
-/** `test/tuning.spec.ts` */
-export const tuningSpec = (spec: AgentSpec): string =>
-  render(tuningSource, {
-    tokens: {
-      TENANT: spec.tenant,
-      // The same regex the CLI validated the id with, read from `../../names.ts`
-      // rather than written twice: a generated project asserting a rule this
-      // one does not enforce is a project that fails its own suite.
-      MODEL_ID_RE: MODEL_ID_RE.toString()
-    }
-  });
-
-/** `test/plugins.spec.ts` */
+/** `test/plugins.spec.ts`, on `think` */
 export const pluginsSpec = (spec: AgentSpec): string =>
   render(pluginsSource, { tokens: { TENANT: spec.tenant } });
+
+/** `test/wiring.spec.ts` */
+export function wiringSpec(spec: AgentSpec, n: AgentNames): string {
+  if (!isCli(spec.harness)) {
+    return render(wiringThinkSource, {
+      tokens: {
+        TENANT: spec.tenant,
+        HOST_CLASS: n.hostClass,
+        AGENT_CLASS: n.agentClass
+      }
+    });
+  }
+  const kind = CLI_KINDS[spec.harness];
+  return render(wiringCliSource, {
+    when: { github: spec.capabilities.includes("github") },
+    tokens: {
+      TENANT: spec.tenant,
+      HOST_CLASS: n.hostClass,
+      AGENT_CLASS: n.agentClass,
+      SESSION_BINDING: n.sessionBinding,
+      PLUGIN: kind.plugin,
+      PLACEHOLDER_HOST: kind.placeholderHost,
+      // First, with its comma: a block cannot follow a property that needs
+      // one (`../render.ts`), and a long tenant id breaks it.
+      BACKUPS: `${objectProp(
+        "backups",
+        [
+          ["binding", '"SANDBOX_BACKUPS"'],
+          ["prefix", quoted(`${spec.tenant}/`)]
+        ],
+        6
+      )},`
+    }
+  });
+}
+
+/** `test/daemon.spec.ts`, on a CLI */
+export const daemonSpec = (spec: AgentSpec): string =>
+  render(spec.harness === "codex" ? daemonCodexSource : daemonClaudeSource, {
+    when: { effort: spec.model.effort !== undefined },
+    tokens: { TENANT: spec.tenant }
+  });

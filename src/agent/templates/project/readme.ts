@@ -1,34 +1,39 @@
-import { MODELS_URL } from "../../../train";
-import type { AgentNames, AgentSpec } from "../../spec";
+import { isCli, type AgentNames, type AgentSpec } from "../../spec";
 import { render } from "../render";
 import { mdTable } from "../text";
 import source from "./README.md.tpl";
 
-/** `README.md` — what this is, how to run it, how to put it in front of people. */
+/** What a reader is told the agent runs on, ending a sentence. */
+const HARNESS_PHRASE = {
+  think:
+    "on Think: a Durable Object runs each conversation, its files in that object's own workspace.",
+  "claude-code":
+    "on Claude Code: each conversation runs the CLI in a container of its own, its model reached through AI Gateway.",
+  codex:
+    "on Codex: each conversation runs the CLI in a container of its own, its model reached through AI Gateway."
+} as const;
+
+/** `README.md`: what this is, how to run it, how to put it in front of people. */
 export function readmeMd(spec: AgentSpec, n: AgentNames): string {
-  const browser = spec.capabilities.includes("browser");
+  const cli = isCli(spec.harness);
+  const github = spec.capabilities.includes("github");
 
   /**
-   * The two bullets that are there only when the thing they describe is, as
-   * mid-sentence phrases rather than `$when` regions: prettier splits a
-   * markdown list and inserts blank lines around an `<!-- … -->` between two
-   * items, so a region in a `.md.tpl` would reformat the text it holds.
-   * `../render.ts` says the same, and it is why markdown varies by token only.
+   * The bullets and sentences that are there only when what they describe is,
+   * as phrases rather than `$when` regions: prettier splits a markdown list
+   * and inserts blank lines around an `<!-- … -->` between two items, so a
+   * region in a `.md.tpl` would reformat the text it holds.
    */
-  const delegation = spec.subAgent
-    ? "\n- **Delegates.** Self-contained pieces of a request go to a sub-agent and come back composed into one answer.\n"
-    : "";
-  const capabilities = browser
-    ? "\n- **Reads web pages**, through Browser Rendering.\n"
-    : "";
-
-  /**
-   * Said only for a model from another provider: a Workers AI model needs
-   * nothing beyond the paid plan, which the template states for every project.
-   */
-  const billing = spec.modelId.startsWith("@")
-    ? ""
-    : ` Its model, \`${spec.modelId}\`, is paid for through AI Gateway: by a key for its provider stored on the \`default\` gateway, or else by the account's AI Gateway credits. One of the two has to be in place before its first turn.`;
+  const capabilities = [
+    ...(spec.capabilities.includes("browser")
+      ? ["\n- **It reads web pages**, through Browser Rendering."]
+      : []),
+    ...(github
+      ? [
+          "\n- **It works on GitHub**, with `git` and `gh`, as the account its token belongs to. The token never reaches its containers."
+        ]
+      : [])
+  ].join("");
 
   const registration = mdTable(
     ["endpoint", "tenant id"],
@@ -39,24 +44,27 @@ export function readmeMd(spec: AgentSpec, n: AgentNames): string {
     ["file", "what it decides"],
     [
       [
-        `[\`${n.dir}/soul.ts\`](${n.dir}/soul.ts)`,
-        "Who the agent is. **Start here** — it was seeded from one line."
+        `[\`${n.dir}/defaults.ts\`](${n.dir}/defaults.ts)`,
+        "Who the agent is when it first starts: its soul, skills and MCP servers, from your blueprint. It and its people edit them live from there."
       ],
       [
-        `[\`${n.dir}/plugins.ts\`](${n.dir}/plugins.ts)`,
-        "What it can do. One line per capability."
+        `[\`${n.dir}/config.ts\`](${n.dir}/config.ts)`,
+        cli
+          ? "Its model, the container each conversation runs in, and how long a task waits on its run."
+          : "Its model, when its conversation compacts, and how long a task waits on its run."
       ],
-      [
-        `[\`${n.dir}/tuning.ts\`](${n.dir}/tuning.ts)`,
-        `Its model, when the conversation compacts, and how long a step waits for an event that never arrived. Every model id is at ${MODELS_URL}`
-      ],
+      cli
+        ? [
+            `[\`${n.dir}/egress.ts\`](${n.dir}/egress.ts)`,
+            "What its containers reach as this deployment, and with which credential."
+          ]
+        : [
+            `[\`${n.dir}/plugins.ts\`](${n.dir}/plugins.ts)`,
+            "What it can do. One line per capability."
+          ],
       [
         `[\`${n.dir}/manifest.ts\`](${n.dir}/manifest.ts)`,
         "What it advertises to a gate."
-      ],
-      [
-        `[\`${n.dir}/workflow.ts\`](${n.dir}/workflow.ts)`,
-        "The steps a task runs. One today."
       ],
       [
         "[`src/copy.ts`](src/copy.ts)",
@@ -70,9 +78,16 @@ export function readmeMd(spec: AgentSpec, n: AgentNames): string {
       NAME: spec.name,
       DESCRIPTION: spec.description,
       TENANT: spec.tenant,
-      DELEGATION: delegation,
+      HARNESS_PHRASE: HARNESS_PHRASE[spec.harness],
       CAPABILITIES: capabilities,
-      MODEL_BILLING: billing,
+      MODEL_ID: spec.model.id,
+      GITHUB_SECRETS: github
+        ? " Its GitHub account's token goes in `GITHUB_TOKEN`, and its name and email in `GITHUB_NAME` and `GITHUB_EMAIL`."
+        : "",
+      // The paragraph before the registration, with the Docker note in front of
+      // it for a project with a container: a token, since a region in a
+      // `.md.tpl` would be reformatted by prettier.
+      REGISTER_LEAD: `${cli ? "Deploying builds its container image, so it needs a running Docker daemon on the machine that deploys. `npm test` does not.\n\n" : ""}Then register the agent with your gate:`,
       // Both tables keep their helper: `mdTable` pads every cell to its
       // column's width, so the layout depends on the tenant id in it.
       REGISTRATION: registration,

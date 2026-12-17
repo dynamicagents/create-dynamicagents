@@ -16,14 +16,15 @@
  * - the agent's own directory holds everything specific to it, the numbers
  *   included, so a merge moves one folder;
  * - outside it, the support files are tenant-independent and byte-identical in
- *   every generated project — the toolchain config, `src/copy.ts`,
- *   `src/model.ts`, the test tsconfig — so a merge has nothing to reconcile
- *   there. What is left is wiring, and short: the Worker entry, the deployment
- *   card, the wrangler and vitest configs, the dependency list, the secrets,
- *   the suite and the two guides. Each one of them is a step below, and
+ *   every generated project that has them: the toolchain config, `src/copy.ts`,
+ *   a `think` agent's `src/model.ts`, the container files, the test tsconfig.
+ *   So a merge has nothing to reconcile there but whether to copy one across.
+ *   What is left is wiring, and short: the Worker entry, the deployment card,
+ *   the wrangler and vitest configs, the dependency list, the secrets, the
+ *   suite and the two guides. Each one of them is a step below, and
  *   `merge-notes.spec.ts` derives that set rather than trusting this list;
- * - every class, binding and workflow name derives from the tenant id, so two
- *   agents cannot collide and a merge renames nothing.
+ * - every class and binding name derives from the tenant id, so two agents
+ *   cannot collide and a merge renames nothing.
  *
  * The recipe lives here as data because it is rendered into the generated
  * AGENTS.md — the file the coding agent doing the merge will read — and because
@@ -44,43 +45,59 @@ export interface MergeStep {
 export const mergeSteps = (dir: string): readonly MergeStep[] => [
   {
     path: `${dir}/`,
-    what: "Copy the whole directory across. Nothing in it reaches outside itself except `@/copy` and `@/model`, which the other project already has."
+    what: "Copy the whole directory across, its daemon and driver included for a CLI agent. Nothing in it reaches outside itself except `@/copy` and, on `think`, `@/model`."
   },
   {
     path: "src/index.ts",
-    what: "Add the `definition` import, the class exports, and the agent to the `agents` array of `createA2AWorker`."
+    what: "Add the `definition` import, the agent to the `agents` array of `createA2AWorker`, and its class exports: host, agent and session, and its egress for a CLI agent. `OneStepWorkflow`, and `DirectoryBackupGateway` once there is a container, are exported once, whatever the number of agents."
   },
   {
     path: "src/host-manifest.ts",
     what: "Name the arriving tenant in the description. It is the only place the deployment's card says what is here."
   },
   {
-    path: "wrangler.jsonc",
-    what: "Add its two Durable Object bindings and its `workflows` entry, and create its classes in a **new** migration tag — never one already deployed. `Artifacts` is already there: do not create it twice."
+    path: "src/model.ts",
+    what: "The same in every `think` project: copy it across when a `think` agent arrives in a Worker that has none."
   },
   {
     path: "wrangler.jsonc",
-    what: "Then copy every capability binding the arriving config declares — `browser` is the one this creator writes — with its settings as they stand. A plugin declares the bindings it needs and core checks them when the agent starts, so `plugins.ts` without its binding is an agent that throws on its first request."
+    what: "Add its Durable Object bindings, and create its classes in a **new** migration tag, never one already deployed. Do not copy its `workflows` entry: its host names `ONE_STEP_WORKFLOW`, which this Worker already binds, under this Worker's own workflow name. Keep the one `artifacts` entry this Worker has."
+  },
+  {
+    path: "wrangler.jsonc",
+    what: "Then copy every capability binding the arriving config declares, `browser` and `worker_loaders` for the browser, with its settings as they stand: a plugin declares the bindings it needs and core checks them when the agent starts. For a CLI agent, copy its `containers` entry as it stands; its `build_vars` name its CLI and its daemon, so a second CLI is only that entry. A Worker that had no container also takes `build`, `limits` and one `SANDBOX_BACKUPS` bucket, keeping its own bucket name: each agent backs up under a prefix of its own."
+  },
+  {
+    path: "Dockerfile",
+    what: "The same in every CLI project: copy it across when the Worker has none, and never edit it for a merge, since each container's `build_vars` choose its CLI and its daemon."
+  },
+  {
+    path: ".dockerignore",
+    what: "The same in every CLI project: copy it across with the `Dockerfile`."
+  },
+  {
+    path: "scripts/",
+    what: "`build-daemon.mjs` and `verify-container-env.mjs` are the same in every CLI project and read each container from `wrangler.jsonc`: copy them across when the Worker has none, and never edit them for a merge."
   },
   {
     path: "package.json",
-    what: "Union the dependencies. Both projects were generated against the same train, so the ranges agree unless one has been bumped."
+    what: "Union the dependencies, and end `check` with `node scripts/verify-container-env.mjs` once there is a container. Both projects were generated against the same train, so the ranges agree unless one has been bumped."
   },
   {
     path: ".env.example",
-    what: "Union the secrets, and add any the arriving agent's plugins require to `secrets.required` in wrangler.jsonc."
+    what: "Union the secrets, and add any the arriving agent requires, `GITHUB_TOKEN` and its author's for the `github` capability, to `secrets.required` in wrangler.jsonc."
   },
   {
     path: "test/",
-    what: "Rename the arriving specs as they come across. Every generated project calls them `turn.spec.ts`, `edge.spec.ts`, `soul.spec.ts` and so on, so copying them in overwrites the suite that is already here — `turn.<tenant>.spec.ts`, or a directory per tenant, either reads fine."
+    what: "Rename the arriving specs as they come across. Every generated project calls them `wiring.spec.ts`, `edge.spec.ts`, `card.spec.ts` and so on, so copying them in overwrites the suite that is already here: `wiring.<tenant>.spec.ts`, or a directory per tenant, either reads fine."
   },
   {
     path: "test/worker.ts",
-    what: "Merge rather than copy: the suite runs one test Worker. Add the arriving agent's `Test*` classes, its three bindings to `TestEnv`, its `manifest` import under an alias — both projects import that name — and a second `defineAgent({ tenant, manifest, agent })` to the `agents` array. Without that last one its turn specs call a tenant the test Worker does not serve."
+    what: "Merge rather than copy: the suite runs one test Worker. For a `think` agent, add its `Test*` classes, their bindings to `TestEnv`, its `manifest` import under an alias, and a second `defineAgent({ tenant, manifest, agent })` to the `agents` array, without which its turn specs call a tenant the test Worker does not serve. For a CLI agent, add its definition to that array, its session over `stoppedContainer()`, and its egress to the named exports."
   },
   {
     path: "vitest.config.ts",
-    what: "Add the arriving agent's test-only Durable Object and workflow bindings."
+    what: "Add a `think` agent's test-only Durable Object bindings, and the test defaults of any secret the arriving agent requires."
   },
   {
     path: "README.md",
@@ -88,7 +105,7 @@ export const mergeSteps = (dir: string): readonly MergeStep[] => [
   },
   {
     path: "AGENTS.md",
-    what: "The same, starting with the heading and the tenant id in its first lines — and keep this recipe in it, because the next merge is read from there."
+    what: "The same, starting with the heading and the tenant id in its first lines, and keep this recipe in it, because the next merge is read from there."
   }
 ];
 

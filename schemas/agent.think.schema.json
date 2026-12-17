@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "The schema editors check this file against.",
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "const": "agent",
+      "description": "What this blueprint creates."
+    },
+    "name": {
+      "type": "string",
+      "description": "The tenant id: lowercase words joined by single dashes, 2 to 32 characters, like `support` or `release-notes`. The Worker, the directory, every class and binding, and the id a gate registers the agent under derive from it, so it is awkward to change later."
+    },
+    "card": {
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "description": "The name a gate shows for this agent, like `Support Agent`."
+        },
+        "description": {
+          "type": "string",
+          "description": "One line, up to 200 characters, saying what the agent does. It goes on the card and in the deployment's stub card."
+        },
+        "skills": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Unique on the card: lowercase letters, digits and dashes, like `answer-questions`."
+              },
+              "name": {
+                "type": "string",
+                "description": "What the skill is called, in a few words."
+              },
+              "description": {
+                "type": "string",
+                "description": "What the agent does when asked for this skill."
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Words a caller might search for. May be empty."
+              },
+              "examples": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Requests a person might send for this skill. May be empty."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "description",
+              "tags",
+              "examples"
+            ],
+            "additionalProperties": false,
+            "description": "One thing the agent can be asked to do."
+          },
+          "description": "What the agent advertises it can do. A capability below that comes with a skill adds it itself."
+        }
+      },
+      "required": [
+        "displayName",
+        "description",
+        "skills"
+      ],
+      "additionalProperties": false,
+      "description": "The agent's A2A card: what a gate shows for it."
+    },
+    "definition": {
+      "type": "object",
+      "properties": {
+        "soul": {
+          "type": "string",
+          "description": "Who the agent is and how it works, in its own words. Short: the tools describe themselves, so the soul need not. It is the agent's starting point, which it and its people can edit live once it runs."
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$",
+                "description": "The skill's folder name."
+              },
+              "files": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Relative to the skill's folder. One file is `SKILL.md`, in Agent Skills format, its frontmatter `name` matching the skill's."
+                    },
+                    "content": {
+                      "type": "string",
+                      "description": "The file's text, or base64."
+                    },
+                    "encoding": {
+                      "description": "`text` unless it is `base64`. `SKILL.md` is text.",
+                      "type": "string",
+                      "enum": [
+                        "text",
+                        "base64"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "The skill's files, `SKILL.md` among them."
+              }
+            },
+            "required": [
+              "name",
+              "files"
+            ],
+            "additionalProperties": false,
+            "description": "A skill in Agent Skills format."
+          },
+          "description": "Skills it starts with, in Agent Skills format. Often none: an agent writes its own as it works."
+        },
+        "mcpServers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$",
+                "description": "What the agent and its people call the server."
+              },
+              "url": {
+                "type": "string",
+                "description": "An https URL with no credential in it: anybody talking to the agent can read its Definition."
+              },
+              "transport": {
+                "type": "string",
+                "enum": [
+                  "streamable-http",
+                  "sse"
+                ],
+                "description": "`streamable-http`, or `sse` for an older server."
+              }
+            },
+            "required": [
+              "name",
+              "url",
+              "transport"
+            ],
+            "additionalProperties": false,
+            "description": "An MCP server the agent's sessions connect to."
+          },
+          "description": "MCP servers it starts connected to. Often none."
+        }
+      },
+      "required": [
+        "soul",
+        "skills",
+        "mcpServers"
+      ],
+      "additionalProperties": false,
+      "description": "What the agent *is* when it first starts: core's Definition defaults. The agent edits them live from there, and an unedited part follows each deploy."
+    },
+    "harness": {
+      "type": "string",
+      "const": "think",
+      "description": "The loop the agent runs in. `think`: Think's own loop, in a Durable Object, its files in that object's workspace. No container."
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(@cf\\/)?[a-z0-9][a-z0-9._-]*\\/[a-z0-9][a-z0-9._-]*$",
+          "description": "A catalogue slug, `<provider>/<model>`, or `@cf/<org>/<model>` for Workers AI. Recommended: `openai/gpt-6-luna` at effort `max`, reliable tool calls over a long context (this file's default); `anthropic/claude-opus-5.5`, Anthropic's strongest; `anthropic/claude-sonnet-5.5`, faster and cheaper. Every one is at https://developers.cloudflare.com/ai/models/"
+        },
+        "effort": {
+          "description": "The reasoning effort its turns run at, like `high` or `max`, for an `openai/*` model only. Leave it out for any other.",
+          "type": "string",
+          "pattern": "^[a-z]+$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "description": "The model its turns run on."
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "browser": {
+          "type": "boolean",
+          "description": "Drive a real browser through Browser Rendering, writing code against a session that keeps its tabs, cookies and logins. Adds a `browse` skill to the card."
+        }
+      },
+      "required": [
+        "browser"
+      ],
+      "additionalProperties": false,
+      "description": "What it can do beyond its own workspace."
+    },
+    "compaction": {
+      "type": "object",
+      "properties": {
+        "afterTokens": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Compact the conversation once it passes this many tokens: a long history is re-sent on every call of a turn."
+        },
+        "keepRecentTokens": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "How much of the most recent conversation a compaction keeps word for word. Less than `afterTokens`."
+        }
+      },
+      "required": [
+        "afterTokens",
+        "keepRecentTokens"
+      ],
+      "additionalProperties": false,
+      "description": "When the conversation compacts."
+    }
+  },
+  "required": [
+    "kind",
+    "name",
+    "card",
+    "definition",
+    "harness",
+    "model",
+    "capabilities",
+    "compaction"
+  ],
+  "additionalProperties": false,
+  "title": "A Dynamic Agent on think"
+}

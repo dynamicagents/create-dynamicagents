@@ -46,11 +46,34 @@ export default tseslint.config(
     }
   },
   {
+    // An agent's `config.ts` is read by its container's daemon too, which
+    // `scripts/build-daemon.mjs` bundles for Node: a value it imported would be
+    // bundled with it, and one that reaches the Worker fails the daemon at
+    // start. Types are erased, so they are what it may import.
+    files: ["src/agents/*/config.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["*", "./*", "../*", "@/*"],
+              allowTypeImports: true,
+              message:
+                "config.ts is bundled into the container's daemon: import types only."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
     ignores: [
       "worker-configuration.d.ts",
       "node_modules/",
       ".wrangler/",
-      "dist/"
+      "dist/",
+      "container/"
     ]
   }
 );

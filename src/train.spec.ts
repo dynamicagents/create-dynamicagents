@@ -1,10 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { MODEL_ID_RE } from "./agent/names";
+import { validateModelId } from "./agent/names";
+import { HARNESSES } from "./agent/spec";
 import {
+  CLI_VERSIONS,
   COMPATIBILITY_DATE,
-  DEFAULT_MODEL_ID,
+  GH,
+  MODELS,
   NODE_ENGINE,
+  RUNTIME,
   NODE_VERSION,
   TOOLCHAIN,
   WORKERD,
@@ -92,19 +96,42 @@ describe("the fixtures the specs generate from", () => {
   it("name the pins rather than copying them", () => {
     // The guard on the defect this file's constants exist to prevent: a fixture
     // carrying its own copy of a pin makes every assertion against it a
-    // comparison of that copy with itself, which is what `wrangler.spec.ts`
-    // used to do with the compatibility date. The assertions in
-    // `agent/wrangler.spec.ts` and `agent/files.spec.ts` only notice that once
-    // a pin moves; this notices the moment a literal is retyped.
+    // comparison of that copy with itself. This notices the moment a model id
+    // is retyped there instead of read from `MODELS`.
     const source = readFileSync(
       new URL("./agent/fixtures.ts", import.meta.url),
       "utf8"
     );
-    expect(source).toContain("DEFAULT_MODEL_ID");
-    // The value itself rather than a quoted pattern, so every delimiter a
-    // string can open with is covered: a copied value in backticks is left
-    // exactly as it was typed.
-    expect(source).not.toContain(DEFAULT_MODEL_ID);
-    expect(DEFAULT_MODEL_ID).toMatch(MODEL_ID_RE);
+    expect(source).toContain("MODELS[harness]");
+    for (const harness of HARNESSES) {
+      expect(source).not.toContain(`"${MODELS[harness][0].id}"`);
+    }
+  });
+});
+
+describe("the recommended models", () => {
+  it("are each one their harness takes, and the first is the starter's", () => {
+    for (const harness of HARNESSES) {
+      expect(MODELS[harness].length, harness).toBeGreaterThan(0);
+      for (const model of MODELS[harness]) {
+        expect(validateModelId(harness, model.id), model.id).toBeUndefined();
+      }
+    }
+  });
+});
+
+describe("what a container is built from", () => {
+  it("pins each CLI and gh exactly, and the sandbox with no range", () => {
+    // A range here would be a build that installs whatever is newest, and the
+    // generated `verify-container-env.mjs` holds each to one exact version.
+    for (const version of [
+      ...Object.values(CLI_VERSIONS),
+      GH.version,
+      RUNTIME["@cloudflare/sandbox"],
+      RUNTIME["@modelcontextprotocol/server"]
+    ]) {
+      expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+    }
+    expect(GH.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 });

@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import * as prettier from "prettier";
 import { projectFiles } from "./files";
 import { specs, variants } from "./fixtures";
+import type { AgentSpec } from "./spec";
+
+/** Each harness's fullest fixture, which writes the most of what varies. */
+const FULL: readonly AgentSpec[] = [
+  specs.thinkFull,
+  specs.claudeFull,
+  specs.codexFull
+];
 
 /**
  * Everything this CLI writes is already formatted.
@@ -9,7 +17,7 @@ import { specs, variants } from "./fixtures";
  * It has to be: a generated project runs `prettier --check .` as the first half
  * of its own `npm run check`, so output that merely parses would hand every new
  * project a failing check on its first run. Prettier is a devDependency and
- * cannot be imported at runtime — nothing a user installs would have it — so
+ * cannot be imported at runtime, since nothing a user installs would have it, so
  * the layout rules the templates follow are implemented in
  * `./templates/text.ts` and held to the real prettier here.
  *
@@ -52,13 +60,16 @@ describe("across the print width", () => {
   it.each([60, 70, 72, 74, 76, 78, 80, 82, 90, 120, 180])(
     "stays formatted with a %i-character description",
     async (length) => {
-      const spec = { ...specs.full, description: `${"a".repeat(length - 1)}.` };
-      for (const file of projectFiles(spec)) {
-        const output = await formatted(file.path, file.contents);
-        if (output !== undefined) {
-          expect(output, `${file.path} (description ${length})`).toBe(
-            file.contents
-          );
+      for (const full of FULL) {
+        const spec = { ...full, description: `${"a".repeat(length - 1)}.` };
+        for (const file of projectFiles(spec)) {
+          const output = await formatted(file.path, file.contents);
+          if (output !== undefined) {
+            expect(
+              output,
+              `${spec.harness}: ${file.path} (description ${length})`
+            ).toBe(file.contents);
+          }
         }
       }
     }
@@ -69,11 +80,16 @@ describe("across the print width", () => {
     "stays formatted with a %i-character tenant id",
     async (length) => {
       const tenant = `a${"b".repeat(length - 1)}`;
-      const spec = { ...specs.full, tenant, name: tenant };
-      for (const file of projectFiles(spec)) {
-        const output = await formatted(file.path, file.contents);
-        if (output !== undefined) {
-          expect(output, `${file.path} (tenant ${length})`).toBe(file.contents);
+      for (const full of FULL) {
+        const spec = { ...full, tenant, name: tenant };
+        for (const file of projectFiles(spec)) {
+          const output = await formatted(file.path, file.contents);
+          if (output !== undefined) {
+            expect(
+              output,
+              `${spec.harness}: ${file.path} (tenant ${length})`
+            ).toBe(file.contents);
+          }
         }
       }
     }

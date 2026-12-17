@@ -58,6 +58,10 @@ const result = await build({
   // extension is its own rather than something esbuild already knows.
   // `vitest.config.ts` states the same rule for the specs.
   loader: { ".tpl": "text" },
+  // `jsonc-parser`'s `main` is a UMD build whose `require("./impl/…")` calls
+  // esbuild cannot follow, which leaves a bundle that throws "Dynamic require"
+  // on its first parse. Its `module` entry is plain ES modules.
+  mainFields: ["module", "main"],
   metafile: true,
   logLevel: "info"
 });

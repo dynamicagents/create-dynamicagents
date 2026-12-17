@@ -1,5 +1,6 @@
 import type { AgentSpec } from "../../spec";
 import { render } from "../render";
+import { quoted } from "../text";
 import source from "./edge.spec.ts.tpl";
 
 /**
@@ -12,9 +13,8 @@ export const edgeSpec = (spec: AgentSpec): string =>
   render(source, {
     tokens: {
       TENANT: spec.tenant,
-      // `JSON.stringify` rather than `quoted()`, which is what this template
-      // has always written: the two differ only for a name holding a double
-      // quote, and changing it would change what a user receives.
-      NAME_LITERAL: JSON.stringify(spec.name)
+      // With the quote prettier would pick: a card's name may hold a double
+      // quote, which `JSON.stringify` would escape instead.
+      NAME_LITERAL: quoted(spec.name)
     }
   });

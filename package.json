@@ -1,6 +1,6 @@
 {
   "name": "create-dynamicagents",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "description": "Create gates, leaders and agents on Dynamic Agents: npm create dynamicagents@latest",
   "keywords": [
     "create",
@@ -27,6 +27,7 @@
   },
   "files": [
     "dist",
+    "schemas",
     "README.md",
     "LICENSE"
   ],
@@ -40,7 +41,8 @@
     "verify:package": "node scripts/verify-package.mjs",
     "prepack": "npm run build && npm run verify:package",
     "prepublishOnly": "npm run check && npm test && npm run verify:package",
-    "prepare": "husky"
+    "prepare": "husky",
+    "schemas": "vitest run -u src/agent/blueprint/schema.spec.ts"
   },
   "devDependencies": {
     "@clack/prompts": "^1.8.1",
@@ -48,10 +50,12 @@
     "esbuild": "^0.28.2",
     "eslint": "^10.10.0",
     "husky": "^9.1.7",
+    "jsonc-parser": "^3.3.1",
     "prettier": "^3.9.6",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.70.0",
-    "vitest": "^5.0.5"
+    "vitest": "^5.0.5",
+    "zod": "^4.6.7"
   },
   "engines": {
     "node": ">=26"

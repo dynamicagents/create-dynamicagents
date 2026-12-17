@@ -10,12 +10,12 @@ import type { AgentSpec } from "../spec";
  *
  * The creator makes one agent per Worker; bringing a second one in later is a
  * documented procedure rather than a tool, so the risk is that the procedure
- * goes stale — a template grows a wiring point and the recipe does not mention
+ * goes stale: a template grows a wiring point and the recipe does not mention
  * it. {@link wiring} is what catches that, and it is derived from the templates
  * themselves rather than from a list kept beside them.
  */
 
-const n = names(specs.full.tenant);
+const n = names(specs.thinkFull.tenant);
 
 /** Everything outside the agent's own directory, by path. */
 const outside = (spec: AgentSpec): Map<string, string> => {
@@ -30,19 +30,27 @@ const outside = (spec: AgentSpec): Map<string, string> => {
 /**
  * Every file a merge has to touch, derived: those outside the agent's own
  * directory whose contents are not the same in two different generated
- * projects.
+ * projects, or that one has and the other does not.
  *
- * Two comparisons, because a file can vary in two ways. `multiWord` is a
- * different tenant id, which catches everything derived from it — a class
- * export, a binding, a name on a card. `bare` is the same id with different
- * answers, which catches the option-dependent ones, the capability bindings
- * included. Anything identical across both is a support file that a merge can
- * leave alone.
+ * Compared across three kinds of difference. `multiWord` is a different tenant
+ * id, which catches everything derived from it: a class export, a binding, a
+ * name on a card. A `Bare` fixture is the same id with a capability left out,
+ * which catches the option-dependent files. And a project on another harness
+ * writes files the first does not, a container's and `src/model.ts`, which a
+ * merge of an agent on another harness has to bring. Anything identical across
+ * all of them is a support file that a merge can leave alone.
  */
 const wiring = (): string[] => {
-  const base = outside(specs.full);
+  const base = outside(specs.thinkFull);
   const differs = new Set<string>();
-  for (const other of [outside(specs.multiWord), outside(specs.bare)]) {
+  for (const other of [
+    specs.multiWord,
+    specs.thinkBare,
+    specs.claudeFull,
+    specs.claudeBare,
+    specs.codexFull,
+    specs.multiWordCli
+  ].map(outside)) {
     for (const [path, contents] of base) {
       if (other.get(path) !== contents) differs.add(path);
     }
@@ -102,7 +110,7 @@ describe("mergeSteps", () => {
 });
 
 describe("the generated AGENTS.md", () => {
-  const agents = projectFiles(specs.full).find(
+  const agents = projectFiles(specs.thinkFull).find(
     (file) => file.path === "AGENTS.md"
   )!.contents;
 

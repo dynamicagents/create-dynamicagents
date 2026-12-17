@@ -1,11 +1,21 @@
 import { MERGE_CAVEAT, mergeSteps } from "../merge-notes";
-import type { AgentNames, AgentSpec } from "../../spec";
+import { isCli, type AgentNames, type AgentSpec } from "../../spec";
 import { render } from "../render";
 import { mdTable } from "../text";
 import source from "./AGENTS.md.tpl";
 
+/** What the agent runs on, finishing the sentence `It runs on`. */
+const HARNESS_LINE = {
+  think:
+    "Think: each conversation is a Durable Object facet of the agent, its files in that object's workspace, with no container.",
+  "claude-code":
+    "Claude Code: each conversation runs the CLI in a container of its own, reaching its model through AI Gateway.",
+  codex:
+    "Codex: each conversation runs the CLI in a container of its own, reaching its model through AI Gateway."
+} as const;
+
 /**
- * `AGENTS.md` — how to work in a generated project.
+ * `AGENTS.md`: how to work in a generated project.
  *
  * No `CLAUDE.md` beside it: current Claude versions read `AGENTS.md` when there
  * is no `CLAUDE.md`, so a second file would only be a pointer that can rot.
@@ -15,32 +25,43 @@ import source from "./AGENTS.md.tpl";
  * would fail its first check.
  */
 export function agentsMd(spec: AgentSpec, n: AgentNames): string {
+  const cli = isCli(spec.harness);
+
   const where = mdTable(
     ["You are changing…", "It goes in"],
     [
-      ["what the agent _is_ — its identity, its rules", `\`${n.dir}/soul.ts\``],
-      ["which capabilities it has", `\`${n.dir}/plugins.ts\``],
       [
-        "the model, when the conversation compacts, or how long a step waits",
-        `\`${n.dir}/tuning.ts\``
+        "who the agent is when it starts: its soul, skills, MCP servers",
+        `\`${n.dir}/defaults.ts\``
       ],
+      [
+        cli
+          ? "its model, its container's size, how long a task waits"
+          : "its model, when it compacts, how long a task waits",
+        `\`${n.dir}/config.ts\``
+      ],
+      ...(cli
+        ? [
+            [
+              "what its containers reach, and with which credential",
+              `\`${n.dir}/egress.ts\``
+            ],
+            ["what each container's daemon runs", `\`${n.dir}/driver.ts\``]
+          ]
+        : [["which capabilities it has", `\`${n.dir}/plugins.ts\``]]),
       ["what it advertises to a gate", `\`${n.dir}/manifest.ts\``],
-      ["the steps its task runs", `\`${n.dir}/workflow.ts\``],
-      ...(spec.subAgent
-        ? [["its sub-agent — spec, soul, model", `\`${n.dir}/children.ts\``]]
-        : []),
       ["what a person reads when a task ends badly", "`src/copy.ts`"],
       [
         "what the model is told about a domain",
         "the plugin that owns that domain"
       ],
       [
-        "cancellation, recovery, idempotency, delegation",
-        "**`@dynamicagents/agents-core`** — not here"
+        "cancellation, recovery, steering, sessions, memory",
+        "**`@dynamicagents/agents-core`**, not here"
       ],
       [
-        "the Durable Object a capability runs in",
-        "**`@dynamicagents/agents-plugins`** — not here"
+        "the container a session runs in, its git, its install",
+        "**`@dynamicagents/agents-plugins`**, not here"
       ]
     ]
   );
@@ -48,30 +69,44 @@ export function agentsMd(spec: AgentSpec, n: AgentNames): string {
   const tests = mdTable(
     ["file", "what it pins"],
     [
+      ...(cli
+        ? []
+        : [
+            [
+              "`test/turn.spec.ts`",
+              "The whole A2A lifecycle on a scripted model: a gate-signed request reaches the host, the workflow runs the agent's session, and the push callback says what happened."
+            ]
+          ]),
       [
-        "`test/turn.spec.ts`",
-        "The whole A2A lifecycle on a scripted model: a gate-signed request reaches the host, the pipeline runs the agent, and the push callback says what happened."
+        "`test/wiring.spec.ts`",
+        cli
+          ? "That the host, the agent, the session and its container agree: which binding, which harness, which egress, and where its disk is kept."
+          : "That the host, the agent and the session agree: which binding, which harness, and that the Definition defaults load."
       ],
+      ...(cli
+        ? [
+            [
+              "`test/daemon.spec.ts`",
+              "That the container's daemon runs the model `config.ts` names."
+            ]
+          ]
+        : []),
       [
         "`test/edge.spec.ts`",
         "The zero-trust edge with no model involved: the signed card, the JWKS, and what an unauthenticated or wrongly-scoped call gets."
       ],
       [
-        "`test/soul.spec.ts`",
-        "That the soul stays within its rules as it is rewritten."
-      ],
-      [
-        "`test/manifest.spec.ts`",
+        "`test/card.spec.ts`",
         "That the card advertises what the agent actually has."
       ],
-      [
-        "`test/tuning.spec.ts`",
-        "That the numbers are consistent with each other."
-      ],
-      [
-        "`test/plugins.spec.ts`",
-        "That every installed plugin's bindings exist in `wrangler.jsonc`."
-      ]
+      ...(cli
+        ? []
+        : [
+            [
+              "`test/plugins.spec.ts`",
+              "That every installed plugin's bindings exist in `wrangler.jsonc`."
+            ]
+          ])
     ]
   );
 
@@ -84,9 +119,15 @@ export function agentsMd(spec: AgentSpec, n: AgentNames): string {
     tokens: {
       TENANT: spec.tenant,
       NAME: spec.name,
+      HARNESS_LINE: HARNESS_LINE[spec.harness],
+      FRAMEWORK_LINE: cli
+        ? "the container, its CLI's harness and its egress are [`@dynamicagents/agents-plugins`][plugins]'s."
+        : "the turn is [`@cloudflare/think`][think]'s, and optional capabilities are [`@dynamicagents/agents-plugins`][plugins]'s.",
+      TEST_WORKER_LINE: cli
+        ? "`test/worker.ts` is this Worker with each session's container stopped, so a spec reads what a session is configured with rather than running one, and `createAgentHarness` from `@dynamicagents/agents-core/testing` drives a request the way a gate does."
+        : "`test/worker.ts` is this Worker with the session's model swapped for a scripted one, and `createAgentHarness` from `@dynamicagents/agents-core/testing` drives a turn the way a gate does.",
       // Every table keeps its helper: `mdTable` pads each cell to its
-      // column's width, so the layout depends on the tenant id in it — and
-      // `where` and `merge` vary in their *number of rows* besides.
+      // column's width, so the layout depends on the tenant id in it.
       WHERE_TABLE: where,
       TESTS_TABLE: tests,
       MERGE_TABLE: merge,

@@ -3,13 +3,17 @@
 $DESCRIPTION
 
 A Dynamic Agent on Cloudflare Workers: zero-trust A2A, a durable task
-lifecycle, and one continuous, self-compacting conversation per caller. Built on
-[`@dynamicagents/agents-core`](https://github.com/dynamicagents/agents-core), scaffolded with
-`npm create dynamicagents`.
+lifecycle, and a session per A2A context, $HARNESS_PHRASE Built on
+[`@dynamicagents/agents-core`](https://github.com/dynamicagents/agents-core),
+scaffolded with `npm create dynamicagents`.
 
 - **One Worker, one agent.** This deployment serves exactly this agent, as the
-  A2A tenant `$TENANT`.$DELEGATION$CAPABILITIES- **Its own everything.** Its own wrangler config, its own bindings, its own
-  signing key. Nothing it does can affect another agent.
+  A2A tenant `$TENANT`.
+- **It steers.** A message sent while the agent is working is folded into that
+  work, not queued behind it.
+- **It is its own.** What it is, its soul, skills and MCP servers, is a
+  Definition it and its people edit live; its memory is one for every
+  conversation of a caller.$CAPABILITIES
 
 > **A paid Cloudflare Workers plan is required.** There is no free-tier
 > configuration of this project.
@@ -22,9 +26,12 @@ lifecycle, and one continuous, self-compacting conversation per caller. Built on
 npm run keygen     # one Ed25519 key for this deployment
 ```
 
-Put the private JWK in `.env` as `A2A_SIGNING_KEY`, and the gate origins
-you accept calls from in `GATE_ORIGINS`. [`.env.example`](.env.example)
-says what each one is.$MODEL_BILLING
+Put the private JWK in `.env` as `A2A_SIGNING_KEY`, and the gate origins you
+accept calls from in `GATE_ORIGINS`.$GITHUB_SECRETS [`.env.example`](.env.example)
+says what each one is. Its model, `$MODEL_ID`, is paid for through AI Gateway:
+by a key for its provider stored on the `default` gateway, or else by the
+account's AI Gateway credits. One of the two has to be in place before its
+first turn.
 
 ```bash
 npm run check      # types, format, lint, typecheck
@@ -39,11 +46,11 @@ To ship, set the same secrets with `wrangler secret put` (or push the file with
 npm run deploy
 ```
 
-Then register the agent with your gate:
+$REGISTER_LEAD
 
 $REGISTRATION
 
-A tenant is required on every request — there is no default agent and no
+A tenant is required on every request: there is no default agent and no
 implicit routing. The card at `/.well-known/agent-card.json` describes the
 deployment; the agent's own card comes from `GetExtendedAgentCard` with that
 tenant id.

@@ -1,0 +1,34 @@
+import { PROVIDER_MODELS_URL } from "../../../train";
+import type { AgentSpec, CliHarness } from "../../spec";
+import { render } from "../render";
+import { quoted } from "../text";
+import { grouped } from "../think/config";
+import { CLI_KINDS } from "./kinds";
+import source from "./config.ts.tpl";
+
+/** `<dir>/config.ts` on a CLI: the model and the container, which only a deploy changes. */
+export function cliConfigTs(spec: AgentSpec & { harness: CliHarness }): string {
+  const instance = spec.instance ?? "standard-2";
+  const effort =
+    spec.model.effort === undefined
+      ? ""
+      : `,\n  effort: ${quoted(spec.model.effort)}`;
+  return render(source, {
+    tokens: {
+      LABEL: CLI_KINDS[spec.harness].label,
+      PROVIDER_MODELS_URL: PROVIDER_MODELS_URL[spec.harness],
+      // Written expanded, which prettier keeps: a computed number of keys.
+      MODEL: `export const MODEL = {\n  model: ${quoted(spec.model.id)}${effort}\n} as const;`,
+      INSTANCE:
+        typeof instance === "string"
+          ? `export const INSTANCE: SandboxObjectConfig["instance"] = ${quoted(instance)};`
+          : [
+              'export const INSTANCE: SandboxObjectConfig["instance"] = {',
+              `  vcpu: ${instance.vcpu},`,
+              `  memoryMib: ${grouped(instance.memoryMib)},`,
+              `  diskMb: ${grouped(instance.diskMb)}`,
+              "};"
+            ].join("\n")
+    }
+  });
+}

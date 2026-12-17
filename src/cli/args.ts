@@ -17,35 +17,51 @@ import { parseArgs } from "node:util";
  * Every flag, as `parseArgs` takes it.
  *
  * `as const` is load-bearing: it keeps the inference, so `Flags` below is
- * `{ name?: string; subagent?: boolean; … }` rather than a second declaration
+ * `{ blueprint?: string; yes?: boolean; … }` rather than a second declaration
  * of the same table that could drift from this one.
  *
- * `allowNegative` is what makes `--no-subagent` an answer rather than an
- * unknown flag, and leaving the booleans without a default is what tells "not
- * given" from "given false".
+ * `--init-blueprint` takes an optional folder, which `parseArgs` has no form
+ * for: {@link withInitFolder} gives it the current directory when nothing
+ * follows it.
  *
  * `help` and `version` are flags like any other, rather than a scan of `argv`
- * ahead of the parse: `--description --help` is a description of `--help`, and
+ * ahead of the parse: `--blueprint --help` is a blueprint named `--help`, and
  * only the parser knows that.
  */
 export const OPTIONS = {
-  name: { type: "string" },
-  description: { type: "string" },
+  blueprint: { type: "string" },
+  "init-blueprint": { type: "string" },
   dir: { type: "string" },
-  model: { type: "string" },
-  subagent: { type: "boolean" },
-  browser: { type: "boolean" },
   yes: { type: "boolean" },
   "dry-run": { type: "boolean" },
   help: { type: "boolean", short: "h" },
   version: { type: "boolean", short: "v" }
 } as const;
 
+/**
+ * The arguments with `--init-blueprint`'s folder filled in where it was left
+ * out: `.`, the current directory, when the flag ends the line or another flag
+ * follows it. `--init-blueprint=<dir>` and `--init-blueprint <dir>` keep theirs.
+ */
+export function withInitFolder(args: readonly string[]): string[] {
+  const out: string[] = [];
+  args.forEach((arg, i) => {
+    out.push(arg);
+    const next = args[i + 1];
+    if (
+      arg === "--init-blueprint" &&
+      (next === undefined || next.startsWith("-"))
+    ) {
+      out.push(".");
+    }
+  });
+  return out;
+}
+
 const parse = (args: readonly string[]) =>
   parseArgs({
-    args: [...args],
+    args: withInitFolder(args),
     allowPositionals: true,
-    allowNegative: true,
     options: OPTIONS
   });
 
@@ -72,14 +88,13 @@ export type Read =
  * A strict parse throws on the first one it meets, and its message offers
  * advice about positional arguments that is wrong-footed for what is almost
  * always a typo. So the same arguments are lexed again without strictness:
- * node's own lexer resolves `--no-subagent` to `subagent` and `-h` to `help`,
- * which leaves exactly the names no option declares.
+ * node's own lexer resolves `-h` to `help`, which leaves exactly the names no
+ * option declares.
  */
 function unknownIn(args: readonly string[]): string[] {
   const { tokens } = parseArgs({
-    args: [...args],
+    args: withInitFolder(args),
     allowPositionals: true,
-    allowNegative: true,
     strict: false,
     tokens: true,
     options: OPTIONS

@@ -91,15 +91,20 @@ export function assigned(left: string, value: string, indent = 2): string {
   return `${pad}${left} =\n${pad}  ${literal};`;
 }
 
-/** The same, for an array of strings: inline while it fits. */
+/**
+ * The same, for an array of strings: inline while it fits. `last` is a
+ * property with nothing after it, which has no comma to count toward the width
+ * under `trailingComma: "none"`.
+ */
 export function arrayProp(
   key: string,
   values: readonly string[],
-  indent = 2
+  indent = 2,
+  last = false
 ): string {
   const pad = " ".repeat(indent);
   const items = values.map(quoted);
-  const inline = `${pad}${key}: [${items.join(", ")}],`;
+  const inline = `${pad}${key}: [${items.join(", ")}]${last ? "" : ","}`;
   if (inline.length <= PRINT_WIDTH) {
     return `${pad}${key}: [${items.join(", ")}]`;
   }
@@ -110,8 +115,29 @@ export function arrayProp(
 export const jsonArrayProp = (
   key: string,
   values: readonly string[],
-  indent = 2
-): string => arrayProp(quoted(key), values, indent);
+  indent = 2,
+  last = false
+): string => arrayProp(quoted(key), values, indent, last);
+
+/**
+ * One `key: { … }` property whose values arrive as source text, a string
+ * already quoted or an expression: inline while it fits, one property per line
+ * when it does not. `last` as for {@link arrayProp}.
+ */
+export function objectProp(
+  key: string,
+  entries: readonly (readonly [string, string])[],
+  indent: number,
+  last = false
+): string {
+  const pad = " ".repeat(indent);
+  const pairs = entries.map(([name, value]) => `${name}: ${value}`);
+  const inline = `${pad}${key}: { ${pairs.join(", ")} }${last ? "" : ","}`;
+  if (inline.length <= PRINT_WIDTH) {
+    return `${pad}${key}: { ${pairs.join(", ")} }`;
+  }
+  return `${pad}${key}: {\n${pairs.map((pair) => `${pad}  ${pair}`).join(",\n")}\n${pad}}`;
+}
 
 /**
  * One JSON object of string values, as an element of an array: inline while it
@@ -172,3 +198,46 @@ export function mdTable(
     ...rows.map(render)
   ].join("\n");
 }
+
+/**
+ * A string as a template literal, for prose that spans lines: a soul, a
+ * skill's `SKILL.md`. Prettier leaves a template literal's text exactly as
+ * written, so it reads in the generated file as it read in the blueprint.
+ * A backslash, a backtick and a `${` are escaped, so the text is the value.
+ */
+export function templateLiteral(text: string): string {
+  const escaped = text
+    .replace(/\\/g, "\\\\")
+    .replace(/`/g, "\\`")
+    .replace(/\$\{/g, "\\${");
+  return "`" + escaped + "`";
+}
+
+/**
+ * One `key: [...]` property holding objects, each one laid out by `element`:
+ * `[]` when there are none, and one element per line otherwise, which is
+ * what prettier does with an array of objects it keeps expanded.
+ */
+export function objectArrayProp<T>(
+  key: string,
+  values: readonly T[],
+  element: (value: T, indent: number) => string,
+  indent = 2
+): string {
+  const pad = " ".repeat(indent);
+  if (values.length === 0) return `${pad}${key}: []`;
+  return `${pad}${key}: [\n${values.map((value) => element(value, indent + 2)).join(",\n")}\n${pad}]`;
+}
+
+/**
+ * An object literal written expanded, one property per line: prettier keeps
+ * an object expanded when its first property starts on a line of its own.
+ * Each property arrives already laid out at `indent + 2`.
+ */
+export const expandedObject = (
+  properties: readonly string[],
+  indent: number
+): string => {
+  const pad = " ".repeat(indent);
+  return `${pad}{\n${properties.join(",\n")}\n${pad}}`;
+};

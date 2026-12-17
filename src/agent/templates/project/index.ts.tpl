@@ -1,33 +1,35 @@
 import { createA2AWorker } from "@dynamicagents/agents-core/worker";
-import {
-  Artifacts,
-  handleArtifactRoute
-} from "@dynamicagents/agents-core/artifacts";
+import { handleArtifactRoute } from "@dynamicagents/agents-core/artifacts";
 
 import { hostManifest } from "./host-manifest";
 import { $CAMEL } from "./agents/$TENANT/definition";
 
-// Durable Objects and Workflows must be exported from the Worker entry so the
-// runtime can resolve them by class name: the task host, the pipeline it runs
-// each task as, and the step agent the pipeline's steps run on.
-// $when subAgent
+// Durable Objects, Workflows and entrypoints must be exported from the Worker
+// entry so the runtime can resolve them by class name: the task host, the step
+// agent its tasks run on, and the session class each conversation runs in.
+// $when think
 //
-// The sub-agent class is a **facet**: it is created beneath its agent, so it
-// needs no wrangler binding and no `new_sqlite_classes` entry — only this
-// export, so `ctx.exports` can resolve it by class name.
+// The session class is a **facet**: it is created beneath its step agent, so it
+// needs no wrangler binding and no `new_sqlite_classes` entry, only this export.
 // $end
 export { $HOST_CLASS } from "./agents/$TENANT/host";
-export { $WORKFLOW_CLASS } from "./agents/$TENANT/workflow";
 export { $AGENT_CLASS } from "./agents/$TENANT/agent";
-// $when subAgent
-export { $CHILD_CLASS } from "./agents/$TENANT/children";
+export { $SESSION_CLASS } from "./agents/$TENANT/session";
+// $when cli
+// What a session's container reaches as the deployment. An entrypoint, so it is
+// on `ctx.exports`, where the session's config finds it.
+export { $EGRESS_CLASS } from "./agents/$TENANT/egress";
 // $end
 
-// Core's own class, re-exported unmodified — there is nothing here to subclass,
-// and a Durable Object namespace is keyed by class name, so this export is what
-// the `ARTIFACTS` binding resolves to. Why it is required rather than optional
-// sits beside that binding in wrangler.jsonc.
-export { Artifacts };
+// Core's workflow, re-exported unmodified: it runs every task in this Worker,
+// on whichever agent its params name, so every agent shares one binding of it.
+export { OneStepWorkflow } from "@dynamicagents/agents-core/workflow";
+// $when cli
+
+// Where a session's container disk is backed up to R2. Not optional: a session
+// reaches it through `ctx.exports`, which lists only what this module exports.
+export { DirectoryBackupGateway } from "@dynamicagents/agents-plugins/sandbox";
+// $end
 
 /**
  * One Worker, one agent, addressed by A2A `tenant`.

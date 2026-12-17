@@ -46,7 +46,15 @@ const fail = (msg) => failures.push(msg);
  * licence, their bugs, their patch cadence against our release cadence — so it
  * belongs in a diff rather than in a resolver.
  */
-const BUNDLED = ["@clack/prompts"];
+const BUNDLED = [
+  "@clack/prompts",
+  // A blueprint is JSONC, which Node does not parse: Microsoft's parser, the
+  // one VS Code reads `tsconfig.json` with. No dependencies of its own.
+  "jsonc-parser",
+  // The blueprint's schema, its validator and the starter's comments, from one
+  // declaration (`src/agent/blueprint/schema.ts`).
+  "zod"
+];
 
 /** `@scope/name/sub` → `@scope/name`, `name/sub` → `name`. */
 const packageOf = (spec) =>

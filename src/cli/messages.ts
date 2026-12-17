@@ -1,11 +1,13 @@
 /** What `npm create dynamicagents` prints. Pure, so the spec needs no process. */
-import { BLUEPRINTS } from "../agent/offer/blueprints";
+import { formatProblem, type Problem } from "../agent/blueprint/read";
+import { starterFile } from "../agent/blueprint/starter";
+import { HARNESS_OFFERS } from "../agent/offer/harnesses";
 import type { GeneratedFile } from "../agent/files";
+import type { Harness } from "../agent/spec";
 // Types only: what this knows about a flag is what it says about one, and the
 // keys it has to say it about.
 import type { OPTIONS, Trouble } from "./args";
 import { KINDS, type Kind } from "./kinds";
-import { DEFAULT_MODEL_ID, MODELS_URL } from "../train";
 
 export const WEBSITE = "https://dynamicagents.dev";
 
@@ -15,7 +17,7 @@ export const title = (version: string): string =>
 export const question = "What would you like to build?";
 
 /** The second question, once `agent` is the answer. */
-export const whichAgent = "Which agent do you want to create?";
+export const whichHarness = "Which harness should it run on?";
 
 export const workInProgress = (kind: Kind): string =>
   `${kind.label} scaffolding is a work in progress. Follow updates at ${WEBSITE}`;
@@ -32,8 +34,9 @@ const choices = (): string =>
 const COMMAND = "npm create dynamicagents@latest";
 
 /**
- * Everybody hits this once: `npm create x agent --name y` keeps the flags for
- * npm, and the answers never arrive. So it is under every command this prints.
+ * Everybody hits this once: `npm create x agent think --blueprint y` keeps the
+ * flags for npm, and the answers never arrive. So it is under every command
+ * this prints.
  */
 const DASH_NOTE =
   "The `--` is npm's, not ours: without it npm keeps the flags for itself.";
@@ -58,40 +61,25 @@ export interface Flag {
  */
 export const FLAGS: readonly Flag[] = [
   {
-    key: "name",
-    spelled: "--name <tenant>",
-    answers: "its tenant id, and every name derived from it"
+    key: "init-blueprint",
+    spelled: "--init-blueprint [dir]",
+    answers: "write a starter blueprint to fill in, and stop"
   },
   {
-    key: "description",
-    spelled: "--description <line>",
-    answers: "one line for its card, and its soul's first line"
+    key: "blueprint",
+    spelled: "--blueprint <file>",
+    answers: "the blueprint to create the agent from"
   },
   {
     key: "dir",
     spelled: "--dir <path>",
     answers: "where to write it, if not a directory named for it"
   },
-  {
-    key: "model",
-    spelled: "--model <id>",
-    answers: "a model id from the catalogue, `openai/…` or `@cf/…`"
-  },
-  {
-    key: "subagent",
-    spelled: "--no-subagent",
-    answers: "leave out the sub-agent it hands research to"
-  },
-  {
-    key: "browser",
-    spelled: "--browser",
-    answers: "install the browser plugin, its binding, its skill"
-  },
   { key: "yes", spelled: "--yes", answers: "do not ask for confirmation" },
   {
     key: "dry-run",
     spelled: "--dry-run",
-    answers: "print what would be written, and write nothing"
+    answers: "check the blueprint, print what would be written"
   },
   { key: "help", spelled: "--help, -h", answers: "what you are reading" },
   {
@@ -109,14 +97,26 @@ const listed = (): string =>
     (flag) => `  ${flag.spelled.padEnd(flagColumn)}  ${flag.answers}`
   ).join("\n");
 
+const harnessWidth = Math.max(
+  ...HARNESS_OFFERS.map((offer) => offer.value.length)
+);
+
+/** The harnesses, one per line, as the help and the refusals list them. */
+const harnesses = (): string =>
+  HARNESS_OFFERS.map(
+    (offer) => `  ${offer.value.padEnd(harnessWidth)}  ${offer.hint}`
+  ).join("\n");
+
 /**
- * The command with every answer on it, in the two lines a shell takes: one line
- * would be past the print width, and a `\` is how somebody copies it anyway.
+ * The three commands of the process, generate, fill, create, with every answer
+ * on them. Each fits on one line inside the print width.
  */
-const example = (indent: string): string =>
+const generateFillCreate = (indent: string): string =>
   [
-    `${indent}${COMMAND} agent ${BLUEPRINTS[0]!.value} <dir> -- \\`,
-    `${indent}  --name <tenant> --description "<one line>" --yes`
+    `${indent}${COMMAND} agent <harness> -- --init-blueprint`,
+    `${indent}  # fill in agent.<harness>.blueprint.jsonc, by hand or with an agent`,
+    `${indent}${COMMAND} agent <harness> -- \\`,
+    `${indent}  --blueprint agent.<harness>.blueprint.jsonc --yes`
   ].join("\n");
 
 /**
@@ -135,14 +135,18 @@ export const help = (version: string): string =>
     "",
     "Usage",
     `  ${COMMAND}`,
-    "      Ask what to build, and ask for every answer.",
+    "      Ask what to build, on which harness, and for its blueprint.",
     "",
-    example("  "),
-    "      Answer up front. A usable answer is not asked for; one that",
-    "      will not do is said where it was given.",
+    generateFillCreate("  "),
+    "      An agent is created from a blueprint: a .jsonc file saying what",
+    "      it is. Write a starter, fill it in, then create from it. Add",
+    "      --dry-run to check a blueprint without writing anything.",
     "",
     "What it can build",
     choices(),
+    "",
+    "Harnesses",
+    harnesses(),
     "",
     "Flags",
     listed(),
@@ -153,11 +157,13 @@ export const help = (version: string): string =>
 /** Without a TTY there is no menu, so every answer has to be an argument. */
 export const noTerminal = (): string =>
   [
-    "No terminal to ask in, so name what to build and answer for it:",
+    "No terminal to ask in, so name what to build, its harness and its blueprint:",
     "",
     choices(),
     "",
-    example(""),
+    harnesses(),
+    "",
+    generateFillCreate(""),
     "",
     "Flags",
     listed(),
@@ -189,90 +195,110 @@ const unknownFlags = (flags: readonly string[]): string => {
     : `${quoted} are not flags this takes.`;
 };
 
-/**
- * A flag whose value will not do, where there is no terminal to ask in.
- *
- * The sentence is the prompt's own; what this adds is which flag carried the
- * value, because a log of a run that asked nothing has no prompt around it to
- * say so.
- */
-export const badValue = (
-  named: string,
-  value: string,
-  problem: string
-): string =>
-  [
-    `\`${named} ${JSON.stringify(value)}\` will not do:`,
-    "",
-    `  ${problem}`
-  ].join("\n");
-
 export const unknownKind = (arg: string): string =>
   [`"${arg}" is not something to build. Name one of:`, "", choices()].join(
     "\n"
   );
 
-export const unknownBlueprint = (arg: string): string =>
+export const unknownHarness = (arg: string): string =>
   [
-    `"${arg}" is not an agent this can create. Name one of:`,
+    `"${arg}" is not a harness an agent runs on. Name one of:`,
     "",
-    BLUEPRINTS.map((b) => `  ${b.value}  ${b.hint}`).join("\n")
+    harnesses()
   ].join("\n");
 
 // --- the questions ----------------------------------------------------------
 
-export const askTenant = "What should the agent be called?";
+export const askBlueprint = "Where is its blueprint?";
 
-export const tenantPlaceholder = "support";
+export const blueprintPlaceholder = "empty writes a starter here";
 
 /**
- * The id is a public identifier, so the prompt says so where it is typed rather
- * than in a document nobody reads first.
- *
- * In lines rather than one sentence, because what prints it prefixes each line
- * with clack's guide and wraps nothing: an unbroken sentence is left to the
- * terminal, which wraps it without that prefix. `messages.spec.ts` holds the
- * lines to the print width the prefix leaves.
+ * Above the blueprint question, in lines rather than one sentence, because
+ * what prints it prefixes each line with clack's guide and wraps nothing.
  */
-export const tenantHelp = [
-  "Its tenant id, its directory and its class names. A gate registers",
-  "against it, so it is awkward to change later."
+export const blueprintHelp = [
+  "A blueprint is a .jsonc file saying what the agent is: its name, its card,",
+  "its soul, its model. Leave this empty and a starter is written here, with",
+  "every field explained, for you or an agent to fill in."
 ].join("\n");
 
-export const askDescription = "In one line, what does it do?";
+export const confirmWrite = "Write it?";
 
-export const descriptionPlaceholder =
-  "Answers product questions from the handbook";
-
-export const askSubAgent = "Give it a sub-agent to hand research to?";
-
-export const askCapabilities =
-  "Anything else it can do? (space to pick, enter for none)";
-
-export const askModel = "Which model should it run on?";
-
-export const defaultModelLabel = `The default — ${DEFAULT_MODEL_ID}`;
-
-/** The catalogue, as a link where the terminal supports one. */
-export const otherModelLabel = (hyperlinks: boolean): string =>
-  `Another one — paste an id from ${link(MODELS_URL, MODELS_URL, hyperlinks)}`;
-
-export const askModelId = "Paste the model id";
+// --- the blueprint ----------------------------------------------------------
 
 /**
- * A hyperlink a terminal can click, as OSC 8, or the bare URL where it cannot.
- *
- * Pure: whether the terminal supports it is read in `src/cli.ts` and passed in,
- * so a spec can assert both forms.
+ * The create command for a blueprint at `file`, as the next step says it: two
+ * lines a shell takes as one, since a note box wraps a long line mid-argument.
  */
-export const link = (
-  url: string,
-  label: string,
-  hyperlinks: boolean
-): string =>
-  hyperlinks ? `\u001B]8;;${url}\u0007${label}\u001B]8;;\u0007` : url;
+const createFrom = (harness: Harness, file: string, indent = "  "): string =>
+  [
+    `${indent}${COMMAND} agent ${harness} -- \\`,
+    `${indent}  --blueprint ${file}`
+  ].join("\n");
 
-export const confirmWrite = "Write it?";
+/** No blueprint, and nobody to ask for one. */
+export const noBlueprint = (harness: Harness): string =>
+  [
+    "Name the blueprint to create the agent from:",
+    "",
+    createFrom(harness, "<file>"),
+    "",
+    "or write a starter to fill in first:",
+    "",
+    `  ${COMMAND} agent ${harness} -- --init-blueprint`,
+    "",
+    DASH_NOTE
+  ].join("\n");
+
+export const blueprintNotFound = (file: string, harness: Harness): string =>
+  [
+    `\`${file}\` does not exist. Write a starter, fill it in, and run this again:`,
+    "",
+    `  ${COMMAND} agent ${harness} -- --init-blueprint`
+  ].join("\n");
+
+export const cannotReadBlueprint = (file: string, problem: string): string =>
+  [`\`${file}\` cannot be read:`, "", `  ${problem}`].join("\n");
+
+/**
+ * Every problem a blueprint has, each with its place in the file, so a person
+ * or an agent fixes all of them before running this again.
+ */
+export const blueprintProblems = (
+  file: string,
+  problems: readonly Problem[]
+): string =>
+  [
+    `\`${file}\` is not ready yet:`,
+    "",
+    ...problems.map((problem) => `  ${formatProblem(file, problem)}`),
+    "",
+    "Fix each one, then run this again. Add --dry-run to check it without writing anything."
+  ].join("\n");
+
+/** The starter was written: what to do with it. */
+export const starterWritten = (file: string, harness: Harness): string =>
+  [
+    `Wrote a starter blueprint to \`${file}\`.`,
+    "",
+    'Replace every "TODO:" in it, by hand or with a coding agent: the comment',
+    "above each field says what it takes. Then create the agent from it:",
+    "",
+    createFrom(harness, file)
+  ].join("\n");
+
+/** The last line once a starter is written: the project comes later. */
+export const starterOutro = "Fill it in, then run that.";
+
+export const starterExists = (file: string): string =>
+  `\`${file}\` already exists, and a starter never overwrites one. Fill that one in, or name another folder.`;
+
+/** Where a starter for `harness` goes in `dir`. */
+export const starterPath = (dir: string, harness: Harness): string =>
+  dir === "."
+    ? starterFile("agent", harness)
+    : `${dir.replace(/\/$/, "")}/${starterFile("agent", harness)}`;
 
 // --- what it would write ----------------------------------------------------
 
@@ -301,17 +327,22 @@ export function tree(dir: string, files: readonly GeneratedFile[]): string {
 }
 
 /** What to do once it is written, in the order the project's own checks need. */
-export function nextSteps(dir: string, tenant: string): string {
+export function nextSteps(
+  dir: string,
+  tenant: string,
+  container: boolean
+): string {
   return [
     `cd ${dir}`,
-    "npm run keygen            # one signing key — put it in .env",
+    "npm run keygen            # one signing key, put it in .env",
     "npm run check             # types, format, lint, typecheck",
     "npm test                  # the suite, in real workerd",
-    "npm run dev               # and when you are ready: npm run deploy",
+    container
+      ? "npm run deploy            # needs a running Docker daemon"
+      : "npm run deploy",
     "",
-    `Then write src/agents/${tenant}/soul.ts — it is the one part nobody else`,
-    `can write for you — and register the tenant \`${tenant}\` with your`,
-    "gate at https://<your-worker>/a2a",
+    `Then register the tenant \`${tenant}\` with your gate at`,
+    "https://<your-worker>/a2a",
     "",
     "README.md has the rest; AGENTS.md has the rules."
   ].join("\n");
@@ -324,7 +355,7 @@ export const installed = "Installed";
 export const wrote = (dir: string): string => `Wrote ${dir}`;
 
 export const outroLine = (name: string): string =>
-  `${name} is ready. Write its soul, then deploy it.`;
+  `${name} is ready. Deploy it, then register it with your gate.`;
 
 export const dryRun = "Nothing was written: this was a dry run.";
 
@@ -346,20 +377,6 @@ export const cannotRead = (named: string, problem: string): string =>
     "",
     "Name a directory that does not exist yet, or one you can write to."
   ].join("\n");
-
-export const noDescription = (): string =>
-  "Say in one line what the agent does: it goes on its card, and it is the first line of its soul.";
-
-export const describeTooLong = (): string =>
-  "One line, please — this goes on the agent's card. Say the rest in its soul once it exists.";
-
-/**
- * A description reaches a TypeScript string literal, a markdown table cell and
- * the agent card, and a line break is wrong in all three — so it is refused
- * where it was typed rather than written out and left to fail.
- */
-export const describeOneLine = (): string =>
-  "One line means one line: no line breaks. It goes on the agent's card and into its source. Say the rest in its soul once it exists.";
 
 /** An install that failed leaves a complete project, so say how to finish it. */
 export const finishByHand = (dir: string, problem: string): string =>

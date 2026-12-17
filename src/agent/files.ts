@@ -5,24 +5,31 @@
  * with no filesystem and no process. `../cli/write.ts` is the only thing that
  * turns this into bytes on disk.
  *
- * The generator's three parts, from here: `./spec.ts` and `./names.ts` are the
- * vocabulary every layer reads; `./offer/` is the two menus the CLI puts in
- * front of somebody, which nothing below reads; and `./templates/` is what a
- * template reads, with `templates/agent|project|test/` the one pure function
- * per generated file. Every spec in this directory is a spec on what
- * `projectFiles` returns, which is why they sit beside it.
+ * The generator's parts, from here: `./spec.ts` and `./names.ts` are the
+ * vocabulary every layer reads; `./blueprint/` is what an agent is, as the file
+ * somebody writes before running the CLI; and `./templates/` is what a
+ * template reads, with `templates/agent|think|cli|container|project|test/` the
+ * one pure function per generated file. Every spec in this directory is a spec
+ * on what `projectFiles` returns, which is why they sit beside it.
  */
 import { names } from "./names";
-import type { AgentSpec } from "./spec";
-import { agentTs } from "./templates/agent/agent";
-import { childrenTs } from "./templates/agent/children";
+import { isCli, type AgentSpec, type CliHarness } from "./spec";
+import { cliAgentTs } from "./templates/cli/agent";
+import { cliConfigTs } from "./templates/cli/config";
+import { cliDaemonTs } from "./templates/cli/daemon";
+import { cliDriverTs } from "./templates/cli/driver";
+import { cliEgressTs } from "./templates/cli/egress";
+import { cliSessionTs } from "./templates/cli/session";
+import {
+  buildDaemonMjs,
+  dockerfile,
+  dockerignore,
+  verifyContainerEnvMjs
+} from "./templates/container/files";
+import { defaultsTs } from "./templates/agent/defaults";
 import { definitionTs } from "./templates/agent/definition";
 import { hostTs } from "./templates/agent/host";
 import { manifestTs } from "./templates/agent/manifest";
-import { pluginsTs } from "./templates/agent/plugins";
-import { soulTs } from "./templates/agent/soul";
-import { tuningTs } from "./templates/agent/tuning";
-import { workflowTs } from "./templates/agent/workflow";
 import { agentsMd } from "./templates/project/agents-md";
 import {
   eslintConfigJs,
@@ -37,7 +44,11 @@ import { envExample } from "./templates/project/env-example";
 import { hostManifestTs } from "./templates/project/host-manifest";
 import { packageJson } from "./templates/project/package-json";
 import { readmeMd } from "./templates/project/readme";
-import { copyTs, modelTs } from "./templates/project/shared";
+import {
+  copyTs,
+  modelTs,
+  testWranglerConfigMjs
+} from "./templates/project/shared";
 import { vitestConfigTs } from "./templates/project/vitest-config";
 import { indexTs } from "./templates/project/worker-index";
 import { wranglerJsonc } from "./templates/project/wrangler";
@@ -45,11 +56,15 @@ import { edgeSpec } from "./templates/test/edge-spec";
 import { testWorkerTs } from "./templates/test/test-worker";
 import { turnSpec } from "./templates/test/turn-spec";
 import {
-  manifestSpec,
+  cardSpec,
+  daemonSpec,
   pluginsSpec,
-  soulSpec,
-  tuningSpec
+  wiringSpec
 } from "./templates/test/unit-specs";
+import { thinkAgentTs } from "./templates/think/agent";
+import { thinkConfigTs } from "./templates/think/config";
+import { pluginsTs } from "./templates/think/plugins";
+import { thinkSessionTs } from "./templates/think/session";
 
 /** One file to write, its path relative to the project root. */
 export interface GeneratedFile {
@@ -62,8 +77,8 @@ export interface GeneratedFile {
  *
  * The agent's own directory is nested under `src/agents/<tenant>/` even though
  * there is one agent: a flatter layout would read better today and would turn a
- * later merge into another Worker into a rename of every file. `./templates/merge-notes.ts`
- * carries the rest of that reasoning.
+ * later merge into another Worker into a rename of every file.
+ * `./templates/merge-notes.ts` carries the rest of that reasoning.
  */
 export function projectFiles(spec: AgentSpec): GeneratedFile[] {
   const n = names(spec.tenant);
@@ -71,6 +86,8 @@ export function projectFiles(spec: AgentSpec): GeneratedFile[] {
     path,
     contents
   });
+  const cli = isCli(spec.harness);
+  const cliSpec = spec as AgentSpec & { harness: CliHarness };
 
   return [
     file("package.json", packageJson(spec)),
@@ -85,29 +102,52 @@ export function projectFiles(spec: AgentSpec): GeneratedFile[] {
     file(".env.example", envExample(spec)),
     file("README.md", readmeMd(spec, n)),
     file("AGENTS.md", agentsMd(spec, n)),
+    ...(cli
+      ? [
+          file("Dockerfile", dockerfile),
+          file(".dockerignore", dockerignore),
+          file("scripts/build-daemon.mjs", buildDaemonMjs),
+          file("scripts/verify-container-env.mjs", verifyContainerEnvMjs)
+        ]
+      : []),
+    file("scripts/test-wrangler-config.mjs", testWranglerConfigMjs),
 
     file("src/index.ts", indexTs(spec, n)),
     file("src/host-manifest.ts", hostManifestTs(spec)),
     file("src/copy.ts", copyTs),
-    file("src/model.ts", modelTs),
+    ...(cli ? [] : [file("src/model.ts", modelTs)]),
 
     file(`${n.dir}/definition.ts`, definitionTs(spec, n)),
-    file(`${n.dir}/host.ts`, hostTs(n)),
-    file(`${n.dir}/workflow.ts`, workflowTs(n)),
-    file(`${n.dir}/agent.ts`, agentTs(spec, n)),
-    ...(spec.subAgent ? [file(`${n.dir}/children.ts`, childrenTs(n))] : []),
     file(`${n.dir}/manifest.ts`, manifestTs(spec)),
-    file(`${n.dir}/plugins.ts`, pluginsTs(spec)),
-    file(`${n.dir}/soul.ts`, soulTs(spec)),
-    file(`${n.dir}/tuning.ts`, tuningTs(spec)),
+    file(`${n.dir}/defaults.ts`, defaultsTs(spec)),
+    file(
+      `${n.dir}/config.ts`,
+      cli ? cliConfigTs(cliSpec) : thinkConfigTs(spec)
+    ),
+    file(`${n.dir}/host.ts`, hostTs(n)),
+    file(
+      `${n.dir}/agent.ts`,
+      cli ? cliAgentTs(cliSpec.harness, n) : thinkAgentTs(n)
+    ),
+    file(
+      `${n.dir}/session.ts`,
+      cli ? cliSessionTs(cliSpec, n) : thinkSessionTs(spec, n)
+    ),
+    ...(cli
+      ? [
+          file(`${n.dir}/egress.ts`, cliEgressTs(cliSpec, n)),
+          file(`${n.dir}/driver.ts`, cliDriverTs(cliSpec.harness)),
+          file(`${n.dir}/daemon.ts`, cliDaemonTs(cliSpec.harness))
+        ]
+      : [file(`${n.dir}/plugins.ts`, pluginsTs(spec))]),
 
     file("test/tsconfig.json", testTsconfigJson),
     file("test/worker.ts", testWorkerTs(spec, n)),
-    file("test/turn.spec.ts", turnSpec(spec)),
+    ...(cli ? [] : [file("test/turn.spec.ts", turnSpec(spec))]),
+    file("test/wiring.spec.ts", wiringSpec(spec, n)),
+    ...(cli ? [file("test/daemon.spec.ts", daemonSpec(spec))] : []),
     file("test/edge.spec.ts", edgeSpec(spec)),
-    file("test/soul.spec.ts", soulSpec(spec)),
-    file("test/manifest.spec.ts", manifestSpec(spec)),
-    file("test/tuning.spec.ts", tuningSpec(spec)),
-    file("test/plugins.spec.ts", pluginsSpec(spec))
+    file("test/card.spec.ts", cardSpec(spec)),
+    ...(cli ? [] : [file("test/plugins.spec.ts", pluginsSpec(spec))])
   ];
 }

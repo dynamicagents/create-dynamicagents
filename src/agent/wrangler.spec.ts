@@ -1,62 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { parse, type ParseError } from "jsonc-parser";
 import { projectFiles } from "./files";
 import { variants } from "./fixtures";
 import { names } from "./names";
-import type { AgentSpec } from "./spec";
-import { COMPATIBILITY_DATE } from "../train";
+import { isCli, type AgentSpec } from "./spec";
+import { CLI_KINDS } from "./templates/cli/kinds";
+import { CLI_VERSIONS, COMPATIBILITY_DATE } from "../train";
 
 /**
- * The generated `wrangler.jsonc`, read as configuration rather than as text.
+ * `wrangler.jsonc`, parsed and read for what it says: the one generated file
+ * whose values are read by a deploy rather than by a compiler, so a wrong one
+ * fails at deploy or at the first request rather than in a check.
  *
- * It is the one generated file with comments in it, which is also what makes it
- * worth parsing in a spec: a comment carrying a stray quote or a trailing comma
- * left behind by an edit is a deploy that fails on something nobody can see by
- * reading the diff.
- *
- * Every assertion runs against every fixture, `multiWord` included, because
- * nearly everything in this file is derived from the tenant id — a binding, a
- * class in the migration, the workflow's name — and a one-word id is the one
- * shape where a missing join still reads correctly.
+ * Parsed with `jsonc-parser`, comments and all, the parser the CLI reads a
+ * blueprint with.
  */
-
-/** JSONC, minus the comments. Enough for a file this CLI wrote itself. */
-function parse(source: string): unknown {
-  let out = "";
-  let i = 0;
-  let inString = false;
-  while (i < source.length) {
-    const char = source[i]!;
-    if (inString) {
-      out += char;
-      if (char === "\\") {
-        out += source[i + 1] ?? "";
-        i += 2;
-        continue;
-      }
-      if (char === '"') inString = false;
-      i += 1;
-      continue;
-    }
-    if (char === '"') {
-      inString = true;
-      out += char;
-      i += 1;
-      continue;
-    }
-    if (char === "/" && source[i + 1] === "/") {
-      while (i < source.length && source[i] !== "\n") i += 1;
-      continue;
-    }
-    if (char === "/" && source[i + 1] === "*") {
-      const end = source.indexOf("*/", i);
-      i = end === -1 ? source.length : end + 2;
-      continue;
-    }
-    out += char;
-    i += 1;
-  }
-  return JSON.parse(out);
-}
 
 interface Wrangler {
   name: string;
@@ -64,11 +22,19 @@ interface Wrangler {
   compatibility_date: string;
   /** Declared, so the spec below can assert there are none. */
   compatibility_flags?: string[];
+  build?: { command: string };
+  limits?: { cpu_ms: number };
   workers_dev: boolean;
   ai: { binding: string };
   browser?: { binding: string };
   worker_loaders?: { binding: string }[];
+  containers?: {
+    class_name: string;
+    images: { app: { dockerfile: string; build_vars: Record<string, string> } };
+  }[];
+  r2_buckets?: { binding: string; bucket_name: string }[];
   durable_objects: { bindings: { class_name: string; name: string }[] };
+  artifacts: { binding: string; namespace: string }[];
   migrations: { tag: string; new_sqlite_classes: string[] }[];
   workflows: { name: string; binding: string; class_name: string }[];
   secrets: { required: string[] };
@@ -78,97 +44,108 @@ const config = (spec: AgentSpec): Wrangler => {
   const file = projectFiles(spec).find(
     (entry) => entry.path === "wrangler.jsonc"
   );
-  return parse(file!.contents) as Wrangler;
+  const errors: ParseError[] = [];
+  const value = parse(file!.contents, errors) as Wrangler;
+  if (errors.length > 0) throw new Error("wrangler.jsonc does not parse");
+  return value;
 };
 
 describe.each(variants())("$label", ({ spec }) => {
   const wrangler = config(spec);
   const n = names(spec.tenant);
-
-  it("parses, comments and all", () => {
-    expect(wrangler).toBeTypeOf("object");
-  });
+  const cli = isCli(spec.harness);
 
   it("is named for the tenant, and points at the Worker entry", () => {
     expect(wrangler.name).toBe(spec.tenant);
     expect(wrangler.main).toBe("src/index.ts");
   });
 
-  it("declares the compatibility date this CLI pins", () => {
+  it("declares the compatibility date this CLI pins, and no flags", () => {
     // Against `src/train.ts` itself, not against the fixture that generated
-    // the file: a template that hardcoded a date would otherwise pass here for
-    // as long as the hardcoded date happened to match. The date is derived
-    // from the workerd behind the pinned wrangler, so this is also what
-    // notices a template that stopped reading the derivation.
+    // the file. `nodejs_compat` is the date's business: workerd turns it on by
+    // default from 2026-08-04, which every date this CLI pins is past.
     expect(wrangler.compatibility_date).toBe(COMPATIBILITY_DATE);
-  });
-
-  it("declares no compatibility flags at all", () => {
-    // `nodejs_compat` used to be here and is now the date's business: workerd
-    // turns it on by default from 2026-08-04, which every date this CLI pins
-    // is past. Measured, not assumed — a redundant `nodejs_compat` is accepted
-    // without even a warning, so nothing but this spec would notice it coming
-    // back, and a flag that says nothing is a line in a file whose comments
-    // are the point of it.
-    //
-    // Should a capability ever need a real flag, it arrives whole the way a
-    // binding does, and this assertion is where that decision gets made.
     expect(wrangler.compatibility_flags).toBeUndefined();
   });
 
   it("serves one origin to start on", () => {
-    // Core derives the card's url, its `jku` and the token audience from the
-    // request origin, so a deployment has to settle on one. `workers_dev` is
-    // the one it has before it has a domain.
     expect(wrangler.workers_dev).toBe(true);
   });
 
-  it("binds what core requires and nothing it does not", () => {
+  it("binds what core requires, and the session only where it has a container", () => {
     expect(wrangler.ai.binding).toBe("AI");
-    const bound = wrangler.durable_objects.bindings.map(
-      (binding) => binding.name
-    );
-    expect(bound).toEqual([n.hostClass, n.agentClass, "ARTIFACTS"]);
-    expect(wrangler.secrets.required).toEqual([
-      "A2A_SIGNING_KEY",
-      "GATE_ORIGINS"
+    expect(
+      wrangler.durable_objects.bindings.map((binding) => binding.name)
+    ).toEqual([n.hostClass, n.agentClass, ...(cli ? [n.sessionBinding] : [])]);
+    expect(wrangler.artifacts).toEqual([
+      { binding: "ARTIFACTS", namespace: spec.tenant }
     ]);
   });
 
-  it("creates every bound class in its first and only tag", () => {
-    expect(wrangler.migrations).toHaveLength(1);
-    const [first] = wrangler.migrations;
-    expect(first!.tag).toBe("v1");
-    expect(first!.new_sqlite_classes).toEqual([
-      n.hostClass,
-      n.agentClass,
-      "Artifacts"
-    ]);
-  });
-
-  it("names the workflow after the tenant, not after the Worker", () => {
-    // A merge into another Worker must not rename it: a renamed workflow
-    // abandons every instance still running under the old name.
-    expect(wrangler.workflows).toEqual([
+  it("creates its Durable Objects in one first tag", () => {
+    expect(wrangler.migrations).toEqual([
       {
-        name: n.workflowName,
-        binding: n.workflowBinding,
-        class_name: n.workflowClass
+        tag: "v1",
+        new_sqlite_classes: [
+          n.hostClass,
+          n.agentClass,
+          ...(cli ? [n.sessionClass] : [])
+        ]
       }
     ]);
   });
 
-  it("binds the browser only where it is installed, and its loader with it", () => {
-    // Core checks a plugin's bindings when the agent starts, so a binding
-    // arrives with the plugin or not at all. The browser plugin needs two —
-    // the Browser Rendering binding and the worker loader its tool runs the
-    // model's code in — and it declares both in `requires`, so one without the
-    // other is an agent that throws on its first request.
-    const installed = spec.capabilities.includes("browser");
+  it("binds core's one workflow under this Worker's name", () => {
+    expect(wrangler.workflows).toEqual([
+      {
+        name: `${spec.tenant}-one-step-workflow`,
+        binding: "ONE_STEP_WORKFLOW",
+        class_name: "OneStepWorkflow"
+      }
+    ]);
+  });
 
-    expect(wrangler.browser?.binding).toBe(installed ? "BROWSER" : undefined);
-    expect(wrangler.worker_loaders?.map((it) => it.binding)).toEqual(
-      installed ? ["LOADER"] : undefined
+  it("asks for core's secrets, and a capability's", () => {
+    expect(wrangler.secrets.required).toEqual([
+      "A2A_SIGNING_KEY",
+      "GATE_ORIGINS",
+      ...(spec.capabilities.includes("github")
+        ? ["GITHUB_TOKEN", "GITHUB_NAME", "GITHUB_EMAIL"]
+        : [])
+    ]);
+  });
+
+  it("binds the browser and its loader together, or neither", () => {
+    const browser = spec.capabilities.includes("browser");
+    expect(wrangler.browser !== undefined).toBe(browser);
+    expect(wrangler.worker_loaders !== undefined).toBe(browser);
+  });
+
+  it("gives a CLI agent its container, its build and its bucket", () => {
+    if (!isCli(spec.harness)) {
+      expect(wrangler.containers).toBeUndefined();
+      expect(wrangler.build).toBeUndefined();
+      expect(wrangler.r2_buckets).toBeUndefined();
+      return;
+    }
+    const kind = CLI_KINDS[spec.harness];
+    expect(wrangler.build).toEqual({
+      command: "node scripts/build-daemon.mjs"
+    });
+    expect(wrangler.limits).toEqual({ cpu_ms: 300000 });
+    expect(wrangler.containers).toHaveLength(1);
+    const container = wrangler.containers![0]!;
+    expect(container.class_name).toBe(n.sessionClass);
+    expect(container.images.app.dockerfile).toBe("./Dockerfile");
+    expect(container.images.app.build_vars).toMatchObject({
+      DAEMON: spec.tenant,
+      [kind.versionVar]: CLI_VERSIONS[spec.harness]
+    });
+    expect("GH_VERSION" in container.images.app.build_vars).toBe(
+      spec.capabilities.includes("github")
     );
+    expect(wrangler.r2_buckets).toEqual([
+      { binding: "SANDBOX_BACKUPS", bucket_name: n.bucketName }
+    ]);
   });
 });

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { projectFiles } from "./files";
 import { variants } from "./fixtures";
-import type { AgentSpec } from "./spec";
-import { RUNTIME, TRAIN } from "../train";
+import { isCli, type AgentSpec } from "./spec";
+import { BUILD, RUNTIME, TRAIN } from "../train";
 
 /**
  * The generated `package.json`, read as a manifest rather than as text.
@@ -39,27 +39,50 @@ describe.each(variants())("$label", ({ spec }) => {
       agents: RUNTIME.agents,
       ai: RUNTIME.ai,
       "just-bash": RUNTIME["just-bash"],
-      "workers-ai-provider": RUNTIME["workers-ai-provider"],
-      "@ai-sdk/openai": RUNTIME["@ai-sdk/openai"],
       "@a2a-js/sdk": RUNTIME["@a2a-js/sdk"]
     });
   });
 
+  it("declares what its harness runs on, exactly where a pin is exact", () => {
+    const declared = deps(spec);
+    if (isCli(spec.harness)) {
+      // The sandbox's version is the `Dockerfile`'s shim tag, and the MCP
+      // server's the one `agents` admits: neither may float.
+      expect(declared).toMatchObject({
+        "@dynamicagents/agents-plugins": TRAIN.plugins,
+        "@cloudflare/sandbox": RUNTIME["@cloudflare/sandbox"],
+        "@modelcontextprotocol/server": RUNTIME["@modelcontextprotocol/server"]
+      });
+      expect(declared["@cloudflare/sandbox"]).toMatch(/^\d+\.\d+\.\d+$/);
+      expect(
+        (manifest(spec).devDependencies as Record<string, string>).esbuild
+      ).toBe(BUILD.esbuild);
+    } else {
+      // `src/model.ts` builds an `openai/*` model with it.
+      expect(declared["@ai-sdk/openai"]).toBe(RUNTIME["@ai-sdk/openai"]);
+    }
+  });
+
   it("declares `just-bash`, which no import of its own would ever reveal", () => {
     // Think reaches `agents/skills/runner`, which imports it, and both `agents`
-    // and `@cloudflare/computer` declare it as an optional peer — so nothing
+    // and `@cloudflare/computer` declare it as an optional peer, so nothing
     // installs it unless a manifest asks. A project that omits it builds only
     // while npm happens to pull a peer nobody named.
     expect(deps(spec)["just-bash"]).toBe(RUNTIME["just-bash"]);
   });
 
   it("leaves out what the agent has not earned", () => {
-    // `dependenciesFor()` is a function of the spec so that an uninstalled
-    // capability leaves no dependency behind.
+    // `dependenciesFor()` is a function of the spec so that what an agent does
+    // not run leaves no dependency behind.
+    const cli = isCli(spec.harness);
     expect("@dynamicagents/agents-plugins" in deps(spec)).toBe(
-      spec.capabilities.length > 0
+      cli || spec.capabilities.length > 0
     );
-    expect("zod" in deps(spec)).toBe(spec.subAgent);
+    expect("@cloudflare/sandbox" in deps(spec)).toBe(cli);
+    expect("@ai-sdk/openai" in deps(spec)).toBe(!cli);
+    expect("esbuild" in (manifest(spec).devDependencies as object)).toBe(cli);
+    expect("zod" in deps(spec)).toBe(false);
+    expect("workers-ai-provider" in deps(spec)).toBe(false);
   });
 
   it("keeps both dependency maps sorted, as npm would", () => {

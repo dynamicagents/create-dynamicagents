@@ -11,11 +11,10 @@ import type { AgentManifest } from "@dynamicagents/agents-core/a2a";
  * hand-declared, so a protocol field that gains a requirement fails the build
  * here instead of silently going unadvertised.
  *
- * **The skills are what this agent has.** Adding a capability in
- * `./plugins.ts`, or a sub-agent in `./children.ts`, means a skill here;
- * removing one means removing it. Each skill's `inputModes`, `outputModes` and
- * `securityRequirements` are empty, which means "inherit the card's" — the
- * default modes below, and the gate JWT.
+ * **The skills are what this agent has.** A capability that brings a skill
+ * brings it here, and removing the capability means removing it. Each skill's
+ * `inputModes`, `outputModes` and `securityRequirements` are empty, which means
+ * "inherit the card's": the default modes below, and the gate JWT.
  */
 export const manifest: AgentManifest = {
   // $block CARD_IDENTITY
