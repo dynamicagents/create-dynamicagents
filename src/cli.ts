@@ -264,11 +264,19 @@ async function blueprintPath(): Promise<string> {
   if (!interactive) stop(say.noBlueprint(harness));
   // Above the prompt rather than inside it, because clack's `text()` has no
   // help field.
-  log.info(say.blueprintHelp);
+  // A dry run writes nothing, so its empty answer is refused rather than a
+  // starter.
+  const dryRun = flags["dry-run"] === true;
+  log.info(dryRun ? say.blueprintHelpDryRun : say.blueprintHelp);
   const answer = answered(
     await text({
       message: say.askBlueprint,
-      placeholder: say.blueprintPlaceholder
+      ...(dryRun
+        ? {
+            validate: (value) =>
+              (value ?? "").trim() === "" ? say.dryRunNeedsBlueprint : undefined
+          }
+        : { placeholder: say.blueprintPlaceholder })
     })
   );
   const file = (answer ?? "").trim();

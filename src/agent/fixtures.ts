@@ -150,7 +150,9 @@ export const maximalBlueprint = (harness: Harness): Record<string, unknown> => {
               content:
                 "---\nname: cite-pages\ndescription: Cite the handbook page an answer comes from.\n---\n\nName the page, then quote it."
             },
-            { path: "pages.txt", content: "aGVsbG8=", encoding: "base64" }
+            { path: "pages.txt", content: "aGVsbG8=", encoding: "base64" },
+            // Line endings a resource may depend on, which a literal must keep.
+            { path: "codes.csv", content: "city,code\r\nLisbon,LIS\r\n" }
           ]
         }
       ],

@@ -9,6 +9,7 @@ import { KINDS, kindOf } from "./kinds";
 import {
   badArgument,
   blueprintHelp,
+  blueprintHelpDryRun,
   cannotWriteStarter,
   blueprintNotFound,
   blueprintProblems,
@@ -329,8 +330,10 @@ describe("the printed width", () => {
    */
   it("leaves clack's guide room in the help above a prompt", () => {
     const GUIDE = "│  ".length;
-    for (const line of blueprintHelp.split("\n")) {
-      expect(line.length + GUIDE, line).toBeLessThanOrEqual(PRINT_WIDTH);
+    for (const help of [blueprintHelp, blueprintHelpDryRun]) {
+      for (const line of help.split("\n")) {
+        expect(line.length + GUIDE, line).toBeLessThanOrEqual(PRINT_WIDTH);
+      }
     }
   });
 });

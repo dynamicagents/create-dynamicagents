@@ -231,6 +231,16 @@ export const blueprintHelp = [
   "every field explained, for you or an agent to fill in."
 ].join("\n");
 
+/** The same, in a dry run, which writes nothing: a starter included. */
+export const blueprintHelpDryRun = [
+  "A blueprint is a .jsonc file saying what the agent is: its name, its card,",
+  "its soul, its model. A dry run writes nothing, so name one for it to check.",
+  "Without `--dry-run`, an empty answer writes a starter to fill in."
+].join("\n");
+
+export const dryRunNeedsBlueprint =
+  "A dry run writes nothing, so it needs a blueprint to check.";
+
 export const confirmWrite = "Write it?";
 
 // --- the blueprint ----------------------------------------------------------

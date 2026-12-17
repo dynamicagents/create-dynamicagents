@@ -360,6 +360,7 @@ describe("validateTenant", () => {
       "double--dash",
       "1first",
       "release-2",
+      "a-2a",
       "create-a-2-a-worker",
       "with space",
       "a".repeat(TENANT_MAX + 1)
