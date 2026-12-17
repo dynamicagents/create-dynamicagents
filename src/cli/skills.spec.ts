@@ -58,6 +58,14 @@ beforeAll(() => {
   write(path.join(blueprints, "skills/gamma/SKILL.md"), skillMd("gamma"));
   write(path.join(blueprints, "skills/gamma/run.sh"), "#!/bin/sh\necho hi\n");
   chmodSync(path.join(blueprints, "skills/gamma/run.sh"), 0o755);
+  write(path.join(blueprints, "skills/gamma/.DS_Store"), "\u0000\u0001");
+  // A folder of skills, one of them marked internal, as `skills` reads it:
+  // hidden from a source taken whole, found when named.
+  write(path.join(blueprints, "pack/public/SKILL.md"), skillMd("public"));
+  write(
+    path.join(blueprints, "pack/internal-docs/SKILL.md"),
+    `---\nname: internal-docs\ndescription: Use it for the docs.\nmetadata:\n  internal: "true"\n---\n\nDocs.\n`
+  );
   // A skill the library takes and core refuses: a description past the
   // Agent Skills limit, which core's parser warns on.
   write(
@@ -99,6 +107,20 @@ describe("fetchSkills", () => {
         .map((file) => `${file.path}${file.executable ? " *" : ""}`)
         .sort()
     ).toEqual(["SKILL.md", "run.sh *"]);
+  });
+
+  it("finds an internal skill an entry names, and only then", async () => {
+    // As `skills add ./pack` and `skills add ./pack --skill internal-docs`.
+    const named = await fetch({ source: "./pack", skill: "internal-docs" });
+    expect(problems(named)).toEqual([]);
+    expect(named.ok && named.skills.map((skill) => skill.name)).toEqual([
+      "internal-docs"
+    ]);
+    const whole = await fetch({ source: "./pack" });
+    expect(problems(whole)).toEqual([]);
+    expect(whole.ok && whole.skills.map((skill) => skill.name)).toEqual([
+      "public"
+    ]);
   });
 
   it("fetches one skill of a repository, and locks it at its commit", async () => {

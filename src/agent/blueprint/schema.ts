@@ -167,6 +167,12 @@ const oneLine = (what: string) =>
     }
   });
 
+/**
+ * What the `skills` library reads as a pattern rather than a name (its
+ * `isSkillGlob`), which would select every skill it matches.
+ */
+const SKILL_PATTERN = /[*?[\]{}]|[!+@]\(/;
+
 const SKILL_SOURCE = z
   .strictObject({
     source: oneLine("where the skill is")
@@ -193,11 +199,17 @@ const SKILL_SOURCE = z
           "Where the skill is, in any form `npx skills add` takes: `owner/repo`, `owner/repo@skill`, a GitHub or GitLab URL (a folder's `/tree/<ref>/<path>` too), any git URL, or a folder on this machine, relative to this file, like `./skills/release-notes`. One from a repository is fetched as `npx skills add` fetches it, and `skills-lock.json` in the agent's folder records where from, so `npx skills update` updates it there. A folder is copied, and the project owns it from then on.",
         pattern: ONE_LINE.source
       }),
-    skill: oneLine("the skill's name").optional().meta({
-      description:
-        "Which skill, by its name, when the source holds more than one. Left out, the source holds exactly one.",
-      pattern: ONE_LINE.source
-    }),
+    skill: oneLine("the skill's name")
+      .refine((name) => !SKILL_PATTERN.test(name), {
+        error:
+          "One skill's name, not a pattern: `*` or a glob would take several. Add an entry for each one you want."
+      })
+      .optional()
+      .meta({
+        description:
+          "Which skill, by its name, when the source holds more than one: a name, not `*` or a glob. Left out, the source holds exactly one.",
+        pattern: ONE_LINE.source
+      }),
     ref: oneLine("a branch, tag or commit").optional().meta({
       description:
         "For a repository: the branch, tag or commit to fetch, and the one `npx skills update` follows. Left out, its default branch. A folder has none.",

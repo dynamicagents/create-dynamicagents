@@ -23,6 +23,20 @@ import type { McpServer, Skill } from "./spec";
 /** An agent's skills, from its folder: the `skills` CLI's `universal` target. */
 export const SKILLS_DIR = ".agents/skills";
 
+/**
+ * What an editor, an OS or a run of a script leaves in a skill's folder, which
+ * is not the skill's: never copied, embedded or committed. The generated
+ * `scripts/skills.mjs` and `.gitignore` skip the same names, and
+ * `./skills.spec.ts` holds them to this.
+ */
+export const LEFT_OUT: ReadonlySet<string> = new Set([
+  ".DS_Store",
+  "Thumbs.db",
+  ".git",
+  "__pycache__",
+  "node_modules"
+]);
+
 /** The `skills` CLI's lock, in the folder it treats as the project. */
 export const SKILLS_LOCK = "skills-lock.json";
 

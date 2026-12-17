@@ -202,6 +202,23 @@ describe("readBlueprint", () => {
     ).toEqual([]);
   });
 
+  it("takes one skill per entry, never a pattern", () => {
+    // `skills` reads `*` or a glob as every skill it matches.
+    const blueprint = blueprintFor("think", "support", false);
+    const skills = ["*", "cite-*", "{a,b}", "?ite"].map((skill) => ({
+      source: "acme/skills",
+      skill
+    }));
+    expect(
+      paths(
+        problemsOf({
+          ...blueprint,
+          definition: { soul: "You answer.", skills, mcpServers: [] }
+        })
+      )
+    ).toEqual(skills.map((_, i) => `definition.skills[${i}].skill`));
+  });
+
   it("takes an effort on think only for an openai model", () => {
     const blueprint = blueprintFor("think", "support", false);
     expect(

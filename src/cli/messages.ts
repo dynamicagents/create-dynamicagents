@@ -367,6 +367,10 @@ export const skillNotThere = (
   names: readonly string[]
 ): string => `No skill named \`${skill}\` there. It holds ${nameList(names)}.`;
 
+/** An entry the library took as more than one skill. */
+export const skillNotOne = (names: readonly string[]): string =>
+  `It installed ${nameList(names)}: an entry is one skill. Name one, and add an entry for each other one you want.`;
+
 /** Two entries arrived at one skill. */
 export const skillTwice = (name: string, first: number): string =>
   `This is \`${name}\` again, which \`definition.skills[${first}]\` already is. List each skill once.`;

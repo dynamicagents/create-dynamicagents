@@ -27,6 +27,7 @@ import type { Found } from "../agent/blueprint/read";
 import type { SkillEntry } from "../agent/blueprint/schema";
 import type { FetchedSkills } from "../agent/blueprint/to-spec";
 import {
+  LEFT_OUT,
   SKILLS_DIR,
   SKILLS_LOCK,
   definitionTooBig,
@@ -92,10 +93,15 @@ async function install(
         )
       });
     };
+    const named = entry.skill?.trim();
+    // A skill an entry names is found even if marked internal, as
+    // `skills add --skill` finds it; one it leaves to the source is not.
+    const includeInternal = named !== undefined;
     let handle: SkillSource;
     try {
       handle = await resolveSource(source, {
         cwd: from,
+        includeInternal,
         ...(ref === undefined ? {} : { ref })
       });
     } catch (err) {
@@ -104,8 +110,7 @@ async function install(
     }
     try {
       const held = handle.skills.map((skill) => skill.name);
-      const wanted =
-        entry.skill?.trim() ?? (held.length === 1 ? held[0] : undefined);
+      const wanted = named ?? (held.length === 1 ? held[0] : undefined);
       if (wanted === undefined) {
         problems.push({
           path: at(i, "source"),
@@ -121,6 +126,7 @@ async function install(
           agents: ["universal"],
           mode: "copy",
           lockfile: handle.source.type !== "local",
+          includeInternal,
           telemetry: false,
           symlinks: "reject",
           duplicates: "error"
@@ -141,7 +147,16 @@ async function install(
         continue;
       }
       const [failed] = result.failed;
-      const [installed] = result.installed;
+      const [installed, ...more] = result.installed;
+      if (installed !== undefined && more.length > 0) {
+        problems.push({
+          path: at(i, "skill"),
+          message: say.skillNotOne(
+            result.installed.map((skill) => path.basename(skill.path))
+          )
+        });
+        continue;
+      }
       if (failed !== undefined || installed === undefined) {
         problems.push({
           path: at(i),
@@ -182,6 +197,7 @@ async function install(
 async function filesIn(root: string, rel = ""): Promise<SkillFile[]> {
   const files: SkillFile[] = [];
   for (const name of await readdir(path.join(root, rel))) {
+    if (LEFT_OUT.has(name)) continue;
     const relPath = rel === "" ? name : `${rel}/${name}`;
     const full = path.join(root, relPath);
     const info = await lstat(full);
