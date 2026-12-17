@@ -30,21 +30,33 @@ jobs:
     timeout-minutes: 30
     runs-on: ubuntu-24.04
     strategy:
-      # One harness failing says nothing about the others.
+      # One leg failing says nothing about the others.
       fail-fast: false
       matrix:
+        # Per harness, the starter as handed over with its capability on, and
+        # one leg turning every other choice the starter offers: the capability
+        # off, no effort, a named instance, a skill and an MCP server. The
+        # second leg's tenant is the harness's own name, which the templates'
+        # imports would take but for their aliases.
         include:
-          # Each harness once, with the capability it offers on one of them, so
-          # every template and every region is written by some leg.
           - harness: think
             tenant: support
-            capability: --browser
+            fill: --browser
+          - harness: think
+            tenant: think
+            fill: --no-effort --skill --mcp
           - harness: claude-code
             tenant: release-notes
-            capability: --github
+            fill: --github
+          - harness: claude-code
+            tenant: claude-code
+            fill: --no-effort --instance standard-1 --skill --mcp
           - harness: codex
             tenant: support
-            capability: ""
+            fill: --github
+          - harness: codex
+            tenant: codex
+            fill: --no-effort --instance standard-1 --skill --mcp
     steps:
       - uses: actions/checkout@v7
         with:
@@ -71,7 +83,7 @@ jobs:
           run() { npm exec --yes --package="$tarball" -- create-dynamicagents "$@"; }
           run agent ${{ matrix.harness }} --init-blueprint
           node "$fill" agent.${{ matrix.harness }}.blueprint.jsonc \
-            ${{ matrix.tenant }} ${{ matrix.capability }}
+            ${{ matrix.tenant }} ${{ matrix.fill }}
           run agent ${{ matrix.harness }} project \
             --blueprint agent.${{ matrix.harness }}.blueprint.jsonc --yes
 

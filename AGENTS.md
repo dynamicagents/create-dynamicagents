@@ -280,8 +280,9 @@ cd /tmp/demo && npm run check && npm test
 npx wrangler deploy --dry-run --outdir dist   # builds the image: Docker
 ```
 
-`.github/workflows/scaffold.yml` runs exactly that on every pull request, one leg
-per harness, with core and plugins installed from their default branches. The train releases in
+`.github/workflows/scaffold.yml` runs exactly that on every pull request, two legs
+per harness, the second turning every choice the starter offers (the fill script
+takes each as a flag), with core and plugins installed from their default branches. The train releases in
 order — core, then plugins, then this package — so those tips are the contracts
 the templates are written against, and what a user installs once this publishes.
 
