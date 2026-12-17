@@ -3,9 +3,10 @@
  * what it takes, and a placeholder wherever only its author can say what goes.
  *
  * Written for whoever fills it in, and that is as often a coding agent as a
- * person, so nothing about it is left to a default: an agent reading this file
- * sees every field it can set and what each one means, without the schema or
- * this package's source. The comments are the schema's own descriptions
+ * person, so an agent reading this file sees every field it can set and what
+ * each one means, without the schema or this package's source. A field there
+ * only to override a default is not written, and is said in a comment where it
+ * would go instead. The comments are the schema's own descriptions
  * (`./schema.ts`), printed from its JSON Schema, so the two cannot disagree.
  *
  * A starter is never valid as written: `./read.ts` refuses each placeholder by
@@ -62,11 +63,7 @@ export function starterValue(
     }
   };
   if (harness === "think") {
-    return {
-      ...common,
-      capabilities: { browser: false },
-      compaction: { afterTokens: 100_000, keepRecentTokens: 20_000 }
-    };
+    return { ...common, capabilities: { browser: false } };
   }
   return {
     ...common,
@@ -148,6 +145,9 @@ function shape(schema: Schema, indent: number, hang: number): string[] {
         hang
       )
     );
+    if (property.properties !== undefined) {
+      lines.push(...shape(property, indent, hang + 2));
+    }
     const items = property.items;
     if (items?.properties !== undefined) {
       lines.push(
@@ -202,5 +202,16 @@ function printValue(value: unknown, schema: Schema, indent: number): string {
     );
     return lines.join("\n");
   });
-  return `{\n${entries.join(",\n")}\n${pad}}`;
+  // An optional field the starter leaves out, there only to override a
+  // default, is said where it would go, with its own fields.
+  const required = new Set(schema.required ?? []);
+  const absent = Object.entries(schema.properties)
+    .filter(([key]) => !(key in record) && !required.has(key))
+    .map(([key, property]) =>
+      [
+        ...(indent === 0 ? [""] : []),
+        ...shape({ properties: { [key]: property } }, indent + 2, 0)
+      ].join("\n")
+    );
+  return `{\n${[entries.join(",\n"), ...absent].join("\n")}\n${pad}}`;
 }

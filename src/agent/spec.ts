@@ -81,6 +81,25 @@ export type ContainerInstance =
   | "standard-4"
   | { vcpu: number; memoryMib: number; diskMb: number };
 
+/** When a `think` agent's conversation compacts, in tokens. */
+export interface Compaction {
+  /** Compact once the conversation's estimate passes this. */
+  afterTokens: number;
+  /** The recent tail a compaction keeps word for word. */
+  keepRecentTokens: number;
+}
+
+/**
+ * What a `think` agent compacts at where its blueprint says nothing.
+ * `afterTokens` stays under the context window of every model `MODELS.think`
+ * recommends (`../train.ts`), or a conversation overflows before it compacts.
+ * The tail is the one Looping-AI/coding-agents keeps.
+ */
+export const COMPACTION_DEFAULTS: Compaction = {
+  afterTokens: 400_000,
+  keepRecentTokens: 12_000
+};
+
 export interface AgentSpec {
   /**
    * The tenant id: a **public identifier**. A gate registers against it and it
@@ -108,8 +127,11 @@ export interface AgentSpec {
   capabilities: readonly Capability[];
   /** A CLI harness's container size. */
   instance?: ContainerInstance;
-  /** When a `think` agent's conversation compacts. */
-  compaction?: { afterTokens: number; keepRecentTokens: number };
+  /**
+   * When a `think` agent's conversation compacts: what its blueprint changed of
+   * `COMPACTION_DEFAULTS`.
+   */
+  compaction?: Partial<Compaction>;
 }
 
 /**

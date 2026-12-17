@@ -56,10 +56,7 @@ export function blueprintFor(
       ...("effort" in model ? { effort: model.effort } : {})
     },
     ...(harness === "think"
-      ? {
-          capabilities: { browser: capability },
-          compaction: { afterTokens: 100_000, keepRecentTokens: 20_000 }
-        }
+      ? { capabilities: { browser: capability } }
       : {
           capabilities: { github: capability },
           container: { instance: { vcpu: 2, memoryMib: 6144, diskMb: 8000 } }

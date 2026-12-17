@@ -105,6 +105,16 @@ describe.each(HARNESSES)("the %s starter", (harness) => {
     expect(missing).toEqual([]);
   });
 
+  it("writes no field that is there only to override a default", () => {
+    const read = readBlueprint(filled(harness), { kind: "agent", harness });
+    expect(read.ok && "compaction" in read.blueprint).toBe(false);
+    if (harness === "think") {
+      expect(commentText(starter)).toContain(
+        "compaction (optional): When the conversation compacts."
+      );
+    }
+  });
+
   it("tells whoever fills it in how to create from it", () => {
     expect(starter).toContain(
       `npm create dynamicagents@latest agent ${harness} -- --blueprint ${starterFile("agent", harness)}`

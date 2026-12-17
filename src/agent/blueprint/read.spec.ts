@@ -226,6 +226,29 @@ describe("readBlueprint", () => {
     ).toEqual(["compaction.keepRecentTokens"]);
   });
 
+  it("leaves compaction to its defaults, field by field", () => {
+    const blueprint = blueprintFor("think", "support", false);
+    for (const compaction of [undefined, {}, { afterTokens: 500_000 }]) {
+      expect(problemsOf({ ...blueprint, compaction })).toEqual([]);
+    }
+  });
+
+  it("holds a compaction field it changes against the default it left", () => {
+    const blueprint = blueprintFor("think", "support", false);
+    const after = problemsOf({
+      ...blueprint,
+      compaction: { afterTokens: 10_000 }
+    });
+    expect(paths(after)).toEqual(["compaction.afterTokens"]);
+    expect(after[0]!.message).toContain("12,000 when left out");
+    const keep = problemsOf({
+      ...blueprint,
+      compaction: { keepRecentTokens: 400_000 }
+    });
+    expect(paths(keep)).toEqual(["compaction.keepRecentTokens"]);
+    expect(keep[0]!.message).toContain("400,000 when left out");
+  });
+
   it("says when a field is missing rather than wrong", () => {
     const { model: _model, ...rest } = blueprintFor("codex", "support", false);
     const problems = problemsOf(rest);

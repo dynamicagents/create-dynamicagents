@@ -1,5 +1,5 @@
 import { MODELS_URL } from "../../../train";
-import type { AgentSpec } from "../../spec";
+import { COMPACTION_DEFAULTS, type AgentSpec } from "../../spec";
 import { render } from "../render";
 import { assigned } from "../text";
 import source from "./config.ts.tpl";
@@ -10,10 +10,7 @@ export const grouped = (value: number): string =>
 
 /** `<dir>/config.ts` on `think`: the numbers only a deploy changes. */
 export function thinkConfigTs(spec: AgentSpec): string {
-  const compaction = spec.compaction ?? {
-    afterTokens: 100_000,
-    keepRecentTokens: 20_000
-  };
+  const compaction = { ...COMPACTION_DEFAULTS, ...spec.compaction };
   return render(source, {
     tokens: {
       MODELS_URL,

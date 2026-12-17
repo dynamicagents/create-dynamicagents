@@ -9,7 +9,13 @@ import {
 } from "./fixtures";
 import type { FetchedSkills } from "./blueprint/to-spec";
 import { names } from "./names";
-import { HARNESSES, isCli, type Harness } from "./spec";
+import {
+  COMPACTION_DEFAULTS,
+  HARNESSES,
+  isCli,
+  type Compaction,
+  type Harness
+} from "./spec";
 
 /**
  * Every value a blueprint holds arrives in the project it generates, as that
@@ -103,7 +109,14 @@ const BLUEPRINTS: {
       blueprint: maximalBlueprint(harness),
       fetched: MAXIMAL_SKILLS
     }
-  ])
+  ]),
+  {
+    label: "think, one compaction field changed",
+    blueprint: {
+      ...blueprintFor("think", "support", false),
+      compaction: { keepRecentTokens: 7_890 }
+    }
+  }
 ];
 
 interface Card {
@@ -222,9 +235,9 @@ describe.each(BLUEPRINTS)("$label", ({ blueprint, fetched }) => {
       const container = blueprint.container as { instance: unknown };
       expect(read(config, "INSTANCE")).toEqual(container.instance);
     } else {
-      const compaction = blueprint.compaction as {
-        afterTokens: number;
-        keepRecentTokens: number;
+      const compaction = {
+        ...COMPACTION_DEFAULTS,
+        ...(blueprint.compaction as Partial<Compaction> | undefined)
       };
       expect(read(config, "COMPACT_AFTER_TOKENS")).toBe(compaction.afterTokens);
       expect(read(config, "KEEP_RECENT_TOKENS")).toBe(

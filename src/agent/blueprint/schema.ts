@@ -25,7 +25,7 @@ import {
   TENANT_RE,
   validateTenant
 } from "../names";
-import { HARNESSES, type Harness } from "../spec";
+import { COMPACTION_DEFAULTS, HARNESSES, type Harness } from "../spec";
 import {
   DESCRIPTION_MAX,
   ONE_LINE,
@@ -374,28 +374,59 @@ const MODEL = {
   })
 } as const;
 
+/** A token count as a person reads it: `400,000`. */
+const tokens = (count: number): string => count.toLocaleString("en-US");
+
 const COMPACTION = z
   .strictObject({
-    afterTokens: z.number().int().positive().meta({
-      description:
-        "Compact the conversation once it passes this many tokens: a long history is re-sent on every call of a turn."
-    }),
-    keepRecentTokens: z.number().int().positive().meta({
-      description:
-        "How much of the most recent conversation a compaction keeps word for word. Less than `afterTokens`."
-    })
+    afterTokens: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .meta({
+        description: `Compact the conversation once it passes this many tokens: a long history is re-sent on every call of a turn. Keep it under the model's context window. Left out, ${tokens(COMPACTION_DEFAULTS.afterTokens)}.`,
+        default: COMPACTION_DEFAULTS.afterTokens
+      }),
+    keepRecentTokens: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .meta({
+        description: `How much of the most recent conversation a compaction keeps word for word. Less than \`afterTokens\`. Left out, ${tokens(COMPACTION_DEFAULTS.keepRecentTokens)}.`,
+        default: COMPACTION_DEFAULTS.keepRecentTokens
+      })
   })
   .superRefine((compaction, ctx) => {
-    if (compaction.keepRecentTokens >= compaction.afterTokens) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["keepRecentTokens"],
-        message:
-          "Less than `afterTokens`, or every compaction keeps everything."
-      });
-    }
+    const { afterTokens, keepRecentTokens } = {
+      ...COMPACTION_DEFAULTS,
+      ...compaction
+    };
+    if (keepRecentTokens < afterTokens) return;
+    // Said at the field the blueprint wrote, against the default it did not.
+    ctx.addIssue(
+      compaction.keepRecentTokens === undefined
+        ? {
+            code: "custom",
+            path: ["afterTokens"],
+            message: `More than \`keepRecentTokens\`, which is ${tokens(keepRecentTokens)} when left out, or every compaction keeps everything.`
+          }
+        : {
+            code: "custom",
+            path: ["keepRecentTokens"],
+            message:
+              compaction.afterTokens === undefined
+                ? `Less than \`afterTokens\`, which is ${tokens(afterTokens)} when left out, or every compaction keeps everything.`
+                : "Less than `afterTokens`, or every compaction keeps everything."
+          }
+    );
   })
-  .meta({ description: "When the conversation compacts." });
+  .optional()
+  .meta({
+    description:
+      "When the conversation compacts. Leave it out for the defaults, and add a field only to change it."
+  });
 
 const INSTANCE = z
   .union([

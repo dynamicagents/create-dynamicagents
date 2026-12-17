@@ -205,27 +205,25 @@
       "description": "What it can do beyond its own workspace."
     },
     "compaction": {
+      "description": "When the conversation compacts. Leave it out for the defaults, and add a field only to change it.",
       "type": "object",
       "properties": {
         "afterTokens": {
+          "description": "Compact the conversation once it passes this many tokens: a long history is re-sent on every call of a turn. Keep it under the model's context window. Left out, 400,000.",
+          "default": 400000,
           "type": "integer",
           "exclusiveMinimum": 0,
-          "maximum": 9007199254740991,
-          "description": "Compact the conversation once it passes this many tokens: a long history is re-sent on every call of a turn."
+          "maximum": 9007199254740991
         },
         "keepRecentTokens": {
+          "description": "How much of the most recent conversation a compaction keeps word for word. Less than `afterTokens`. Left out, 12,000.",
+          "default": 12000,
           "type": "integer",
           "exclusiveMinimum": 0,
-          "maximum": 9007199254740991,
-          "description": "How much of the most recent conversation a compaction keeps word for word. Less than `afterTokens`."
+          "maximum": 9007199254740991
         }
       },
-      "required": [
-        "afterTokens",
-        "keepRecentTokens"
-      ],
-      "additionalProperties": false,
-      "description": "When the conversation compacts."
+      "additionalProperties": false
     }
   },
   "required": [
@@ -235,8 +233,7 @@
     "definition",
     "harness",
     "model",
-    "capabilities",
-    "compaction"
+    "capabilities"
   ],
   "additionalProperties": false,
   "title": "A Dynamic Agent on think"
