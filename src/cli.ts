@@ -230,18 +230,21 @@ const harness: Harness = (
  */
 async function writeStarter(dir: string): Promise<never> {
   const file = say.starterPath(dir, harness);
-  await mkdir(path.dirname(path.resolve(process.cwd(), file)), {
-    recursive: true
-  });
   try {
+    await mkdir(path.dirname(path.resolve(process.cwd(), file)), {
+      recursive: true
+    });
     // `wx`: created here or refused, in one call, so a blueprint that
     // appeared since anybody looked is never truncated.
     await writeFile(file, starterBlueprint(harness, version), { flag: "wx" });
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "EEXIST") {
+    const { code, message } = err as NodeJS.ErrnoException;
+    // From the write: `mkdir` answers EEXIST only through `recursive`'s
+    // refusal of a file where a folder goes, which is said as a failure.
+    if (code === "EEXIST" && (err as { syscall?: string }).syscall === "open") {
       stop(say.starterExists(file));
     }
-    throw err;
+    stop(say.cannotWriteStarter(file, message));
   }
   note(say.starterWritten(file, harness), "Next");
   outro(say.starterOutro);

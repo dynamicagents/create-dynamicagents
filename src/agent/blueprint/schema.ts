@@ -22,10 +22,18 @@ import {
   parseSkillName,
   parseSkillResourcePath
 } from "agents/skills";
-import { MODEL_ID_RE, PROVIDER_MODEL_ID_RE, validateTenant } from "../names";
+import {
+  MODEL_ID_RE,
+  PROVIDER_MODEL_ID_RE,
+  TENANT_MAX,
+  TENANT_MIN,
+  TENANT_RE,
+  validateTenant
+} from "../names";
 import { HARNESSES, type Harness } from "../spec";
 import {
   DESCRIPTION_MAX,
+  ONE_LINE,
   PLACEHOLDER,
   lineBreakProblem,
   oneLineProblem
@@ -59,15 +67,22 @@ const NAME = authored("this agent's tenant id")
   })
   .meta({
     description:
-      "The tenant id: lowercase words joined by single dashes, 2 to 32 characters, like `support` or `release-notes`. The Worker, the directory, every class and binding, and the id a gate registers the agent under derive from it, so it is awkward to change later."
+      "The tenant id: lowercase words joined by single dashes, 2 to 32 characters, like `support` or `release-notes`. The Worker, the directory, every class and binding, and the id a gate registers the agent under derive from it, so it is awkward to change later.",
+    // For an editor, which reads no refinement: the same rule's first half.
+    pattern: TENANT_RE.source,
+    minLength: TENANT_MIN,
+    maxLength: TENANT_MAX
   });
+
+/** A card skill's id, as the card takes one. */
+const CARD_SKILL_ID = /^[a-z0-9][a-z0-9-]*$/;
 
 const CARD_SKILL = z
   .strictObject({
     id: authored("the skill's id")
       .superRefine((value, ctx) => {
         if (value.trim().startsWith(PLACEHOLDER) || value.trim() === "") return;
-        if (!/^[a-z0-9][a-z0-9-]*$/.test(value)) {
+        if (!CARD_SKILL_ID.test(value)) {
           ctx.addIssue({
             code: "custom",
             message:
@@ -77,7 +92,8 @@ const CARD_SKILL = z
       })
       .meta({
         description:
-          "Unique on the card: lowercase letters, digits and dashes, like `answer-questions`."
+          "Unique on the card: lowercase letters, digits and dashes, like `answer-questions`.",
+        pattern: CARD_SKILL_ID.source
       }),
     name: authored("the skill's name").meta({
       description: "What the skill is called, in a few words."
@@ -105,7 +121,8 @@ const CARD = z
       })
       .meta({
         description:
-          "The name a gate shows for this agent, on one line, like `Support Agent`."
+          "The name a gate shows for this agent, on one line, like `Support Agent`.",
+        pattern: ONE_LINE.source
       }),
     description: authored("one line saying what the agent does")
       .superRefine((value, ctx) => {
@@ -115,7 +132,9 @@ const CARD = z
         }
       })
       .meta({
-        description: `One line, up to ${DESCRIPTION_MAX} characters, saying what the agent does. It goes on the card and in the deployment's stub card.`
+        description: `One line, up to ${DESCRIPTION_MAX} characters, saying what the agent does. It goes on the card and in the deployment's stub card.`,
+        pattern: ONE_LINE.source,
+        maxLength: DESCRIPTION_MAX
       }),
     skills: z
       .array(CARD_SKILL)

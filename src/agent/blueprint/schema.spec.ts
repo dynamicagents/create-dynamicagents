@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { Validator, type Schema } from "@cfworker/json-schema";
+import { blueprintFor } from "../fixtures";
 import { HARNESSES } from "../spec";
+import { readBlueprint } from "./read";
 import { jsonSchemaOf, SCHEMA_FILES } from "./schema";
 
 /**
@@ -46,5 +49,54 @@ describe("the schemas", () => {
       walk(jsonSchemaOf(harness), "");
       expect(undescribed, harness).toEqual([]);
     }
+  });
+});
+
+describe.each(HARNESSES)("what an editor checks on %s", (harness) => {
+  /**
+   * An editor reads the published schema and no refinement, so it shows less
+   * than `--dry-run` does. What it must never do is show a field clean that
+   * the CLI then refuses for a rule of that field alone.
+   */
+  const validator = new Validator(
+    jsonSchemaOf(harness) as Schema,
+    "2020-12",
+    false
+  );
+  const base = blueprintFor(harness, "support", false);
+  const card = base.card as Record<string, unknown>;
+  const skill = (card.skills as Record<string, unknown>[])[0]!;
+  const refusedByBoth = (blueprint: Record<string, unknown>) => ({
+    cli: readBlueprint(JSON.stringify(blueprint), { kind: "agent", harness })
+      .ok,
+    editor: validator.validate(blueprint).valid
+  });
+
+  it("takes a filled-in blueprint, as the CLI does", () => {
+    expect(refusedByBoth(base)).toEqual({ cli: true, editor: true });
+  });
+
+  it.each([
+    ["a tenant id with a capital", { name: "Support" }],
+    ["a tenant id too short", { name: "a" }],
+    ["a tenant id too long", { name: "a".repeat(33) }],
+    ["a display name on two lines", { card: { ...card, displayName: "A\nB" } }],
+    [
+      "a description on two lines",
+      { card: { ...card, description: "One.\nTwo." } }
+    ],
+    [
+      "a description too long",
+      { card: { ...card, description: "a".repeat(201) } }
+    ],
+    [
+      "a card skill id with a space",
+      { card: { ...card, skills: [{ ...skill, id: "answer questions" }] } }
+    ]
+  ])("refuses %s, as the CLI does", (_, change) => {
+    expect(refusedByBoth({ ...base, ...change })).toEqual({
+      cli: false,
+      editor: false
+    });
   });
 });

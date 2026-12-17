@@ -63,6 +63,49 @@ describe("readBlueprint", () => {
     expect(problems[0]!.message).toContain("--init-blueprint");
   });
 
+  it("names a harness it does not have as that, not as one to run", () => {
+    const problems = problemsOf(
+      { ...blueprintFor("think", "support", false), harness: "Think" },
+      "think"
+    );
+    expect(paths(problems)).toEqual(["harness"]);
+    expect(problems[0]!.message).toContain("`Think` is not a harness");
+    expect(problems[0]!.message).not.toContain("Run it with");
+  });
+
+  it("reads a file that starts with a byte order mark", () => {
+    const text = `﻿${JSON.stringify(blueprintFor("think", "support", false))}`;
+    expect(readBlueprint(text, { kind: "agent", harness: "think" }).ok).toBe(
+      true
+    );
+  });
+
+  it("refuses a key set twice, at the one that would win", () => {
+    const blueprint = JSON.stringify(
+      blueprintFor("think", "support", false),
+      null,
+      2
+    );
+    // The last one is what a parse keeps, valid or not, so both orders fail.
+    for (const [first, second] of [
+      ["support", "Support Bot"],
+      ["Support Bot", "support"]
+    ]) {
+      const text = blueprint.replace(
+        '  "name": "support",',
+        `  "name": ${JSON.stringify(first)},\n  "name": ${JSON.stringify(second)},`
+      );
+      const read = readBlueprint(text, { kind: "agent", harness: "think" });
+      expect(read.ok).toBe(false);
+      const twice = read.ok
+        ? undefined
+        : read.problems.find((problem) =>
+            /more than once/.test(problem.message)
+          );
+      expect(twice).toMatchObject({ path: "name", line: 5, column: 3 });
+    }
+  });
+
   it("names a key it does not take, at the key", () => {
     // A capability on the wrong harness is one: `github` is a CLI's.
     const blueprint = blueprintFor("think", "support", false);

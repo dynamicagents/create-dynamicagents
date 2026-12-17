@@ -72,6 +72,8 @@ export type Flags = ReturnType<typeof parse>["values"];
 export type Trouble =
   /** Flags this does not take, spelled as they were typed. */
   | { unknown: readonly string[] }
+  /** Flags `--init-blueprint` would ignore: it writes a starter and stops. */
+  | { beside: readonly string[] }
   /** Node's own diagnosis, which for every other mistake is accurate. */
   | { message: string };
 
@@ -132,5 +134,13 @@ export function read(args: readonly string[]): Read {
   }
   if (values.help === true) return { want: "help" };
   if (values.version === true) return { want: "version" };
+  if (values["init-blueprint"] !== undefined) {
+    // Refused rather than ignored: each of these says the run should do more
+    // than write a starter, and silently doing less is the surprise.
+    const beside = (["blueprint", "dir", "dry-run"] as const)
+      .filter((name) => values[name] !== undefined)
+      .map((name) => `--${name}`);
+    if (beside.length > 0) return { want: "trouble", trouble: { beside } };
+  }
   return { want: "run", flags: values, positionals };
 }

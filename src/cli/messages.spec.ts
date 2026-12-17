@@ -9,6 +9,7 @@ import { KINDS, kindOf } from "./kinds";
 import {
   badArgument,
   blueprintHelp,
+  cannotWriteStarter,
   blueprintNotFound,
   blueprintProblems,
   finishByHand,
@@ -23,6 +24,7 @@ import {
   starterExists,
   starterPath,
   starterWritten,
+  shellWord,
   tree,
   unknownHarness,
   unknownKind,
@@ -416,6 +418,33 @@ describe("the blueprint", () => {
     expect(starterPath("blueprints/", "codex")).toBe(
       "blueprints/agent.codex.blueprint.jsonc"
     );
+    // An empty folder is this one, never the root.
+    expect(starterPath("", "think")).toBe("agent.think.blueprint.jsonc");
+    expect(
+      cannotWriteStarter("x/agent.think.blueprint.jsonc", "EEXIST")
+    ).toContain("EEXIST");
+  });
+
+  it("prints a path as one word of the shell it is copied into", () => {
+    expect(shellWord("blueprints/agent.think.blueprint.jsonc", "linux")).toBe(
+      "blueprints/agent.think.blueprint.jsonc"
+    );
+    expect(shellWord("my dir/agent.jsonc", "darwin")).toBe(
+      "'my dir/agent.jsonc'"
+    );
+    expect(shellWord("it's/a.jsonc", "linux")).toBe("'it'\\''s/a.jsonc'");
+    expect(shellWord("C:\\My Agents\\a.jsonc", "win32")).toBe(
+      '"C:\\My Agents\\a.jsonc"'
+    );
+    expect(
+      starterWritten("my dir/agent.think.blueprint.jsonc", "think")
+    ).toContain("--blueprint 'my dir/agent.think.blueprint.jsonc'");
+  });
+
+  it("names the flags --init-blueprint takes none of", () => {
+    const text = badArgument({ beside: ["--blueprint", "--dry-run"] });
+    expect(text).toContain("`--blueprint` or `--dry-run`");
+    expect(text).toMatch(/writes a starter and stops/);
   });
 
   it("says what to do with a starter, and never overwrites one", () => {

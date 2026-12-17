@@ -102,11 +102,15 @@ told apart by `cli/kinds.ts`), and `container/` a CLI project's image.
 An agent is created from a blueprint file, JSONC, and nothing about it is asked
 one question at a time: the CLI asks the kind, the harness and the file's path,
 and everything else is in the file. `blueprint/schema.ts` declares it once, per
-kind and harness, in zod, and three readers take it from there, so they cannot
-disagree: `z.toJSONSchema()` writes the published `schemas/*.schema.json` that a
+kind and harness, in zod, and three readers take it from there:
+`z.toJSONSchema()` writes the published `schemas/*.schema.json` that a
 blueprint's `$schema` names (`npm run schemas`, held current by `schema.spec.ts`),
 `blueprint/starter.ts` prints each field's description as its comment in the
-starter, and `blueprint/read.ts` validates with it. A blueprint is filled in by
+starter, and `blueprint/read.ts` validates with it. A rule a JSON Schema can
+state reaches the schema file, through a check or through `.meta()` from the
+constant the refinement reads; what only a refinement can say, a relation
+between fields or a `SKILL.md` parsed by `agents/skills`, is the validator's
+alone, so an editor shows less than `--dry-run` does and never more. A blueprint is filled in by
 people and by coding agents alike, which is what the starter is written for:
 every field in it, a comment on each, a placeholder the reader refuses by name,
 and every problem reported at once with its line and column.

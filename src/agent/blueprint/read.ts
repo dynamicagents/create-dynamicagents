@@ -19,8 +19,13 @@ import {
   type ParseError
 } from "jsonc-parser";
 import type { z } from "zod";
-import type { Harness } from "../spec";
-import { agentSchema, type AgentBlueprint, type BlueprintKind } from "./schema";
+import { HARNESSES, type Harness } from "../spec";
+import {
+  KINDS,
+  agentSchema,
+  type AgentBlueprint,
+  type BlueprintKind
+} from "./schema";
 
 /** One thing wrong with a blueprint, and where. */
 export interface Problem {
@@ -45,8 +50,11 @@ export interface Expected {
 export const formatProblem = (file: string, problem: Problem): string =>
   `${file}:${problem.line}:${problem.column} ${problem.path === "" ? "" : `${problem.path}: `}${problem.message}`;
 
-/** Read `text` as a blueprint for what `expected` names. */
-export function readBlueprint(text: string, expected: Expected): BlueprintRead {
+/** Read `file` as a blueprint for what `expected` names. */
+export function readBlueprint(file: string, expected: Expected): BlueprintRead {
+  // A byte order mark, which some Windows editors write first, is no part of
+  // the JSON, and an editor counts no column for it.
+  const text = file.startsWith("\uFEFF") ? file.slice(1) : file;
   const errors: ParseError[] = [];
   const tree = parseTree(text, errors, {
     allowTrailingComma: true,
@@ -98,13 +106,54 @@ export function readBlueprint(text: string, expected: Expected): BlueprintRead {
   const parsed = agentSchema(expected.harness).safeParse(record, {
     reportInput: true
   });
-  if (parsed.success) return { ok: true, blueprint: parsed.data };
-  return {
-    ok: false,
-    problems: parsed.error.issues
-      .flatMap((issue) => problemsOf(issue, tree, place))
-      .sort((a, b) => a.line - b.line || a.column - b.column)
-  };
+  const problems = [
+    ...setTwice(tree, [], place),
+    ...(parsed.success
+      ? []
+      : parsed.error.issues.flatMap((issue) => problemsOf(issue, tree, place)))
+  ].sort((a, b) => a.line - b.line || a.column - b.column);
+  if (parsed.success && problems.length === 0) {
+    return { ok: true, blueprint: parsed.data };
+  }
+  return { ok: false, problems };
+}
+
+/**
+ * Every key an object in the file sets more than once, at each later one. A
+ * parse keeps the last and says nothing, so the value somebody is looking at
+ * may not be the one read.
+ */
+function setTwice(
+  node: Node,
+  path: readonly PropertyKey[],
+  place: Place
+): Problem[] {
+  if (node.type === "array") {
+    return (node.children ?? []).flatMap((child, i) =>
+      setTwice(child, [...path, i], place)
+    );
+  }
+  if (node.type !== "object") return [];
+  const seen = new Set<string>();
+  return (node.children ?? []).flatMap((property) => {
+    const [key, value] = property.children ?? [];
+    if (key === undefined) return [];
+    const name = String(key.value);
+    const twice: Problem[] = seen.has(name)
+      ? [
+          {
+            path: pathText([...path, name]),
+            ...place(property.offset),
+            message: "Set more than once. Keep one: only the last is read."
+          }
+        ]
+      : [];
+    seen.add(name);
+    return [
+      ...twice,
+      ...(value === undefined ? [] : setTwice(value, [...path, name], place))
+    ];
+  });
 }
 
 /**
@@ -116,19 +165,21 @@ function mismatchOf(
   record: Record<string, unknown>,
   expected: Expected
 ): { key: string; message: string } | undefined {
-  if (typeof record.kind === "string" && record.kind !== expected.kind) {
+  const { kind, harness } = record;
+  if (typeof kind === "string" && kind !== expected.kind) {
     return {
       key: "kind",
-      message: `This blueprint creates a \`${record.kind}\`, and this command creates an \`${expected.kind}\`.`
+      message: (KINDS as readonly string[]).includes(kind)
+        ? `This blueprint creates a \`${kind}\`, and this command creates an \`${expected.kind}\`.`
+        : `\`${kind}\` is not something this creates. This command creates an \`${expected.kind}\`, so its blueprint says \`"kind": "${expected.kind}"\`.`
     };
   }
-  if (
-    typeof record.harness === "string" &&
-    record.harness !== expected.harness
-  ) {
+  if (typeof harness === "string" && harness !== expected.harness) {
     return {
       key: "harness",
-      message: `This blueprint is for \`${record.harness}\`, and this run creates an agent on \`${expected.harness}\`. Run it with \`${record.harness}\`, or write a \`${expected.harness}\` starter with \`--init-blueprint\`.`
+      message: (HARNESSES as readonly string[]).includes(harness)
+        ? `This blueprint is for \`${harness}\`, and this run creates an agent on \`${expected.harness}\`. Run it with \`${harness}\`, or write a \`${expected.harness}\` starter with \`--init-blueprint\`.`
+        : `\`${harness}\` is not a harness. This run creates an agent on \`${expected.harness}\`, so its blueprint says \`"harness": "${expected.harness}"\`.`
     };
   }
   return undefined;

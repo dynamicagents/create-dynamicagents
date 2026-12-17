@@ -45,6 +45,7 @@
     "schemas": "vitest run src/agent/blueprint/schema.spec.ts --update"
   },
   "devDependencies": {
+    "@cfworker/json-schema": "4.1.8",
     "@clack/prompts": "^1.8.1",
     "@types/node": "^26.6.11",
     "agents": ">=0.33.0 <0.34.0",

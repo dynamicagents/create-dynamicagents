@@ -71,8 +71,12 @@ describe("read", () => {
 
   it("takes every flag it declares", () => {
     // Driven from the table, so a flag added there and forgotten here fails.
+    // `--init-blueprint` takes none of the others beside it, so it is read on
+    // its own.
+    const alone = ["help", "version", "init-blueprint"];
+    expect(run("--init-blueprint", "x").flags["init-blueprint"]).toBe("x");
     const asked = Object.entries(OPTIONS).filter(
-      ([key]) => key !== "help" && key !== "version"
+      ([key]) => !alone.includes(key)
     );
     const { flags } = run(
       ...asked.flatMap(([key, option]) =>
@@ -100,6 +104,18 @@ describe("read", () => {
       "blueprints"
     );
     expect(withInitFolder(["--yes"])).toEqual(["--yes"]);
+  });
+
+  it("refuses beside --init-blueprint what it would otherwise ignore", () => {
+    // It writes a starter and stops: a blueprint to create from, a directory
+    // to create in, or a dry run each asks for more than that.
+    expect(trouble("--init-blueprint", "--blueprint", "x.jsonc")).toEqual({
+      beside: ["--blueprint"]
+    });
+    expect(
+      trouble("--init-blueprint", "out", "--dry-run", "--dir", "d")
+    ).toEqual({ beside: ["--dir", "--dry-run"] });
+    expect(run("--init-blueprint", "--yes").flags.yes).toBe(true);
   });
 
   it("keeps the positionals in order, flags between them or not", () => {

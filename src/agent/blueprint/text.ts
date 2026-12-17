@@ -23,6 +23,9 @@ export const DESCRIPTION_MAX = 200;
  */
 const LINE_BREAK = /[\n\r\u2028\u2029]/;
 
+/** The same, as the pattern a JSON Schema states: text with no line break. */
+export const ONE_LINE = /^[^\n\r\u2028\u2029]*$/;
+
 /** Why `value` is not one line, or `undefined` when it is. */
 export function lineBreakProblem(value: string): string | undefined {
   return LINE_BREAK.test(value.trim())

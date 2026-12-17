@@ -1,4 +1,5 @@
 /** What `npm create dynamicagents` prints. Pure, so the spec needs no process. */
+import path from "node:path";
 import { formatProblem, type Problem } from "../agent/blueprint/read";
 import { starterFile } from "../agent/blueprint/starter";
 import { HARNESS_OFFERS } from "../agent/offer/harnesses";
@@ -180,13 +181,20 @@ export const noTerminal = (): string =>
  */
 export const badArgument = (trouble: Trouble): string =>
   [
-    "unknown" in trouble ? unknownFlags(trouble.unknown) : trouble.message,
+    "unknown" in trouble
+      ? unknownFlags(trouble.unknown)
+      : "beside" in trouble
+        ? notBesideInit(trouble.beside)
+        : trouble.message,
     "",
     "Flags",
     listed(),
     "",
     DASH_NOTE
   ].join("\n");
+
+const notBesideInit = (flags: readonly string[]): string =>
+  `\`--init-blueprint\` writes a starter and stops, so it takes no ${flags.map((flag) => `\`${flag}\``).join(" or ")}. Write the starter, fill it in, then create the agent from it with \`--blueprint\`.`;
 
 const unknownFlags = (flags: readonly string[]): string => {
   const quoted = flags.map((flag) => `\`${flag}\``).join(", ");
@@ -226,6 +234,21 @@ export const blueprintHelp = [
 export const confirmWrite = "Write it?";
 
 // --- the blueprint ----------------------------------------------------------
+
+/**
+ * A path as one shell word, for a command somebody, or an agent, copies: as it
+ * is when nothing in it is special to a shell, and quoted otherwise, in the
+ * quotes the shell it was typed in reads.
+ */
+export const shellWord = (
+  value: string,
+  platform: NodeJS.Platform = process.platform
+): string => {
+  if (/^[\w@%+=:,./\\-]+$/.test(value)) return value;
+  return platform === "win32"
+    ? `"${value}"`
+    : `'${value.replace(/'/g, "'\\''")}'`;
+};
 
 /**
  * The create command for a blueprint at `file`, as the next step says it: two
@@ -285,20 +308,23 @@ export const starterWritten = (file: string, harness: Harness): string =>
     'Replace every "TODO:" in it, by hand or with a coding agent: the comment',
     "above each field says what it takes. Then create the agent from it:",
     "",
-    createFrom(harness, file)
+    createFrom(harness, shellWord(file))
   ].join("\n");
 
 /** The last line once a starter is written: the project comes later. */
 export const starterOutro = "Fill it in, then run that.";
+
+export const cannotWriteStarter = (file: string, problem: string): string =>
+  [`A starter cannot be written to \`${file}\`:`, "", `  ${problem}`].join(
+    "\n"
+  );
 
 export const starterExists = (file: string): string =>
   `\`${file}\` already exists, and a starter never overwrites one. Fill that one in, or name another folder.`;
 
 /** Where a starter for `harness` goes in `dir`. */
 export const starterPath = (dir: string, harness: Harness): string =>
-  dir === "."
-    ? starterFile("agent", harness)
-    : `${dir.replace(/\/$/, "")}/${starterFile("agent", harness)}`;
+  path.join(dir, starterFile("agent", harness));
 
 // --- what it would write ----------------------------------------------------
 
@@ -333,7 +359,7 @@ export function nextSteps(
   container: boolean
 ): string {
   return [
-    `cd ${dir}`,
+    `cd ${shellWord(dir)}`,
     "npm run keygen            # one signing key, put it in .env",
     "npm run check             # types, format, lint, typecheck",
     "npm test                  # the suite, in real workerd",

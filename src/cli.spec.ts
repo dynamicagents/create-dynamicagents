@@ -291,6 +291,35 @@ describe("--init-blueprint", () => {
     ).toBe(true);
   });
 
+  it("reads an empty folder as the current directory", async () => {
+    const run = await bin("agent", "codex", "--init-blueprint", "");
+    expect(run.status).toBe(0);
+    expect(
+      existsSync(path.join(workspace, "agent.codex.blueprint.jsonc"))
+    ).toBe(true);
+  });
+
+  it("says why a folder cannot be written to, without a stack", async () => {
+    await writeFile(path.join(workspace, "taken"), "", "utf8");
+    const run = await bin("agent", "think", "--init-blueprint", "taken");
+    expect(run.status).toBe(1);
+    expect(run.said).toContain("A starter cannot be written to");
+    expect(run.said).not.toMatch(/^\s+at /m);
+  });
+
+  it("refuses a flag it would ignore, and writes nothing", async () => {
+    const run = await bin(
+      "agent",
+      "think",
+      "--init-blueprint",
+      "ignored",
+      "--dry-run"
+    );
+    expect(run.status).toBe(1);
+    expect(run.said).toContain("takes no `--dry-run`");
+    expect(existsSync(path.join(workspace, "ignored"))).toBe(false);
+  });
+
   it("writes a starter the CLI then refuses until it is filled in", async () => {
     await bin("agent", "claude-code", "--init-blueprint", "fresh");
     const run = await bin(
