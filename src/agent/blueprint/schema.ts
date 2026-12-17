@@ -17,6 +17,11 @@
 // A namespace import, not `{ z }`: that object carries every locale's messages,
 // and bundles at four times the size.
 import * as z from "zod";
+import {
+  parseSkill,
+  parseSkillName,
+  parseSkillResourcePath
+} from "agents/skills";
 import { MODEL_ID_RE, PROVIDER_MODEL_ID_RE, validateTenant } from "../names";
 import { HARNESSES, type Harness } from "../spec";
 import {
@@ -148,55 +153,15 @@ const SKILL_FILE = z.strictObject({
 });
 
 /**
- * What the Agent Skills spec takes as a skill's name, which core holds a
- * stored skill to (`skillProblem` in its `agent/definition.ts`, through
- * `agents/skills`): lowercase letters, digits and single hyphens.
+ * Why `agents/skills` would not take `markdown` as the `SKILL.md` of a skill
+ * named `name`, or `undefined`: a parse error, or any warning, which core
+ * treats as one.
  */
-const SKILL_NAME = /^[a-z0-9](?:-?[a-z0-9]){0,63}$/;
-
-/** A resource path as `agents/skills` takes one: inside the folder, plainly. */
-const resourcePathProblem = (path: string): string | undefined =>
-  path === "" ||
-  path.startsWith("/") ||
-  path.includes("\0") ||
-  path.includes("\\") ||
-  path.split("/").some((part) => part === "" || part === "." || part === "..")
-    ? "A path inside the skill's folder: no leading `/`, no `..`, `.` or empty segment, no backslash."
-    : undefined;
-
-/**
- * The frontmatter of a `SKILL.md`, as far as it matters here: the top-level
- * `name` and `description`. Read line by line rather than as YAML, which would
- * be a parser to bundle for two keys; core parses it whole when the agent
- * starts, and a project's wiring spec runs that start.
- */
-function frontmatterProblem(content: string, name: string): string | undefined {
-  const block = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content)?.[1];
-  if (block === undefined) {
-    return "`SKILL.md` starts with YAML frontmatter between `---` lines, setting `name` and `description`.";
-  }
-  const lines = block.split(/\r?\n/);
-  const value = (key: string): string | undefined => {
-    const at = lines.findIndex((line) => line.startsWith(`${key}:`));
-    if (at === -1) return undefined;
-    const inline = lines[at]!.slice(key.length + 1).trim();
-    // A block scalar, `>` or `|`, holds its text on the indented lines after it.
-    if (/^[>|][+-]?$/.test(inline)) {
-      const rest: string[] = [];
-      for (const line of lines.slice(at + 1)) {
-        if (!/^\s+\S/.test(line)) break;
-        rest.push(line.trim());
-      }
-      return rest.join(" ");
-    }
-    return inline.replace(/^(["'])(.*)\1$/, "$2");
-  };
-  const declared = value("name");
-  if (declared !== name) {
-    return `\`SKILL.md\`'s frontmatter sets \`name: ${name}\`, the skill's own name.`;
-  }
-  if (!value("description")) {
-    return "`SKILL.md`'s frontmatter sets a `description`: what the skill is for, which the model reads.";
+function markdownProblem(markdown: string, name: string): string | undefined {
+  const parsed = parseSkill(markdown, { directory: name });
+  if (!parsed.ok) return parsed.error.message;
+  if (parsed.warnings.length > 0) {
+    return parsed.warnings.map((warning) => warning.message).join(" ");
   }
   return undefined;
 }
@@ -213,23 +178,28 @@ function decodes(content: string): boolean {
 
 const DEFINITION_SKILL = z
   .strictObject({
-    name: z
-      .string()
-      .max(64, "At most 64 characters.")
-      .regex(
-        SKILL_NAME,
-        "Lowercase letters and digits, single hyphens between them."
-      )
-      .meta({
-        description:
-          "The skill's folder name: lowercase letters and digits, single hyphens between them."
-      }),
+    name: z.string().meta({
+      description:
+        "The skill's folder name: lowercase letters and digits, single hyphens between them, up to 64 characters."
+    }),
     files: z.array(SKILL_FILE).min(1).meta({
       description:
         "The skill's files. One is `SKILL.md`: text, its YAML frontmatter setting `name` to the skill's name and a `description`."
     })
   })
+  // Core's `skillProblem` (its `agent/definition.ts`), which refuses to start
+  // an agent whose Definition holds a skill `agents/skills` would warn about:
+  // the same parser, at the version a project installs, so a blueprint this
+  // accepts is one core starts with. Each problem is said at its own path.
   .superRefine((skill, ctx) => {
+    const name = parseSkillName(skill.name);
+    if (!name.ok) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["name"],
+        message: name.error.message
+      });
+    }
     const seen = new Set<string>();
     let markdown = false;
     skill.files.forEach((file, i) => {
@@ -254,7 +224,9 @@ const DEFINITION_SKILL = z
         const problem =
           file.encoding === "base64"
             ? "`SKILL.md` is text."
-            : frontmatterProblem(file.content, skill.name);
+            : name.ok
+              ? markdownProblem(file.content, skill.name)
+              : undefined;
         if (problem !== undefined) {
           ctx.addIssue({
             code: "custom",
@@ -264,9 +236,13 @@ const DEFINITION_SKILL = z
         }
         return;
       }
-      const problem = resourcePathProblem(file.path);
-      if (problem !== undefined) {
-        ctx.addIssue({ code: "custom", path: at("path"), message: problem });
+      const path = parseSkillResourcePath(file.path);
+      if (!path.ok) {
+        ctx.addIssue({
+          code: "custom",
+          path: at("path"),
+          message: path.error.message
+        });
       }
     });
     if (!markdown) {

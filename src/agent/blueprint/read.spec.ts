@@ -169,6 +169,36 @@ describe("readBlueprint", () => {
     ]);
   });
 
+  it("holds a SKILL.md to the YAML core parses it as", () => {
+    // Frontmatter a line-by-line reading takes and YAML does not, or the other
+    // way round: each is a parse core warns on, and so refuses.
+    const skill = (frontmatter: string) => ({
+      name: "cite",
+      files: [{ path: "SKILL.md", content: `---\n${frontmatter}\n---\n` }]
+    });
+    const blueprint = blueprintFor("think", "support", false);
+    const verdicts = [
+      "name: cite\ndescription: Cite sources: name the page.",
+      "name: cite\ndescription: [the page]",
+      "name: cite\ndescription: '  '",
+      "name: cite\nname: cite\ndescription: Cite the page.",
+      `name: cite\ndescription: ${"a".repeat(1025)}`,
+      "name: cite # the skill's own name\ndescription: Cite the page.",
+      'name: cite\ndescription: "Cite sources: name the page."'
+    ].map(
+      (frontmatter) =>
+        problemsOf({
+          ...blueprint,
+          definition: {
+            soul: "You answer.",
+            skills: [skill(frontmatter)],
+            mcpServers: []
+          }
+        }).length === 0
+    );
+    expect(verdicts).toEqual([false, false, false, false, false, true, true]);
+  });
+
   it("takes a SKILL.md whose description is a block scalar", () => {
     const blueprint = blueprintFor("think", "support", false);
     expect(

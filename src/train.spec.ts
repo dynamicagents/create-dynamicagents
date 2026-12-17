@@ -135,3 +135,15 @@ describe("what a container is built from", () => {
     expect(GH.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 });
+
+describe("the skill parser a blueprint is checked with", () => {
+  it("is from the range a generated project installs", () => {
+    // `agents/skills` is compiled into this CLI to refuse a skill core would
+    // refuse when its agent starts, so it has to be the parser that agent
+    // runs: one range, read in both places.
+    const pkg = JSON.parse(
+      readFileSync(new URL("../package.json", import.meta.url), "utf8")
+    ) as { devDependencies: Record<string, string> };
+    expect(pkg.devDependencies.agents).toBe(RUNTIME.agents);
+  });
+});

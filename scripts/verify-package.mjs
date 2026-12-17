@@ -48,6 +48,10 @@ const fail = (msg) => failures.push(msg);
  */
 const BUNDLED = [
   "@clack/prompts",
+  // `agents/skills`, the parser core holds a stored skill to, so a blueprint's
+  // skill is refused here rather than when its agent first starts. Its range
+  // is the one a generated project installs (`RUNTIME` in `src/train.ts`).
+  "agents",
   // How many columns prettier gives a string, which a generated layout has to
   // count the same way (`src/agent/templates/text.ts`): the packages prettier
   // bundles for it, at its versions. None has dependencies of its own.
