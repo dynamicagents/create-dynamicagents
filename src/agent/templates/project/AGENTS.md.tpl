@@ -33,13 +33,43 @@ with core's `definition_*` tools, and an edit is kept over the defaults. So a
 change to `defaults.ts` reaches the agent at its next deploy only for a part
 nobody has edited through it.
 
+### The skills it starts with
+
+Each is a folder in `$DIR/.agents/skills/`. Those fetched from a repository are
+recorded in `$DIR/skills-lock.json`, with the commit each came from. That is
+the layout the [`skills`](https://github.com/vercel-labs/skills) CLI reads, so
+it is how a skill is added, checked, updated and removed, run in the agent's
+folder:
+
+```bash
+cd $DIR
+npx skills add <owner/repo> --skill <name> -a universal --copy -y
+npx skills check              # what moved upstream, or was edited here
+npx skills update -p -y       # take what moved upstream
+npx skills remove <name>
+cd -
+npm run skills                # then write skills.ts from the folders
+```
+
+`-a universal --copy` keeps a skill to that folder: without them, `skills` run
+inside a coding agent also links it into that agent's own. A skill written by
+hand, or copied from a folder when this project was created, is a folder there
+with no entry in the lock, and `skills` leaves it alone. The project's own
+`.agents/` and `.claude/` at its root are for whoever works on it, not for this
+agent.
+
+A Worker cannot read a folder, so `$DIR/skills.ts` carries the skills as data:
+`npm run skills` writes it, and `npm run check` fails when it no longer
+matches them. A skill reaches the agent at its next deploy, as `defaults.ts`
+does, unless the agent edited that skill live.
+
 ---
 
 ## Working here
 
 ```bash
 npm run keygen   # one signing key for this deployment — see .env.example
-npm run check    # wrangler types, prettier, eslint, tsc (src and test)
+npm run check    # wrangler types, skills.ts, prettier, eslint, tsc (src and test)
 npm test         # vitest, inside real workerd
 npm run dev      # $DEV_COMMENT
 npm run deploy   # and register the tenant with your gate

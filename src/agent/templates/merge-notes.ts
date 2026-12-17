@@ -45,7 +45,7 @@ export interface MergeStep {
 export const mergeSteps = (dir: string): readonly MergeStep[] => [
   {
     path: `${dir}/`,
-    what: "Copy the whole directory across, its daemon and driver included for a CLI agent. Nothing in it reaches outside itself except `@/copy` and, on `think`, `@/model`."
+    what: "Copy the whole directory across, its daemon and driver included for a CLI agent, and its hidden `.agents/` folder, which holds its skills: a copy of the folder itself brings it, a copy of the files a glob lists may not. Nothing in it reaches outside itself except `@/copy` and, on `think`, `@/model`."
   },
   {
     path: "src/index.ts",

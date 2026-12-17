@@ -61,6 +61,11 @@ const BUNDLED = [
   // one VS Code reads `tsconfig.json` with. No dependencies of its own.
   "jsonc-parser",
   "narrow-emojis",
+  // How a blueprint's skills are fetched (`src/cli/skills.ts`): the code
+  // `npx skills add` runs, so a project's skill folders and `skills-lock.json`
+  // are the ones the `skills` CLI updates later. It brings `tar` and `nostics`,
+  // and shares `yaml` with `agents/skills`.
+  "skills",
   // The blueprint's schema, its validator and the starter's comments, from one
   // declaration (`src/agent/blueprint/schema.ts`).
   "zod"

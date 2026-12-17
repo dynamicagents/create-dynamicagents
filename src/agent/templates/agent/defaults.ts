@@ -1,40 +1,12 @@
-import type { AgentSpec, DefinitionSkill, McpServer } from "../../spec";
+import type { AgentSpec, McpServer } from "../../spec";
 import { render } from "../render";
 import {
   expandedObject,
   objectArrayProp,
-  quoted,
   stringProp,
   templateLiteral
 } from "../text";
 import source from "./defaults.ts.tpl";
-
-/** One file of a skill, laid out at `indent`. */
-const skillFile = (
-  file: DefinitionSkill["files"][number],
-  indent: number
-): string => {
-  const pad = " ".repeat(indent + 2);
-  return expandedObject(
-    [
-      stringProp("path", file.path, indent + 2),
-      `${pad}content: ${templateLiteral(file.content)}`,
-      ...(file.encoding === undefined
-        ? []
-        : [`${pad}encoding: ${quoted(file.encoding)}`])
-    ],
-    indent
-  );
-};
-
-const skill = (it: DefinitionSkill, indent: number): string =>
-  expandedObject(
-    [
-      stringProp("name", it.name, indent + 2),
-      objectArrayProp("files", it.files, skillFile, indent + 2)
-    ],
-    indent
-  );
 
 const mcpServer = (it: McpServer, indent: number): string =>
   expandedObject(
@@ -48,9 +20,10 @@ const mcpServer = (it: McpServer, indent: number): string =>
 
 /**
  * `<dir>/defaults.ts`: the agent's Definition as it first starts, from the
- * blueprint. The soul and each skill file are template literals, so a reader
- * sees the prose as it was written rather than as escapes; the lists are a
- * block, since how many elements they hold is the blueprint's.
+ * blueprint. The soul is a template literal, so a reader sees the prose as it
+ * was written rather than as escapes. The skills are `./skills.ts`'s, which
+ * the project writes from their folders; the servers are a block, since how
+ * many there are is the blueprint's.
  */
 export const defaultsTs = (spec: AgentSpec): string =>
   render(source, {
@@ -60,7 +33,7 @@ export const defaultsTs = (spec: AgentSpec): string =>
       // that needs a trailing comma (`../render.ts`).
       DEFINITION_BODY: [
         "  soul: SOUL",
-        objectArrayProp("skills", spec.defaults.skills, skill),
+        "  skills: SKILLS",
         objectArrayProp("mcpServers", spec.defaults.mcpServers, mcpServer)
       ].join(",\n")
     }

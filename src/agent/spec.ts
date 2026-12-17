@@ -36,15 +36,21 @@ export interface CardSkill {
   examples: readonly string[];
 }
 
-/** One file of a Definition skill, as core's `SkillFile` takes it. */
+/** One file of a skill, as its folder holds it: copied, never generated. */
 export interface SkillFile {
+  /** Relative to the skill's folder, `/`-separated. */
   path: string;
-  content: string;
-  encoding?: "text" | "base64";
+  bytes: Uint8Array;
+  /** Whether it carries the execute bit, as a skill's script may. */
+  executable: boolean;
 }
 
-/** A Definition skill, as core's `DefinitionSkill` takes it. */
-export interface DefinitionSkill {
+/**
+ * A skill the agent starts with, as its project carries it: a folder in the
+ * agent's `.agents/skills/`, where the `skills` CLI reads and updates it.
+ */
+export interface Skill {
+  /** The folder's name, which its `SKILL.md` names too. */
   name: string;
   files: readonly SkillFile[];
 }
@@ -62,7 +68,7 @@ export interface McpServer {
  */
 export interface Defaults {
   soul: string;
-  skills: readonly DefinitionSkill[];
+  skills: readonly Skill[];
   mcpServers: readonly McpServer[];
 }
 
@@ -90,6 +96,12 @@ export interface AgentSpec {
   /** The skills on the card, as the blueprint lists them. */
   cardSkills: readonly CardSkill[];
   defaults: Defaults;
+  /**
+   * The `skills-lock.json` the `skills` library wrote for the skills it tracks,
+   * as it wrote it: those fetched from a repository. A skill copied from a
+   * folder is the project's own and is not in it.
+   */
+  skillsLock?: string;
   /** The model id as the harness takes it, and its reasoning effort. */
   model: { id: string; effort?: string };
   /** Installed capabilities, in the order they are offered. */

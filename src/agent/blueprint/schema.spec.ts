@@ -66,6 +66,7 @@ describe.each(HARNESSES)("what an editor checks on %s", (harness) => {
   const base = blueprintFor(harness, "support", false);
   const card = base.card as Record<string, unknown>;
   const skill = (card.skills as Record<string, unknown>[])[0]!;
+  const definition = base.definition as Record<string, unknown>;
   const refusedByBoth = (blueprint: Record<string, unknown>) => ({
     cli: readBlueprint(JSON.stringify(blueprint), { kind: "agent", harness })
       .ok,
@@ -74,6 +75,18 @@ describe.each(HARNESSES)("what an editor checks on %s", (harness) => {
 
   it("takes a filled-in blueprint, as the CLI does", () => {
     expect(refusedByBoth(base)).toEqual({ cli: true, editor: true });
+    expect(
+      refusedByBoth({
+        ...base,
+        definition: {
+          ...definition,
+          skills: [
+            { source: "acme/skills", skill: "cite", ref: "v1.2.0" },
+            { source: "./skills/quote" }
+          ]
+        }
+      })
+    ).toEqual({ cli: true, editor: true });
   });
 
   it.each([
@@ -92,6 +105,19 @@ describe.each(HARNESSES)("what an editor checks on %s", (harness) => {
     [
       "a card skill id with a space",
       { card: { ...card, skills: [{ ...skill, id: "answer questions" }] } }
+    ],
+    [
+      "a skill's source on two lines",
+      { definition: { ...definition, skills: [{ source: "acme/\nskills" }] } }
+    ],
+    [
+      "a skill entry with a key it does not take",
+      {
+        definition: {
+          ...definition,
+          skills: [{ source: "acme/skills", files: [] }]
+        }
+      }
     ]
   ])("refuses %s, as the CLI does", (_, change) => {
     expect(refusedByBoth({ ...base, ...change })).toEqual({

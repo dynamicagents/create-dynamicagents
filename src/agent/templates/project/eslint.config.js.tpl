@@ -73,7 +73,9 @@ export default tseslint.config(
       "node_modules/",
       ".wrangler/",
       "dist/",
-      "container/"
+      "container/",
+      // Each agent's skills: their authors' files, in any language.
+      "src/agents/*/.agents/"
     ]
   }
 );

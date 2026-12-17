@@ -1,4 +1,5 @@
 import type { DefinitionDefaults } from "@dynamicagents/agents-core";
+import { SKILLS } from "./skills";
 
 /**
  * Who this agent is when it first starts: the defaults of its Definition,
@@ -9,6 +10,9 @@ import type { DefinitionDefaults } from "@dynamicagents/agents-core";
  * follows each deploy, and an edited one keeps its edit. So a change here
  * reaches the agent at its next deploy, unless somebody already changed that
  * part through it.
+ *
+ * Its skills are folders in `.agents/skills/`, which `skills.ts` carries as
+ * data: AGENTS.md says how to add, update and remove one.
  */
 export const SOUL = $SOUL;
 

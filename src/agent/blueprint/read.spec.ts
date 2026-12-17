@@ -144,8 +144,15 @@ describe("readBlueprint", () => {
       definition: {
         soul: "You answer.",
         skills: [
-          { name: "cite", files: [{ path: "notes.md", content: "x" }] },
-          { name: "cite", files: [{ path: "SKILL.md", content: "x" }] }
+          { source: "acme/skills", skill: "cite" },
+          // The same skill twice, whatever whitespace it is written with.
+          { source: " acme/skills ", skill: "cite" },
+          // A token in a shared file, and one the lock would never record.
+          { source: "https://x:token@github.com/acme/skills", skill: "b" },
+          { source: "  " },
+          { source: "acme/skills", skill: "two\nlines" },
+          { source: "./skills/quote", ref: "" },
+          { source: "acme/skills", files: [] }
         ],
         mcpServers: [
           { name: "a", url: "http://example.com/mcp", transport: "sse" },
@@ -158,91 +165,18 @@ describe("readBlueprint", () => {
       }
     });
     expect(paths(problems)).toEqual([
-      "definition.skills",
-      "definition.skills[0].files",
-      "definition.skills[1].files[0].content",
+      "definition.skills[1]",
+      "definition.skills[2].source",
+      "definition.skills[3].source",
+      "definition.skills[4].skill",
+      "definition.skills[5].ref",
+      "definition.skills[6].files",
       "definition.mcpServers[0].url",
       "definition.mcpServers[1].url"
     ]);
   });
 
-  it("refuses a skill core would refuse when the agent starts", () => {
-    // `skillProblem` in core's `agent/definition.ts`, through `agents/skills`:
-    // what passes here and fails there is a dry run that succeeds and an agent
-    // that does not start.
-    const skillMd = (name: string) =>
-      `---\nname: ${name}\ndescription: Cite the page.\n---\n\nCite it.`;
-    const blueprint = blueprintFor("think", "support", false);
-    const problems = problemsOf({
-      ...blueprint,
-      definition: {
-        soul: "You answer.",
-        skills: [
-          {
-            name: "cite-pages",
-            files: [
-              { path: "SKILL.md", content: skillMd("other-name") },
-              { path: "notes/a.md", content: "a" },
-              { path: "notes/a.md", content: "b" },
-              { path: "../outside.md", content: "c" },
-              { path: "blob.bin", content: "not base64!", encoding: "base64" }
-            ]
-          },
-          {
-            name: "bad--name",
-            files: [{ path: "SKILL.md", content: skillMd("bad--name") }]
-          },
-          {
-            name: "no-description",
-            files: [
-              { path: "SKILL.md", content: "---\nname: no-description\n---\n" }
-            ]
-          }
-        ],
-        mcpServers: []
-      }
-    });
-    expect(paths(problems)).toEqual([
-      "definition.skills[0].files[0].content",
-      "definition.skills[0].files[2].path",
-      "definition.skills[0].files[3].path",
-      "definition.skills[0].files[4].content",
-      "definition.skills[1].name",
-      "definition.skills[2].files[0].content"
-    ]);
-  });
-
-  it("holds a SKILL.md to the YAML core parses it as", () => {
-    // Frontmatter a line-by-line reading takes and YAML does not, or the other
-    // way round: each is a parse core warns on, and so refuses.
-    const skill = (frontmatter: string) => ({
-      name: "cite",
-      files: [{ path: "SKILL.md", content: `---\n${frontmatter}\n---\n` }]
-    });
-    const blueprint = blueprintFor("think", "support", false);
-    const verdicts = [
-      "name: cite\ndescription: Cite sources: name the page.",
-      "name: cite\ndescription: [the page]",
-      "name: cite\ndescription: '  '",
-      "name: cite\nname: cite\ndescription: Cite the page.",
-      `name: cite\ndescription: ${"a".repeat(1025)}`,
-      "name: cite # the skill's own name\ndescription: Cite the page.",
-      'name: cite\ndescription: "Cite sources: name the page."'
-    ].map(
-      (frontmatter) =>
-        problemsOf({
-          ...blueprint,
-          definition: {
-            soul: "You answer.",
-            skills: [skill(frontmatter)],
-            mcpServers: []
-          }
-        }).length === 0
-    );
-    expect(verdicts).toEqual([false, false, false, false, false, true, true]);
-  });
-
-  it("takes a SKILL.md whose description is a block scalar", () => {
+  it("takes a skill from a repository, a folder of one, or a folder here", () => {
     const blueprint = blueprintFor("think", "support", false);
     expect(
       problemsOf({
@@ -251,15 +185,16 @@ describe("readBlueprint", () => {
           soul: "You answer.",
           skills: [
             {
-              name: "cite",
-              files: [
-                {
-                  path: "SKILL.md",
-                  content:
-                    "---\nname: cite\ndescription: >\n  Cite the page\n  an answer rests on.\n---\n"
-                }
-              ]
-            }
+              source: "vercel-labs/agent-skills",
+              skill: "web-design-guidelines"
+            },
+            { source: "acme/skills", skill: "cite", ref: "v1.2.0" },
+            {
+              source:
+                "https://github.com/acme/skills/tree/main/skills/quote-pages"
+            },
+            { source: "git@github.com:acme/private-skills.git", skill: "x" },
+            { source: "./skills/release-notes" }
           ],
           mcpServers: []
         }

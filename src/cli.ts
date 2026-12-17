@@ -14,7 +14,7 @@ import {
   spinner,
   text
 } from "@clack/prompts";
-import { readBlueprint } from "./agent/blueprint/read";
+import { problemsAt, readBlueprint } from "./agent/blueprint/read";
 import { starterBlueprint } from "./agent/blueprint/starter";
 import { specOf } from "./agent/blueprint/to-spec";
 import { HARNESS_OFFERS } from "./agent/offer/harnesses";
@@ -22,6 +22,7 @@ import { isCli, type Harness } from "./agent/spec";
 import { asHarness, asKind, replyTo, type Reply } from "./cli/answers";
 import { read } from "./cli/args";
 import { installProject } from "./cli/install";
+import { fetchSkills } from "./cli/skills";
 import { KINDS } from "./cli/kinds";
 import * as say from "./cli/messages";
 import {
@@ -300,7 +301,36 @@ const blueprint = readBlueprint(source, { kind: "agent", harness });
 if (!blueprint.ok) {
   stop(say.blueprintProblems(blueprintFile, blueprint.problems));
 }
-const spec = specOf(blueprint.blueprint);
+
+// Fetched before anything is asked or written, and on a dry run too: a skill
+// that cannot be fetched, or that core would refuse, is a problem with the
+// blueprint, said where it is in the file like every other one.
+const { definition } = blueprint.blueprint;
+let fetched: Awaited<ReturnType<typeof fetchSkills>> = { ok: true, skills: [] };
+if (definition.skills.length > 0) {
+  const count = definition.skills.length;
+  const fetching = spinner();
+  fetching.start(say.fetchingSkills(count));
+  try {
+    fetched = await fetchSkills(
+      definition.skills,
+      path.dirname(path.resolve(process.cwd(), blueprintFile)),
+      definition
+    );
+  } catch (err) {
+    fetching.stop(say.fetchingSkills(count));
+    throw err;
+  }
+  fetching.stop(
+    fetched.ok ? say.fetchedSkills(count) : say.fetchingSkills(count)
+  );
+  if (!fetched.ok) {
+    stop(
+      say.blueprintProblems(blueprintFile, problemsAt(source, fetched.problems))
+    );
+  }
+}
+const spec = specOf(blueprint.blueprint, fetched.ok ? fetched : undefined);
 
 const target = judgedDir ?? (await targetAt(spec.tenant));
 

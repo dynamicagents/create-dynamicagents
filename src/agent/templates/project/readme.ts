@@ -53,7 +53,11 @@ export function readmeMd(spec: AgentSpec, n: AgentNames): string {
     [
       [
         `[\`${n.dir}/defaults.ts\`](${n.dir}/defaults.ts)`,
-        "Who the agent is when it first starts: its soul, skills and MCP servers, from your blueprint. It and its people edit them live from there."
+        "Who the agent is when it first starts: its soul and MCP servers, from your blueprint. It and its people edit them live from there."
+      ],
+      [
+        `[\`${n.dir}/.agents/skills/\`](${n.dir}/.agents/skills)`,
+        "The skills it starts with, a folder each, which the `skills` CLI adds and updates there. AGENTS.md has how."
       ],
       [
         `[\`${n.dir}/config.ts\`](${n.dir}/config.ts)`,

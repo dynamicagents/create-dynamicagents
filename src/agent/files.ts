@@ -13,6 +13,7 @@
  * on what `projectFiles` returns, which is why they sit beside it.
  */
 import { names } from "./names";
+import { SKILLS_DIR, SKILLS_LOCK, skillsTs } from "./skills";
 import { isCli, type AgentSpec, type CliHarness } from "./spec";
 import { cliAgentTs } from "./templates/cli/agent";
 import { cliConfigTs } from "./templates/cli/config";
@@ -47,6 +48,7 @@ import { readmeMd } from "./templates/project/readme";
 import {
   copyTs,
   modelTs,
+  skillsMjs,
   testWranglerConfigMjs
 } from "./templates/project/shared";
 import { vitestConfigTs } from "./templates/project/vitest-config";
@@ -71,6 +73,20 @@ export interface GeneratedFile {
   path: string;
   contents: string;
 }
+
+/**
+ * A file the project carries as it was given rather than as a template wrote
+ * it: a skill's, or the lock the `skills` library wrote for them. Bytes, since
+ * a skill may hold anything, and its execute bit, since a script may need it.
+ */
+export interface CopiedFile {
+  path: string;
+  bytes: Uint8Array;
+  executable: boolean;
+}
+
+/** Anything a run writes. */
+export type ProjectFile = GeneratedFile | CopiedFile;
 
 /**
  * The whole project, in the order a reader would meet it.
@@ -111,6 +127,7 @@ export function projectFiles(spec: AgentSpec): GeneratedFile[] {
         ]
       : []),
     file("scripts/test-wrangler-config.mjs", testWranglerConfigMjs),
+    file("scripts/skills.mjs", skillsMjs),
 
     file("src/index.ts", indexTs(spec, n)),
     file("src/host-manifest.ts", hostManifestTs(spec)),
@@ -120,6 +137,7 @@ export function projectFiles(spec: AgentSpec): GeneratedFile[] {
     file(`${n.dir}/definition.ts`, definitionTs(spec, n)),
     file(`${n.dir}/manifest.ts`, manifestTs(spec)),
     file(`${n.dir}/defaults.ts`, defaultsTs(spec)),
+    file(`${n.dir}/skills.ts`, skillsTs(spec.defaults.skills)),
     file(
       `${n.dir}/config.ts`,
       cli ? cliConfigTs(cliSpec) : thinkConfigTs(spec)
@@ -149,5 +167,33 @@ export function projectFiles(spec: AgentSpec): GeneratedFile[] {
     file("test/edge.spec.ts", edgeSpec(spec)),
     file("test/card.spec.ts", cardSpec(spec)),
     ...(cli ? [] : [file("test/plugins.spec.ts", pluginsSpec(spec))])
+  ];
+}
+
+/**
+ * The agent's skill folders and their lock, as the `skills` library left them:
+ * in the agent's directory, which is the project as the `skills` CLI sees it,
+ * so `npx skills update` run there finds them. Not `projectFiles`, whose every
+ * file this CLI wrote and its specs hold to its own rules.
+ */
+export function copiedFiles(spec: AgentSpec): CopiedFile[] {
+  const { dir } = names(spec.tenant);
+  return [
+    ...(spec.skillsLock === undefined
+      ? []
+      : [
+          {
+            path: `${dir}/${SKILLS_LOCK}`,
+            bytes: new TextEncoder().encode(spec.skillsLock),
+            executable: false
+          }
+        ]),
+    ...spec.defaults.skills.flatMap((skill) =>
+      skill.files.map((file) => ({
+        path: `${dir}/${SKILLS_DIR}/${skill.name}/${file.path}`,
+        bytes: file.bytes,
+        executable: file.executable
+      }))
+    )
   ];
 }

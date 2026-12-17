@@ -32,8 +32,12 @@ export function agentsMd(spec: AgentSpec, n: AgentNames): string {
     ["You are changing…", "It goes in"],
     [
       [
-        "who the agent is when it starts: its soul, skills, MCP servers",
+        "who the agent is when it starts: its soul and MCP servers",
         `\`${n.dir}/defaults.ts\``
+      ],
+      [
+        "the skills it starts with",
+        `\`${n.dir}/.agents/skills/\`, then \`npm run skills\``
       ],
       [
         cli
@@ -119,6 +123,7 @@ export function agentsMd(spec: AgentSpec, n: AgentNames): string {
   return render(source, {
     tokens: {
       TENANT: spec.tenant,
+      DIR: n.dir,
       NAME: markdownText(spec.name),
       DEV_COMMENT: devComment(cli),
       HARNESS_LINE: HARNESS_LINE[spec.harness],

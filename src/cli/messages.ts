@@ -3,7 +3,8 @@ import path from "node:path";
 import { formatProblem, type Problem } from "../agent/blueprint/read";
 import { starterFile } from "../agent/blueprint/starter";
 import { HARNESS_OFFERS } from "../agent/offer/harnesses";
-import type { GeneratedFile } from "../agent/files";
+import type { ProjectFile } from "../agent/files";
+import { SKILLS_DIR } from "../agent/skills";
 import type { Harness } from "../agent/spec";
 // Types only: what this knows about a flag is what it says about one, and the
 // keys it has to say it about.
@@ -310,6 +311,70 @@ export const blueprintProblems = (
     "Fix each one, then run this again. Add --dry-run to check it without writing anything."
   ].join("\n");
 
+// --- the skills a blueprint names -----------------------------------------
+
+export const fetchingSkills = (count: number): string =>
+  `Fetching ${count === 1 ? "its skill" : `its ${count} skills`}`;
+
+export const fetchedSkills = (count: number): string =>
+  count === 1 ? "Fetched its skill" : `Fetched its ${count} skills`;
+
+/** A message's first line: some carry a list of fixes for their own CLI. */
+const firstLine = (message: string): string => message.split("\n")[0]!.trim();
+
+/** Names as a reader lists them: `a`, `b` and `c`. */
+const nameList = (names: readonly string[]): string => {
+  const quoted = names.map((name) => `\`${name}\``);
+  return quoted.length < 2
+    ? (quoted[0] ?? "nothing")
+    : `${quoted.slice(0, -1).join(", ")} and ${quoted.at(-1)}`;
+};
+
+/** Why a source could not be fetched, by the `skills` library's code. */
+export const skillSourceProblem = (
+  code: string | undefined,
+  message: string,
+  at: { folder: string; ref?: string }
+): string => {
+  switch (code) {
+    case "SKILLS_LOCAL_PATH_NOT_FOUND":
+      return `No folder at \`${at.folder}\`. A path is read from the blueprint's own folder.`;
+    case "SKILLS_GIT_AUTH_FAILED":
+    case "SKILLS_GIT_SAML_SSO_BLOCKED":
+      return "Cannot read this repository: it does not exist, or it is private and neither git, `gh` nor SSH here can reach it.";
+    case "SKILLS_GIT_CLONE_FAILED":
+      return at.ref === undefined
+        ? `Could not fetch it: ${firstLine(message)}`
+        : `Could not fetch it at \`${at.ref}\`, which may not be a branch, tag or commit there: ${firstLine(message)}`;
+    case "SKILLS_NO_VALID_SKILLS":
+      return "No skill there: no folder in it holds a `SKILL.md` the `skills` CLI reads.";
+    case "SKILLS_INVALID_OPTION_VALUE":
+      return at.ref === undefined
+        ? firstLine(message)
+        : "A folder has no `ref`: it is for a repository. Remove it.";
+    default:
+      return firstLine(message);
+  }
+};
+
+/** The source holds several skills, and the entry named none. */
+export const skillNotNamed = (names: readonly string[]): string =>
+  `It holds ${nameList(names)}. Name one in \`skill\`, and add an entry for each other one you want.`;
+
+/** The entry named a skill the source does not hold. */
+export const skillNotThere = (
+  skill: string,
+  names: readonly string[]
+): string => `No skill named \`${skill}\` there. It holds ${nameList(names)}.`;
+
+/** Two entries arrived at one skill. */
+export const skillTwice = (name: string, first: number): string =>
+  `This is \`${name}\` again, which \`definition.skills[${first}]\` already is. List each skill once.`;
+
+/** A fetched skill core would refuse, said with what core would say. */
+export const skillRefused = (name: string, problem: string): string =>
+  `\`${name}\` would not start: ${problem}`;
+
 /** The starter was written: what to do with it. */
 export const starterWritten = (file: string, harness: Harness): string =>
   [
@@ -343,7 +408,7 @@ export const starterPath = (dir: string, harness: Harness): string =>
  * what is in it, rather than one line per file. A reader is deciding whether to
  * continue, not auditing.
  */
-export function tree(dir: string, files: readonly GeneratedFile[]): string {
+export function tree(dir: string, files: readonly ProjectFile[]): string {
   const top = files
     .filter((file) => !file.path.includes("/"))
     .map((file) => file.path);
@@ -351,7 +416,7 @@ export function tree(dir: string, files: readonly GeneratedFile[]): string {
   for (const file of files) {
     const at = file.path.lastIndexOf("/");
     if (at === -1) continue;
-    const parent = file.path.slice(0, at);
+    const parent = skillFolder(file.path) ?? file.path.slice(0, at);
     dirs.set(parent, (dirs.get(parent) ?? 0) + 1);
   }
   const lines = [`${dir}/`];
@@ -360,6 +425,18 @@ export function tree(dir: string, files: readonly GeneratedFile[]): string {
   }
   lines.push(`  ${top.join(" · ")}`);
   return lines.join("\n");
+}
+
+/**
+ * The skill folder a path is in, or `undefined`: a skill is one line of the
+ * tree, however its author laid its folder out.
+ */
+function skillFolder(path: string): string | undefined {
+  const marker = `/${SKILLS_DIR}/`;
+  const at = path.indexOf(marker);
+  if (at === -1) return undefined;
+  const end = path.indexOf("/", at + marker.length);
+  return end === -1 ? undefined : path.slice(0, end);
 }
 
 /** What to do once it is written, in the order the project's own checks need. */

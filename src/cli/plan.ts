@@ -10,7 +10,7 @@
  * harness by `./answers.ts`, and everything else by the blueprint reader, so
  * what is left to judge is where the project goes.
  */
-import { projectFiles, type GeneratedFile } from "../agent/files";
+import { copiedFiles, projectFiles, type ProjectFile } from "../agent/files";
 import type { AgentSpec } from "../agent/spec";
 import { blocking } from "./existing";
 import { notEmpty } from "./messages";
@@ -55,7 +55,7 @@ export interface Target {
 export interface Plan {
   spec: AgentSpec;
   target: Target;
-  files: GeneratedFile[];
+  files: ProjectFile[];
 }
 
 export type Planned = { ok: true; plan: Plan } | { ok: false; problem: string };
@@ -74,5 +74,12 @@ export const whyNotTarget = (target: Target): string | undefined =>
 export function plan(spec: AgentSpec, target: Target): Planned {
   const problem = whyNotTarget(target);
   if (problem !== undefined) return { ok: false, problem };
-  return { ok: true, plan: { spec, target, files: projectFiles(spec) } };
+  return {
+    ok: true,
+    plan: {
+      spec,
+      target,
+      files: [...projectFiles(spec), ...copiedFiles(spec)]
+    }
+  };
 }

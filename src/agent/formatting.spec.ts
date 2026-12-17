@@ -57,10 +57,19 @@ function isFormatted(path: string, contents: string): Promise<boolean> {
   return verdict;
 }
 
+/**
+ * What the project's `.prettierignore` leaves to its writer: an agent's
+ * `skills.ts`, which `JSON.stringify` lays out (`./skills.ts`). The other
+ * entries there are files this CLI copies rather than writes.
+ */
+const leftAlone = (path: string): boolean =>
+  /^src\/agents\/[^/]+\/skills\.ts$/.test(path);
+
 /** The files of `spec`'s project that prettier would change, labelled. */
 async function unformatted(spec: AgentSpec, label: string): Promise<string[]> {
   const offenders: string[] = [];
   for (const file of projectFiles(spec)) {
+    if (leftAlone(file.path)) continue;
     if (!(await isFormatted(file.path, file.contents))) {
       offenders.push(`${label}: ${file.path}`);
     }
@@ -183,17 +192,6 @@ const FIELDS: {
     value: (t) => t
   },
   { field: "soul", path: ["definition", "soul"], value: (t) => t },
-  {
-    field: "SKILL.md",
-    path: ["definition", "skills", 0, "files", 0, "content"],
-    value: (t) =>
-      `---\nname: cite-pages\ndescription: Cite the handbook page.\n---\n\n${t}`
-  },
-  {
-    field: "skill file path",
-    path: ["definition", "skills", 0, "files", 1, "path"],
-    value: (t) => `references/${t}`
-  },
   {
     field: "MCP server name",
     path: ["definition", "mcpServers", 0, "name"],

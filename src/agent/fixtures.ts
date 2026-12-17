@@ -14,8 +14,8 @@
  */
 import { MODELS } from "../train";
 import { readBlueprint } from "./blueprint/read";
-import { specOf } from "./blueprint/to-spec";
-import { HARNESSES, type AgentSpec, type Harness } from "./spec";
+import { specOf, type FetchedSkills } from "./blueprint/to-spec";
+import { HARNESSES, type AgentSpec, type Harness, type Skill } from "./spec";
 
 /**
  * A blueprint for `harness`, filled in as a person would fill a starter. The
@@ -67,8 +67,15 @@ export function blueprintFor(
   };
 }
 
-/** A blueprint as the CLI would read it, or a throw naming every problem. */
-export function specFrom(blueprint: Record<string, unknown>): AgentSpec {
+/**
+ * A blueprint as the CLI would read it, or a throw naming every problem, with
+ * the skills its entries would have fetched: a spec reaches no network, and
+ * `../cli/skills.spec.ts` is where fetching is held to what it fetched.
+ */
+export function specFrom(
+  blueprint: Record<string, unknown>,
+  fetched?: FetchedSkills
+): AgentSpec {
   const harness = blueprint.harness as Harness;
   const read = readBlueprint(JSON.stringify(blueprint), {
     kind: "agent",
@@ -79,7 +86,7 @@ export function specFrom(blueprint: Record<string, unknown>): AgentSpec {
       `fixture: ${read.problems.map((p) => `${p.path}: ${p.message}`).join("; ")}`
     );
   }
-  return specOf(read.blueprint);
+  return specOf(read.blueprint, fetched);
 }
 
 /**
@@ -142,19 +149,8 @@ export const maximalBlueprint = (harness: Harness): Record<string, unknown> => {
     definition: {
       soul: "You answer product questions from the handbook.\n\nQuote what you rely on: `code` stays code, ${not} a placeholder, and a \\ stays.",
       skills: [
-        {
-          name: "cite-pages",
-          files: [
-            {
-              path: "SKILL.md",
-              content:
-                "---\nname: cite-pages\ndescription: Cite the handbook page an answer comes from.\n---\n\nName the page, then quote it."
-            },
-            { path: "pages.txt", content: "aGVsbG8=", encoding: "base64" },
-            // Line endings a resource may depend on, which a literal must keep.
-            { path: "codes.csv", content: "city,code\r\nLisbon,LIS\r\n" }
-          ]
-        }
+        { source: "./skills/cite-pages" },
+        { source: "acme/handbook-skills", skill: "quote-pages", ref: "v1.2.0" }
       ],
       mcpServers: [
         {
@@ -173,6 +169,79 @@ export const maximalBlueprint = (harness: Harness): Record<string, unknown> => {
   };
 };
 
+const text = (value: string): Uint8Array => new TextEncoder().encode(value);
+
+/**
+ * What the maximal blueprint's skills fetch to: one copied from a folder, with
+ * a file of each kind a skill may hold, and one from a repository, in the lock
+ * the `skills` library writes for it.
+ */
+export const MAXIMAL_SKILLS: FetchedSkills = {
+  skills: [
+    {
+      name: "cite-pages",
+      files: [
+        {
+          path: "SKILL.md",
+          bytes: text(
+            "---\nname: cite-pages\ndescription: Cite the handbook page an answer comes from.\n---\n\nName the page, then quote it: `code`, ${not} a placeholder, and a \\ stays.\n"
+          ),
+          executable: false
+        },
+        // Line endings a resource may depend on, which have to reach core as
+        // they are.
+        {
+          path: "codes.csv",
+          bytes: text("city,code\r\nLisbon,LIS\r\n"),
+          executable: false
+        },
+        // Not text: core takes it as base64.
+        {
+          path: "assets/logo.png",
+          bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0x0a]),
+          executable: false
+        },
+        {
+          path: "scripts/cite.sh",
+          bytes: text('#!/bin/sh\necho "page $1"\n'),
+          executable: true
+        }
+      ]
+    } satisfies Skill,
+    {
+      name: "quote-pages",
+      files: [
+        {
+          path: "SKILL.md",
+          bytes: text(
+            "---\nname: quote-pages\ndescription: Quote the passage an answer rests on.\n---\n\nQuote it word for word.\n"
+          ),
+          executable: false
+        }
+      ]
+    }
+  ],
+  lock: `${JSON.stringify(
+    {
+      skills: {
+        "quote-pages": {
+          commit: "0123456789abcdef0123456789abcdef01234567",
+          computedHash:
+            "da31516184cf47c8e8b5007fab19b85f8a372c59c653c23845b29c96e392f69c",
+          installMode: "copy",
+          ref: "v1.2.0",
+          skillPath: "skills/quote-pages/SKILL.md",
+          source: "acme/handbook-skills",
+          sourceType: "github"
+        }
+      },
+      version: 2
+    },
+    null,
+    2
+  )}\n`
+};
+
 export const specs = {
   thinkFull: specFrom(blueprintFor("think", "support", true)),
   thinkBare: specFrom(blueprintFor("think", "support", false)),
@@ -183,9 +252,9 @@ export const specs = {
   /** A multi-word tenant id, which every derived name has to handle. */
   multiWord: specFrom(blueprintFor("think", "release-notes", true)),
   multiWordCli: specFrom(blueprintFor("claude-code", "release-notes", true)),
-  maximal: specFrom(maximalBlueprint("think")),
-  maximalClaude: specFrom(maximalBlueprint("claude-code")),
-  maximalCodex: specFrom(maximalBlueprint("codex"))
+  maximal: specFrom(maximalBlueprint("think"), MAXIMAL_SKILLS),
+  maximalClaude: specFrom(maximalBlueprint("claude-code"), MAXIMAL_SKILLS),
+  maximalCodex: specFrom(maximalBlueprint("codex"), MAXIMAL_SKILLS)
 } as const;
 
 /** Each fixture with a label, for `describe.each`. */

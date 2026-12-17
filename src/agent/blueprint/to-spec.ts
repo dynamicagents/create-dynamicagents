@@ -3,10 +3,25 @@
  * template reads. The one place an `AgentSpec` is built, so the CLI and the
  * specs scaffold from a blueprint the same way.
  */
-import type { AgentSpec, Capability } from "../spec";
+import type { AgentSpec, Capability, Skill } from "../spec";
 import type { AgentBlueprint } from "./schema";
 
-export function specOf(blueprint: AgentBlueprint): AgentSpec {
+/**
+ * The skills a blueprint's `definition.skills` named, as `../../cli/skills.ts`
+ * fetched them, and the lock the `skills` library wrote for those it tracks.
+ * Data the blueprint only points at, so it arrives beside it.
+ */
+export interface FetchedSkills {
+  skills: readonly Skill[];
+  lock?: string;
+}
+
+const NONE: FetchedSkills = { skills: [] };
+
+export function specOf(
+  blueprint: AgentBlueprint,
+  fetched: FetchedSkills = NONE
+): AgentSpec {
   const capabilities: Capability[] = [];
   if ("browser" in blueprint.capabilities && blueprint.capabilities.browser) {
     capabilities.push("browser");
@@ -28,9 +43,10 @@ export function specOf(blueprint: AgentBlueprint): AgentSpec {
     })),
     defaults: {
       soul: blueprint.definition.soul.trim(),
-      skills: blueprint.definition.skills,
+      skills: fetched.skills,
       mcpServers: blueprint.definition.mcpServers
     },
+    ...(fetched.lock === undefined ? {} : { skillsLock: fetched.lock }),
     model: {
       id: blueprint.model.id.trim(),
       ...(blueprint.model.effort === undefined

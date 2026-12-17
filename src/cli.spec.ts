@@ -401,4 +401,54 @@ describe("--dry-run", () => {
       expect(existsSync(dir)).toBe(false);
     }
   );
+
+  it("fetches its skills, shows each as one entry, and writes nothing", async () => {
+    // A folder beside the blueprint: no network, and read from the blueprint's
+    // own folder whatever the run's.
+    const skill = path.join(workspace, "skills", "cite-pages");
+    await mkdir(path.join(skill, "references"), { recursive: true });
+    await writeFile(
+      path.join(skill, "SKILL.md"),
+      "---\nname: cite-pages\ndescription: Cite the page.\n---\n\nCite it.\n"
+    );
+    await writeFile(path.join(skill, "references", "a.md"), "A.\n");
+    await writeFile(path.join(skill, "references", "b.md"), "B.\n");
+    const file = await blueprintFile("with-skill", "think", (b) => ({
+      ...b,
+      definition: {
+        ...(b.definition as object),
+        skills: [{ source: "./skills/cite-pages" }]
+      }
+    }));
+    const dir = path.join(workspace, "dry-skill");
+    const run = await bin(
+      "agent",
+      "think",
+      dir,
+      "--blueprint",
+      file,
+      "--dry-run"
+    );
+    expect(run.status).toBe(0);
+    expect(run.said).toContain(say.fetchedSkills(1));
+    expect(run.said).toContain(
+      "src/agents/demo/.agents/skills/cite-pages/ — 3 files"
+    );
+    expect(existsSync(dir)).toBe(false);
+  });
+
+  it("places a skill it cannot fetch in the blueprint, like any problem", async () => {
+    const file = await blueprintFile("skill-missing", "codex", (b) => ({
+      ...b,
+      definition: {
+        ...(b.definition as object),
+        skills: [{ source: "./skills/nowhere" }]
+      }
+    }));
+    const run = await bin("agent", "codex", "--blueprint", file, "--dry-run");
+    expect(run.status).toBe(1);
+    expect(run.said).toMatch(
+      /skill-missing\.jsonc:\d+:\d+ definition\.skills\[0\]\.source: No folder at /
+    );
+  });
 });

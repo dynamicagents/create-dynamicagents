@@ -10,6 +10,7 @@
  * `think` project, for the same reason (`../think/model.ts.tpl`).
  */
 import copyTsSource from "./copy.ts.tpl";
+import skillsMjsSource from "./skills.mjs.tpl";
 import testWranglerConfigSource from "./test-wrangler-config.mjs.tpl";
 import modelTsSource from "../think/model.ts.tpl";
 
@@ -21,3 +22,6 @@ export const modelTs = modelTsSource;
 
 /** `scripts/test-wrangler-config.mjs`: the pool's configuration, derived. */
 export const testWranglerConfigMjs = testWranglerConfigSource;
+
+/** `scripts/skills.mjs`: each agent's `skills.ts`, from its skill folders. */
+export const skillsMjs = skillsMjsSource;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { projectFiles, type GeneratedFile } from "./files";
-import { specs, variants } from "./fixtures";
+import { copiedFiles, projectFiles, type GeneratedFile } from "./files";
+import { MAXIMAL_SKILLS, specs, variants } from "./fixtures";
 import { names } from "./names";
 import { isCli } from "./spec";
 import { CLI_VERSIONS, GH } from "../train";
@@ -55,6 +55,7 @@ describe.each(variants())("$label", ({ spec }) => {
           ]
         : []),
       "scripts/test-wrangler-config.mjs",
+      "scripts/skills.mjs",
       "src/index.ts",
       "src/host-manifest.ts",
       "src/copy.ts",
@@ -62,6 +63,7 @@ describe.each(variants())("$label", ({ spec }) => {
       `${n.dir}/definition.ts`,
       `${n.dir}/manifest.ts`,
       `${n.dir}/defaults.ts`,
+      `${n.dir}/skills.ts`,
       `${n.dir}/config.ts`,
       `${n.dir}/host.ts`,
       `${n.dir}/agent.ts`,
@@ -113,6 +115,17 @@ describe.each(variants())("$label", ({ spec }) => {
     expect(ignore).toContain(".idea/");
     expect(ignore).toContain("/container/");
     expect(ignore).toContain("/wrangler.test.json");
+  });
+
+  it("leaves each agent's skills to whoever wrote them", () => {
+    // A skill's files are its author's, in any language and any layout, and
+    // `skills.ts` is laid out by `JSON.stringify`: none of it is this
+    // project's code to format or lint.
+    const prettier = at(files, ".prettierignore").split("\n");
+    expect(prettier).toContain("src/agents/*/.agents/");
+    expect(prettier).toContain("src/agents/*/skills-lock.json");
+    expect(prettier).toContain("src/agents/*/skills.ts");
+    expect(at(files, "eslint.config.js")).toContain('"src/agents/*/.agents/"');
   });
 
   it("ignores only what it builds, at the root, where a tenant's folder cannot be", () => {
@@ -232,8 +245,13 @@ describe.each(variants())("$label", ({ spec }) => {
     const defaults = at(files, `${n.dir}/defaults.ts`);
     // The soul as a template literal, so its prose reads as written.
     expect(defaults).toContain("export const SOUL = `");
+    // Its skills from `skills.ts`, which the project writes from their folders.
+    expect(defaults).toContain('import { SKILLS } from "./skills";');
+    expect(defaults).toContain("  skills: SKILLS,");
     for (const skill of spec.defaults.skills) {
-      expect(defaults).toContain(`name: "${skill.name}"`);
+      expect(at(files, `${n.dir}/skills.ts`)).toContain(
+        `"name": "${skill.name}"`
+      );
     }
     for (const server of spec.defaults.mcpServers) {
       expect(defaults).toContain(server.url);
@@ -250,6 +268,7 @@ describe.each(variants())("$label", ({ spec }) => {
       "src/copy.ts",
       "tsconfig.json",
       "scripts/test-wrangler-config.mjs",
+      "scripts/skills.mjs",
       ...(cli
         ? [
             "Dockerfile",
@@ -276,6 +295,46 @@ describe.each(variants())("$label", ({ spec }) => {
     // the same rule, so nothing in it can be read as a token again.
     if (!cli) return;
     expect(at(files, "Dockerfile")).not.toMatch(/\$[A-Z]/);
+  });
+});
+
+describe("the skills an agent starts with", () => {
+  it("are folders in the agent's .agents/skills, with the lock beside them", () => {
+    // Where the `skills` CLI looks when it runs in the agent's folder, so
+    // `npx skills update` there finds what was fetched.
+    const n = names(specs.maximal.tenant);
+    const copied = copiedFiles(specs.maximal);
+    expect(copied.map((file) => file.path)).toEqual([
+      `${n.dir}/skills-lock.json`,
+      ...MAXIMAL_SKILLS.skills.flatMap((skill) =>
+        skill.files.map(
+          (file) => `${n.dir}/.agents/skills/${skill.name}/${file.path}`
+        )
+      )
+    ]);
+    expect(new TextDecoder().decode(copied[0]!.bytes)).toBe(
+      MAXIMAL_SKILLS.lock
+    );
+  });
+
+  it("keep their bytes and their execute bit", () => {
+    const copied = copiedFiles(specs.maximal);
+    for (const skill of MAXIMAL_SKILLS.skills) {
+      for (const file of skill.files) {
+        const written = copied.find((entry) =>
+          entry.path.endsWith(`/${skill.name}/${file.path}`)
+        );
+        expect(written?.bytes, file.path).toEqual(file.bytes);
+        expect(written?.executable, file.path).toBe(file.executable);
+      }
+    }
+  });
+
+  it("are none, and no lock, where the blueprint names none", () => {
+    expect(copiedFiles(specs.thinkFull)).toEqual([]);
+    expect(
+      at(projectFiles(specs.thinkFull), `${names("support").dir}/skills.ts`)
+    ).toContain("export const SKILLS: DefinitionSkill[] = [];");
   });
 });
 

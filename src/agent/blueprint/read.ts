@@ -118,6 +118,32 @@ export function readBlueprint(file: string, expected: Expected): BlueprintRead {
   return { ok: false, problems };
 }
 
+/** A problem found after reading: where in the blueprint, and what. */
+export interface Found {
+  path: readonly (string | number)[];
+  message: string;
+}
+
+/**
+ * Problems found once the blueprint was read, by fetching what it names, each
+ * placed at its line and column in `file` as a reading problem is.
+ */
+export function problemsAt(file: string, found: readonly Found[]): Problem[] {
+  const text = file.startsWith("\uFEFF") ? file.slice(1) : file;
+  const tree = parseTree(text, [], {
+    allowTrailingComma: true,
+    disallowComments: false
+  });
+  const place = locator(text);
+  return found
+    .map((problem) => ({
+      path: pathText(problem.path),
+      ...place(tree === undefined ? 0 : nodeAt(tree, problem.path).offset),
+      message: problem.message
+    }))
+    .sort((a, b) => a.line - b.line || a.column - b.column);
+}
+
 /**
  * Every key an object in the file sets more than once, at each later one. A
  * parse keeps the last and says nothing, so the value somebody is looking at

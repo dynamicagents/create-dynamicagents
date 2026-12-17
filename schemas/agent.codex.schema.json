@@ -99,50 +99,29 @@
           "items": {
             "type": "object",
             "properties": {
-              "name": {
+              "source": {
                 "type": "string",
-                "description": "The skill's folder name: lowercase letters and digits, single hyphens between them, up to 64 characters."
+                "description": "Where the skill is, in any form `npx skills add` takes: `owner/repo`, `owner/repo@skill`, a GitHub or GitLab URL (a folder's `/tree/<ref>/<path>` too), any git URL, or a folder on this machine, relative to this file, like `./skills/release-notes`. One from a repository is fetched as `npx skills add` fetches it, and `skills-lock.json` in the agent's folder records where from, so `npx skills update` updates it there. A folder is copied, and the project owns it from then on.",
+                "pattern": "^[^\\n\\r\\u2028\\u2029]*$"
               },
-              "files": {
-                "minItems": 1,
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "path": {
-                      "type": "string",
-                      "description": "Relative to the skill's folder, with no `..`, `.`, empty segment or backslash in it. One file is `SKILL.md`."
-                    },
-                    "content": {
-                      "type": "string",
-                      "description": "The file's text, or base64."
-                    },
-                    "encoding": {
-                      "description": "`text` unless it is `base64`. `SKILL.md` is text.",
-                      "type": "string",
-                      "enum": [
-                        "text",
-                        "base64"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "path",
-                    "content"
-                  ],
-                  "additionalProperties": false
-                },
-                "description": "The skill's files. One is `SKILL.md`: text, its YAML frontmatter setting `name` to the skill's name and a `description`."
+              "skill": {
+                "description": "Which skill, by its name, when the source holds more than one. Left out, the source holds exactly one.",
+                "pattern": "^[^\\n\\r\\u2028\\u2029]*$",
+                "type": "string"
+              },
+              "ref": {
+                "description": "For a repository: the branch, tag or commit to fetch, and the one `npx skills update` follows. Left out, its default branch. A folder has none.",
+                "pattern": "^[^\\n\\r\\u2028\\u2029]*$",
+                "type": "string"
               }
             },
             "required": [
-              "name",
-              "files"
+              "source"
             ],
             "additionalProperties": false,
-            "description": "A skill in Agent Skills format."
+            "description": "A skill the agent starts with: fetched when the project is created, into the agent's folder, and checked the way core checks one."
           },
-          "description": "Skills it starts with, in Agent Skills format. Often none: an agent writes its own as it works."
+          "description": "Skills it starts with, in Agent Skills format, each fetched or copied when the project is created. Often none: an agent writes its own as it works."
         },
         "mcpServers": {
           "type": "array",

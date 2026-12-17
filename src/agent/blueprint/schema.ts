@@ -18,11 +18,6 @@
 // and bundles at four times the size.
 import * as z from "zod";
 import {
-  parseSkill,
-  parseSkillName,
-  parseSkillResourcePath
-} from "agents/skills";
-import {
   MODEL_ID_RE,
   PROVIDER_MODEL_ID_RE,
   TENANT_MAX,
@@ -159,120 +154,63 @@ const CARD = z
 /** An MCP server's name, as core checks it: `MCP_NAME` in its `definition.ts`. */
 const FOLDER_NAME = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 
-const SKILL_FILE = z.strictObject({
-  path: z.string().meta({
-    description:
-      "Relative to the skill's folder, with no `..`, `.`, empty segment or backslash in it. One file is `SKILL.md`."
-  }),
-  content: z.string().meta({ description: "The file's text, or base64." }),
-  encoding: z
-    .enum(["text", "base64"])
-    .optional()
-    .meta({ description: "`text` unless it is `base64`. `SKILL.md` is text." })
-});
+/** A value of one line, which may not be blank. */
+const oneLine = (what: string) =>
+  z.string().superRefine((value, ctx) => {
+    if (value.trim() === "") {
+      ctx.addIssue({ code: "custom", message: `Write ${what}.` });
+    } else if (!ONE_LINE.test(value)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "One line, with no line breaks."
+      });
+    }
+  });
 
-/**
- * Why `agents/skills` would not take `markdown` as the `SKILL.md` of a skill
- * named `name`, or `undefined`: a parse error, or any warning, which core
- * treats as one.
- */
-function markdownProblem(markdown: string, name: string): string | undefined {
-  const parsed = parseSkill(markdown, { directory: name });
-  if (!parsed.ok) return parsed.error.message;
-  if (parsed.warnings.length > 0) {
-    return parsed.warnings.map((warning) => warning.message).join(" ");
-  }
-  return undefined;
-}
-
-/** Whether `content` decodes as base64, the way core checks it. */
-function decodes(content: string): boolean {
-  try {
-    atob(content);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-const DEFINITION_SKILL = z
+const SKILL_SOURCE = z
   .strictObject({
-    name: z.string().meta({
+    source: oneLine("where the skill is")
+      .superRefine((value, ctx) => {
+        // A token in a URL would be in a file that is shared, and the `skills`
+        // library records no URL that has one, so `npx skills update` could
+        // never find the skill again. git's own sign-in reaches a private one.
+        if (!/^https?:\/\//i.test(value.trim())) return;
+        try {
+          const url = new URL(value.trim());
+          if (url.username !== "" || url.password !== "") {
+            ctx.addIssue({
+              code: "custom",
+              message:
+                "No username or token in it: git's own sign-in, or `gh`'s, reaches a private repository."
+            });
+          }
+        } catch {
+          ctx.addIssue({ code: "custom", message: "Not a URL." });
+        }
+      })
+      .meta({
+        description:
+          "Where the skill is, in any form `npx skills add` takes: `owner/repo`, `owner/repo@skill`, a GitHub or GitLab URL (a folder's `/tree/<ref>/<path>` too), any git URL, or a folder on this machine, relative to this file, like `./skills/release-notes`. One from a repository is fetched as `npx skills add` fetches it, and `skills-lock.json` in the agent's folder records where from, so `npx skills update` updates it there. A folder is copied, and the project owns it from then on.",
+        pattern: ONE_LINE.source
+      }),
+    skill: oneLine("the skill's name").optional().meta({
       description:
-        "The skill's folder name: lowercase letters and digits, single hyphens between them, up to 64 characters."
+        "Which skill, by its name, when the source holds more than one. Left out, the source holds exactly one.",
+      pattern: ONE_LINE.source
     }),
-    files: z.array(SKILL_FILE).min(1).meta({
+    ref: oneLine("a branch, tag or commit").optional().meta({
       description:
-        "The skill's files. One is `SKILL.md`: text, its YAML frontmatter setting `name` to the skill's name and a `description`."
+        "For a repository: the branch, tag or commit to fetch, and the one `npx skills update` follows. Left out, its default branch. A folder has none.",
+      pattern: ONE_LINE.source
     })
   })
-  // Core's `skillProblem` (its `agent/definition.ts`), which refuses to start
-  // an agent whose Definition holds a skill `agents/skills` would warn about:
-  // the same parser, at the version a project installs, so a blueprint this
-  // accepts is one core starts with. Each problem is said at its own path.
-  .superRefine((skill, ctx) => {
-    const name = parseSkillName(skill.name);
-    if (!name.ok) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["name"],
-        message: name.error.message
-      });
-    }
-    const seen = new Set<string>();
-    let markdown = false;
-    skill.files.forEach((file, i) => {
-      const at = (key: string) => ["files", i, key];
-      if (seen.has(file.path)) {
-        ctx.addIssue({
-          code: "custom",
-          path: at("path"),
-          message: `Two files are at \`${file.path}\`.`
-        });
-      }
-      seen.add(file.path);
-      if (file.encoding === "base64" && !decodes(file.content)) {
-        ctx.addIssue({
-          code: "custom",
-          path: at("content"),
-          message: "Not base64."
-        });
-      }
-      if (file.path === "SKILL.md") {
-        markdown = true;
-        const problem =
-          file.encoding === "base64"
-            ? "`SKILL.md` is text."
-            : name.ok
-              ? markdownProblem(file.content, skill.name)
-              : undefined;
-        if (problem !== undefined) {
-          ctx.addIssue({
-            code: "custom",
-            path: at(file.encoding === "base64" ? "encoding" : "content"),
-            message: problem
-          });
-        }
-        return;
-      }
-      const path = parseSkillResourcePath(file.path);
-      if (!path.ok) {
-        ctx.addIssue({
-          code: "custom",
-          path: at("path"),
-          message: path.error.message
-        });
-      }
-    });
-    if (!markdown) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["files"],
-        message: "A skill needs a `SKILL.md`."
-      });
-    }
-  })
-  .meta({ description: "A skill in Agent Skills format." });
+  .meta({
+    description:
+      "A skill the agent starts with: fetched when the project is created, into the agent's folder, and checked the way core checks one."
+  });
+
+/** One entry of a blueprint's `definition.skills`. */
+export type SkillEntry = z.infer<typeof SKILL_SOURCE>;
 
 const MCP_SERVER = z
   .strictObject({
@@ -319,10 +257,27 @@ const DEFINITION = z
       description:
         "Who the agent is and how it works, in its own words. Short: the tools describe themselves, so the soul need not. It is the agent's starting point, which it and its people can edit live once it runs."
     }),
-    skills: z.array(DEFINITION_SKILL).superRefine(uniqueNames("skills")).meta({
-      description:
-        "Skills it starts with, in Agent Skills format. Often none: an agent writes its own as it works."
-    }),
+    skills: z
+      .array(SKILL_SOURCE)
+      .superRefine((entries, ctx) => {
+        const keys = entries.map((entry) =>
+          JSON.stringify([entry.source.trim(), entry.skill?.trim() ?? ""])
+        );
+        keys.forEach((key, i) => {
+          const first = keys.indexOf(key);
+          if (first !== i) {
+            ctx.addIssue({
+              code: "custom",
+              path: [i],
+              message: `The same skill as \`definition.skills[${first}]\`. List each one once.`
+            });
+          }
+        });
+      })
+      .meta({
+        description:
+          "Skills it starts with, in Agent Skills format, each fetched or copied when the project is created. Often none: an agent writes its own as it works."
+      }),
     mcpServers: z
       .array(MCP_SERVER)
       .superRefine(uniqueNames("MCP servers"))

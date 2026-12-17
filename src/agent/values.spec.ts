@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import ts from "typescript";
 import { projectFiles } from "./files";
-import { blueprintFor, maximalBlueprint, specFrom } from "./fixtures";
+import {
+  MAXIMAL_SKILLS,
+  blueprintFor,
+  maximalBlueprint,
+  specFrom
+} from "./fixtures";
+import type { FetchedSkills } from "./blueprint/to-spec";
 import { names } from "./names";
 import { HARNESSES, isCli, type Harness } from "./spec";
 
@@ -17,8 +23,15 @@ import { HARNESSES, isCli, type Harness } from "./spec";
  * rather than a guess.
  */
 
-/** The value of one top-level `const` in `source`. */
-function constant(source: string, name: string): unknown {
+/**
+ * The value of one top-level `const` in `source`, with what it imports given
+ * by name.
+ */
+function constant(
+  source: string,
+  name: string,
+  imported: Record<string, unknown> = {}
+): unknown {
   const file = ts.createSourceFile("m.ts", source, ts.ScriptTarget.Latest);
   const declared = new Map<string, ts.Expression>();
   for (const statement of file.statements) {
@@ -61,6 +74,7 @@ function constant(source: string, name: string): unknown {
       if (node.text === "undefined") return undefined;
       const initializer = declared.get(node.text);
       if (initializer !== undefined) return value(initializer);
+      if (node.text in imported) return imported[node.text];
     }
     throw new Error(`not a literal: ${ts.SyntaxKind[node.kind]}`);
   };
@@ -70,7 +84,11 @@ function constant(source: string, name: string): unknown {
 }
 
 /** Each blueprint the specs scaffold, by a label. */
-const BLUEPRINTS: { label: string; blueprint: Record<string, unknown> }[] = [
+const BLUEPRINTS: {
+  label: string;
+  blueprint: Record<string, unknown>;
+  fetched?: FetchedSkills;
+}[] = [
   ...HARNESSES.flatMap((harness) => [
     {
       label: `${harness}, capability`,
@@ -80,7 +98,11 @@ const BLUEPRINTS: { label: string; blueprint: Record<string, unknown> }[] = [
       label: `${harness}, bare`,
       blueprint: blueprintFor(harness, "support", false)
     },
-    { label: `${harness}, maximal`, blueprint: maximalBlueprint(harness) }
+    {
+      label: `${harness}, maximal`,
+      blueprint: maximalBlueprint(harness),
+      fetched: MAXIMAL_SKILLS
+    }
   ])
 ];
 
@@ -97,24 +119,48 @@ interface Card {
 }
 interface Definition {
   soul: string;
-  skills: unknown[];
   mcpServers: unknown[];
 }
+
+/**
+ * What core is given for fetched skills, written out rather than derived from
+ * the code under test: each folder's files by path, the one binary fixture as
+ * base64 and the rest as the text they are.
+ */
+const given = (fetched: FetchedSkills | undefined): unknown[] =>
+  (fetched?.skills ?? []).map((skill) => ({
+    name: skill.name,
+    files: [...skill.files]
+      .sort((a, b) => (a.path < b.path ? -1 : 1))
+      .map((file) =>
+        file.path.endsWith(".png")
+          ? {
+              path: file.path,
+              content: Buffer.from(file.bytes).toString("base64"),
+              encoding: "base64"
+            }
+          : { path: file.path, content: new TextDecoder().decode(file.bytes) }
+      )
+  }));
 interface Model {
   id: string;
   effort?: string;
 }
 
-describe.each(BLUEPRINTS)("$label", ({ blueprint }) => {
-  const spec = specFrom(blueprint);
+describe.each(BLUEPRINTS)("$label", ({ blueprint, fetched }) => {
+  const spec = specFrom(blueprint, fetched);
   const files = new Map(
     projectFiles(spec).map((file) => [file.path, file.contents])
   );
   const { dir } = names(spec.tenant);
-  const read = (path: string, name: string): unknown => {
+  const read = (
+    path: string,
+    name: string,
+    imported?: Record<string, unknown>
+  ): unknown => {
     const source = files.get(path);
     if (source === undefined) throw new Error(`no ${path}`);
-    return constant(source, name);
+    return constant(source, name, imported);
   };
   const card = blueprint.card as Card;
   const definition = blueprint.definition as Definition;
@@ -122,9 +168,11 @@ describe.each(BLUEPRINTS)("$label", ({ blueprint }) => {
   const harness = blueprint.harness as Harness;
 
   it("puts its Definition in defaults.ts, as written", () => {
-    expect(read(`${dir}/defaults.ts`, "DEFAULTS")).toEqual({
+    const skills = read(`${dir}/skills.ts`, "SKILLS");
+    expect(skills).toEqual(given(fetched));
+    expect(read(`${dir}/defaults.ts`, "DEFAULTS", { SKILLS: skills })).toEqual({
       soul: definition.soul.trim(),
-      skills: definition.skills,
+      skills,
       mcpServers: definition.mcpServers
     });
   });

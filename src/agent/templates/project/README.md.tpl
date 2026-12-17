@@ -34,7 +34,7 @@ account's AI Gateway credits. One of the two has to be in place before its
 first turn.
 
 ```bash
-npm run check      # types, format, lint, typecheck
+npm run check      # types, skills, format, lint, typecheck
 npm test           # the suite, in real workerd
 npm run dev        # $DEV_COMMENT
 ```

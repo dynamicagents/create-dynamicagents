@@ -87,10 +87,12 @@ describe.each(variants())("$label", ({ spec }) => {
 
   it("checks the whole project, types first", () => {
     const check = (manifest(spec).scripts as Record<string, string>).check!;
-    // Each step in the order it depends on the last: stale runtime types fail
-    // first, and the specs, which vitest does not typecheck, are typechecked.
-    expect(check.split(" && ").slice(0, 5)).toEqual([
+    // Each step in the order it depends on the last: stale runtime types and a
+    // stale `skills.ts` fail first, and the specs, which vitest does not
+    // typecheck, are typechecked.
+    expect(check.split(" && ").slice(0, 6)).toEqual([
       "wrangler types --check",
+      "node scripts/skills.mjs --check",
       "prettier --check .",
       "eslint .",
       "tsc",
