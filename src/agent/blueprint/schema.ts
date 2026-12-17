@@ -67,7 +67,7 @@ const NAME = authored("this agent's tenant id")
   })
   .meta({
     description:
-      "The tenant id: lowercase words joined by single dashes, 2 to 32 characters, like `support` or `release-notes`. The Worker, the directory, every class and binding, and the id a gate registers the agent under derive from it, so it is awkward to change later.",
+      "The tenant id: lowercase words joined by single dashes, each starting with a letter, 2 to 32 characters, like `support` or `release-notes`. The Worker, the directory, every class and binding, and the id a gate registers the agent under derive from it, so it is awkward to change later.",
     // For an editor, which reads no refinement: the same rule's first half.
     pattern: TENANT_RE.source,
     minLength: TENANT_MIN,

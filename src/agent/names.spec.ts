@@ -296,6 +296,46 @@ describe("names", () => {
   });
 });
 
+describe("a tenant id's derived names", () => {
+  /** Seeded, so a failure names an id that fails again. */
+  const accepted = (): string[] => {
+    let seed = 7;
+    const next = (n: number) => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31;
+      return seed % n;
+    };
+    const ALNUM = "abcdefghijklmnopqrstuvwxyz0123456789";
+    const out: string[] = [];
+    while (out.length < 2_000) {
+      const id = Array.from({ length: 1 + next(TENANT_MAX) }, () =>
+        next(5) === 0 ? "-" : ALNUM[next(ALNUM.length)]
+      ).join("");
+      if (validateTenant(id) === undefined) out.push(id);
+    }
+    return out;
+  };
+
+  it("read back to the one id that made them", () => {
+    // What keeps two agents merged into one project from declaring the same
+    // class: each word's capital marks where it starts.
+    for (const tenant of accepted()) {
+      const n = names(tenant);
+      const fromPascal = n.pascal.replace(/(?<!^)[A-Z]/g, "-$&").toLowerCase();
+      expect(fromPascal, tenant).toBe(tenant);
+      expect(n.screaming.replace(/_/g, "-").toLowerCase(), tenant).toBe(tenant);
+    }
+  });
+
+  it("fit what Cloudflare takes, at the longest id", () => {
+    // R2: 3 to 63 lowercase letters, digits and dashes, starting and ending
+    // with a letter or digit. Workflows: a name of at most 64 characters.
+    const longest = names("a".repeat(TENANT_MAX));
+    expect(longest.tenant).toHaveLength(TENANT_MAX);
+    expect(longest.bucketName).toMatch(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/);
+    expect(longest.workflowName.length).toBeLessThanOrEqual(64);
+  });
+});
+
 describe("displayName", () => {
   it("reads as a name on a card", () => {
     expect(displayName("release-notes")).toBe("Release Notes");
@@ -319,6 +359,8 @@ describe("validateTenant", () => {
       "trailing-",
       "double--dash",
       "1first",
+      "release-2",
+      "create-a-2-a-worker",
       "with space",
       "a".repeat(TENANT_MAX + 1)
     ]) {

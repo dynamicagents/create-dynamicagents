@@ -5,15 +5,22 @@
 import type { AgentNames, Harness } from "./spec";
 
 /**
- * A tenant id: lowercase words joined by single dashes.
+ * A tenant id: lowercase words joined by single dashes, each word starting
+ * with a letter.
  *
  * Narrow on purpose. The id becomes a directory name, a PascalCase class name,
  * a Durable Object binding, a Workflow name and an npm-safe project name, and
  * the intersection of what all of those accept is this.
+ *
+ * A word starts with a letter so that its capital marks it in every derived
+ * name, and each derived name reads back to one id: `release-2` and `release2`
+ * would both be `Release2`, and two agents merged into one project would
+ * declare the same classes.
  */
-export const TENANT_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+export const TENANT_RE = /^[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*$/;
 
 export const TENANT_MIN = 2;
+/** The longest derived names, the workflow's and the bucket's, stay inside Cloudflare's limits at this length: `names.spec.ts` holds them. */
 export const TENANT_MAX = 32;
 
 /**
@@ -131,7 +138,7 @@ export function validateTenant(input: string): string | undefined {
     return `Between ${TENANT_MIN} and ${TENANT_MAX} characters.`;
   }
   if (!TENANT_RE.test(value)) {
-    return "Lowercase letters, digits and single dashes, starting with a letter — like `support` or `release-notes`.";
+    return "Lowercase words of letters and digits joined by single dashes, each word starting with a letter, like `support`, `release-notes` or `agent2`.";
   }
   const camel = camelCase(value);
   if (LANGUAGE.has(camel)) {
