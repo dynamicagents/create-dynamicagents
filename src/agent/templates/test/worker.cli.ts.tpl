@@ -6,7 +6,7 @@ import { $SESSION_CLASS as $LIVE_SESSION_CLASS } from "@/agents/$TENANT/session"
  *
  * The pool runs no container, so a spec that reaches one has reached past what
  * it tests: what a session does with a running container is
- * `@dynamicagents/agents-plugins/sandbox`'s to test, over its own fake. Here a
+ * `@dynamicagents/agents-harnesses/sandbox`'s to test, over its own fake. Here a
  * session answers what it answers from its config and its storage, and the
  * pool builds no image (`scripts/test-wrangler-config.mjs`).
  *

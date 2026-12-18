@@ -1,5 +1,5 @@
 import type { Reconcile } from "@dynamicagents/agents-core/workflow";
-import type { SandboxObjectConfig } from "@dynamicagents/agents-plugins/sandbox";
+import type { SandboxObjectConfig } from "@dynamicagents/agents-harnesses/sandbox";
 
 /**
  * What this agent runs with: its model, the container each session runs in, and

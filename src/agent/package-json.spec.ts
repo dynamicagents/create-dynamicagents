@@ -34,11 +34,9 @@ describe.each(variants())("$label", ({ spec }) => {
     // with it.
     expect(deps(spec)).toMatchObject({
       "@dynamicagents/agents-core": TRAIN.core,
-      "@cloudflare/computer": RUNTIME["@cloudflare/computer"],
-      "@cloudflare/think": RUNTIME["@cloudflare/think"],
+      "@dynamicagents/agents-harnesses": TRAIN.harnesses,
       agents: RUNTIME.agents,
       ai: RUNTIME.ai,
-      "just-bash": RUNTIME["just-bash"],
       "@a2a-js/sdk": RUNTIME["@a2a-js/sdk"]
     });
   });
@@ -49,7 +47,6 @@ describe.each(variants())("$label", ({ spec }) => {
       // The sandbox's version is the `Dockerfile`'s shim tag, and the MCP
       // server's the one `agents` admits: neither may float.
       expect(declared).toMatchObject({
-        "@dynamicagents/agents-plugins": TRAIN.plugins,
         "@cloudflare/sandbox": RUNTIME["@cloudflare/sandbox"],
         "@modelcontextprotocol/server": RUNTIME["@modelcontextprotocol/server"]
       });
@@ -58,17 +55,24 @@ describe.each(variants())("$label", ({ spec }) => {
         (manifest(spec).devDependencies as Record<string, string>).esbuild
       ).toBe(BUILD.esbuild);
     } else {
-      // `src/model.ts` builds an `openai/*` model with it.
-      expect(declared["@ai-sdk/openai"]).toBe(RUNTIME["@ai-sdk/openai"]);
+      expect(declared).toMatchObject({
+        "@cloudflare/think": RUNTIME["@cloudflare/think"],
+        "@cloudflare/computer": RUNTIME["@cloudflare/computer"],
+        // `src/model.ts` builds an `openai/*` model with it.
+        "@ai-sdk/openai": RUNTIME["@ai-sdk/openai"]
+      });
     }
   });
 
-  it("declares `just-bash`, which no import of its own would ever reveal", () => {
+  it("declares `just-bash` on `think`, which no import of its own would ever reveal", () => {
     // Think reaches `agents/skills/runner`, which imports it, and both `agents`
     // and `@cloudflare/computer` declare it as an optional peer, so nothing
     // installs it unless a manifest asks. A project that omits it builds only
-    // while npm happens to pull a peer nobody named.
-    expect(deps(spec)["just-bash"]).toBe(RUNTIME["just-bash"]);
+    // while npm happens to pull a peer nobody named. A CLI agent's module
+    // graph never reaches Think, so it names neither.
+    expect(deps(spec)["just-bash"]).toBe(
+      isCli(spec.harness) ? undefined : RUNTIME["just-bash"]
+    );
   });
 
   it("leaves out what the agent has not earned", () => {
@@ -76,9 +80,10 @@ describe.each(variants())("$label", ({ spec }) => {
     // not run leaves no dependency behind.
     const cli = isCli(spec.harness);
     expect("@dynamicagents/agents-plugins" in deps(spec)).toBe(
-      cli || spec.capabilities.length > 0
+      spec.capabilities.length > 0
     );
     expect("@cloudflare/sandbox" in deps(spec)).toBe(cli);
+    expect("@cloudflare/think" in deps(spec)).toBe(!cli);
     expect("@ai-sdk/openai" in deps(spec)).toBe(!cli);
     expect("esbuild" in (manifest(spec).devDependencies as object)).toBe(cli);
     expect("zod" in deps(spec)).toBe(false);

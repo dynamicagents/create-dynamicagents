@@ -22,23 +22,23 @@ const { rawConfig } = experimental_readRawConfig({
 });
 
 /**
- * The CLIs a container can install, each at the version its plugin verified:
- * plugins' egress and stream parser are written against one version's traffic,
- * and a plugin moves its verified version only once its probe passes.
+ * The CLIs a container can install, each at the version its harness verified:
+ * a harness's egress and stream parser are written against one version's
+ * traffic, and a harness moves its verified version only once its probe passes.
  */
 const CLIS = {
   CLAUDE_CODE_VERSION: {
-    plugin: "claude-code",
+    harness: "claude-code",
     verified: "VERIFIED_CLAUDE_CODE_VERSION"
   },
-  CODEX_VERSION: { plugin: "codex", verified: "VERIFIED_CODEX_VERSION" }
+  CODEX_VERSION: { harness: "codex", verified: "VERIFIED_CODEX_VERSION" }
 };
 
 async function verifiedVersion(cli) {
   const file = path.join(
     root,
-    "node_modules/@dynamicagents/agents-plugins/dist",
-    cli.plugin,
+    "node_modules/@dynamicagents/agents-harnesses/dist",
+    cli.harness,
     "verified.js"
   );
   if (!existsSync(file)) return undefined;
@@ -67,15 +67,15 @@ for (const container of rawConfig.containers ?? []) {
     const verified = await verifiedVersion(CLIS[key]);
     if (verified === undefined) {
       fail(
-        `@dynamicagents/agents-plugins exports no ${CLIS[key].verified}: install the version this project was written for.`
+        `@dynamicagents/agents-harnesses exports no ${CLIS[key].verified}: install the version this project was written for.`
       );
     } else if (vars[key] !== verified) {
       fail(
-        `wrangler.jsonc: ${name}'s ${key} is ${vars[key]}, and the ${CLIS[key].plugin} plugin verified ${verified}. Set it to ${verified}.`
+        `wrangler.jsonc: ${name}'s ${key} is ${vars[key]}, and the ${CLIS[key].harness} harness verified ${verified}. Set it to ${verified}.`
       );
     } else {
       console.log(
-        `✓ ${name}: ${CLIS[key].plugin} ${verified} is the version its plugin verified`
+        `✓ ${name}: ${CLIS[key].harness} ${verified} is the version its harness verified`
       );
     }
   }

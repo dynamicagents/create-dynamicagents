@@ -1,5 +1,5 @@
-import { $DRIVER_FN } from "@dynamicagents/agents-plugins/$PLUGIN/daemon";
-import type { SessionDriver } from "@dynamicagents/agents-plugins/sandbox/daemon";
+import { $DRIVER_FN } from "@dynamicagents/agents-harnesses/$HARNESS/daemon";
+import type { SessionDriver } from "@dynamicagents/agents-harnesses/sandbox/daemon";
 import { MODEL } from "./config";
 
 /**

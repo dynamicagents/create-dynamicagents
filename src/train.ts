@@ -8,11 +8,11 @@
  *
  * **Everything a generated project runs on is pinned here**, and the reason is
  * not caution. The code this CLI writes *uses* core's classes (`StepAgent`,
- * `TaskHost`, `ThinkSessionAgent`, `defineAgent`) and plugins' (`ClaudeCodeSession`,
- * `CodexSession`, the daemon drivers), and the config files
- * it writes are read by wrangler, eslint, tsc and vitest, so neither set can
- * honestly ask for "latest": a minor of either moves what the templates were
- * written against. When the train moves, this file moves, and this package
+ * `TaskHost`, `defineAgent`), the harnesses' (`ThinkSessionAgent`,
+ * `ClaudeCodeSession`, `CodexSession`, the daemon drivers) and plugins'
+ * capabilities, and the config files it writes are read by wrangler, eslint,
+ * tsc and vitest, so none of them can honestly ask for "latest": a minor of
+ * any moves what the templates were written against. When the train moves, this file moves, and this package
  * follows with a patch of its own.
  *
  * Nothing here is validated by this CLI. `npm install` in the generated project
@@ -27,44 +27,46 @@
 
 /** The train itself: what the generated code is written against. */
 export const TRAIN = {
-  core: ">=0.28.1 <0.29.0",
-  plugins: ">=0.26.1 <0.27.0"
+  core: ">=0.29.0 <0.30.0",
+  harnesses: ">=0.1.0 <0.2.0",
+  plugins: ">=0.27.0 <0.28.0"
 } as const;
 
 /**
- * What core needs beside it, and the protocol packages the generated code
+ * What the train needs beside it, and the protocol packages the generated code
  * imports directly. **Never bundled**: two copies of `agents` in one Worker
  * break the `Session` / `SessionMessage` types and every `instanceof`.
  *
- * Each peer range is core's own declaration for that package, copied: a range
- * of our own that core does not allow is an `ERESOLVE` in the generated
- * project, and one narrower than core's denies a user a version that works.
+ * Each peer range is the train's own declaration for that package, copied: a
+ * range of our own that core or the harnesses do not allow is an `ERESOLVE` in
+ * the generated project, and one narrower than theirs denies a user a version
+ * that works.
  */
 export const RUNTIME = {
   "@cloudflare/think": ">=0.23.0 <0.24.0",
   agents: ">=0.33.0 <0.34.0",
   ai: "^7.0.88",
   /**
-   * Think's own non-optional peer, and core's. A generated project gets it
-   * whichever way, since npm installs a missing peer, so what naming it buys is
-   * a manifest that says what the project runs on.
+   * Think's own non-optional peer, and the harnesses'. A generated project
+   * gets it whichever way, since npm installs a missing peer, so what naming it
+   * buys is a manifest that says what a `think` agent runs on.
    */
   "@cloudflare/computer": "^0.8.0",
   /**
    * Nobody's dependency and everybody's import. Think reaches
    * `agents/skills/runner`, which imports this, so it is in the module graph of
-   * every generated project; `agents` and `@cloudflare/computer` both declare it
+   * every `think` agent; `agents` and `@cloudflare/computer` both declare it
    * as an *optional* peer, so nothing installs it unless a manifest asks. It
    * arrived free until Computer moved it out of its `dependencies`, and the day
    * that happened every build that had not named it failed on an unresolved
-   * import. Core declares it for the same reason.
+   * import. The harnesses declare it for the same reason.
    */
   "just-bash": "^3.0.1",
   /**
-   * What core's `catalogModel` builds an `openai/*` model with, and an import
-   * of a `think` agent's `src/model.ts`. Core declares it as an *optional*
-   * peer, so a manifest that leaves it out is a project relying on Think's own
-   * dependency to bring it.
+   * What the `think` harness's `catalogModel` builds an `openai/*` model with,
+   * and an import of a `think` agent's `src/model.ts`. The harnesses declare it
+   * as an *optional* peer, so a manifest that leaves it out is a project
+   * relying on Think's own dependency to bring it.
    */
   "@ai-sdk/openai": "^4.0.91",
   /** The A2A protocol's own package: its constants and types. */
@@ -92,10 +94,10 @@ export const BUILD = {
 } as const;
 
 /**
- * The CLI each container installs, at the version agents-plugins verified it
+ * The CLI each container installs, at the version agents-harnesses verified it
  * at. A generated project's `scripts/verify-container-env.mjs` holds its pin to
- * plugins' `VERIFIED_*` constant, so a plugins release that moves one fails
- * the scaffold's CI until this follows.
+ * the harness's `VERIFIED_*` constant, so a harnesses release that moves one
+ * fails the scaffold's CI until this follows.
  */
 export const CLI_VERSIONS = {
   "claude-code": "2.1.317",
@@ -138,7 +140,8 @@ export const TOOLCHAIN = {
    * running goes unreported — `cloudflare/workers-sdk#16331`, and core's own
    * `AGENTS.md` is the home of that ceiling and of what to re-check before
    * lifting it. The whole train sits below it or none of it does, so this
-   * moves with agents-core and agents-plugins and not before them. The caret is
+   * moves with agents-core, agents-harnesses and agents-plugins and not before
+   * them. The caret is
    * what holds a new project clear in the meantime: an install takes the
    * newest the range allows, and on `^4` that can never be 5.
    */

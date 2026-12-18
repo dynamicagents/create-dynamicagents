@@ -1,7 +1,7 @@
 # A session image: one container per caller per A2A context, driven by its
 # session's Durable Object through the harness daemon, which runs the CLI.
 #
-# What `@dynamicagents/agents-plugins/sandbox` requires of an image is in its
+# What `@dynamicagents/agents-harnesses/sandbox` requires of an image is in its
 # README: the `agent` user owning /workspace, setpriv, timeout, an `env` that
 # takes `-C`, git, update-ca-certificates, sandbox-shim, and a root-owned
 # session skeleton. The rest is what a repository needs to build: Node, a C
@@ -47,10 +47,10 @@ RUN npm i -g --no-fund --no-audit corepack@0.36.0 \
   && corepack enable pnpm yarn
 
 # Claude Code, for an image whose `build_vars` name `CLAUDE_CODE_VERSION`: the
-# version the claude-code plugin verified, and `npm run check` fails when the
-# two differ, since plugins' egress and stream parser are written against one
-# version's traffic. The `postinstall` is the install, and a global install never
-# reads `allowScripts`, so `--allow-scripts` approves it here.
+# version the claude-code harness verified, and `npm run check` fails when the
+# two differ, since the harness's egress and stream parser are written against
+# one version's traffic. The `postinstall` is the install, and a global install
+# never reads `allowScripts`, so `--allow-scripts` approves it here.
 ARG CLAUDE_CODE_VERSION=""
 RUN if [ -n "${CLAUDE_CODE_VERSION}" ]; then \
       npm i -g --no-fund --no-audit \
@@ -62,7 +62,7 @@ RUN if [ -n "${CLAUDE_CODE_VERSION}" ]; then \
     fi
 
 # Codex, for an image whose `build_vars` name `CODEX_VERSION`, pinned the same
-# way to the version the codex plugin verified.
+# way to the version the codex harness verified.
 ARG CODEX_VERSION=""
 RUN if [ -n "${CODEX_VERSION}" ]; then \
       npm i -g --no-fund --no-audit "@openai/codex@${CODEX_VERSION}" \
@@ -123,7 +123,7 @@ WORKDIR /workspace
 # The daemon runs as the agent, holding one capability that grants nothing
 # here, so Linux refuses agent processes its `/proc/<pid>/environ`, where the
 # harness's token is. It refuses to start any other way:
-# `@dynamicagents/agents-plugins/sandbox/daemon` says why.
+# `@dynamicagents/agents-harnesses/sandbox/daemon` says why.
 ENTRYPOINT ["setpriv", "--reuid=10001", "--regid=10001", "--init-groups", \
   "--inh-caps=-all,+net_bind_service", "--ambient-caps=+net_bind_service", \
   "--bounding-set=-all,+net_bind_service", "node", "/opt/da/daemon.mjs"]

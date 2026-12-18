@@ -11,7 +11,7 @@ export const cliAgentTs = (harness: CliHarness, n: AgentNames): string =>
       AGENT_CLASS: n.agentClass,
       HARNESS_FN: CLI_KINDS[harness].harnessFn,
       LABEL: CLI_KINDS[harness].label,
-      PLUGIN: CLI_KINDS[harness].plugin,
+      HARNESS: CLI_KINDS[harness].harness,
       // A block, since a long tenant id breaks `identity` one property per
       // line, and a block owns every property after the one it follows.
       HARNESS_OPTIONS: [

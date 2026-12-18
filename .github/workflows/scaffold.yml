@@ -72,8 +72,8 @@ jobs:
       # create` installs it, without devDependencies. A starter is written,
       # filled the way a person or an agent would fill it, and the project
       # created from it; the install the CLI runs resolves `src/train.ts`'s pins
-      # from the registry, and the step below replaces the two that this
-      # repository moves with.
+      # from the registry, and the step below replaces the ones this repository
+      # moves with.
       - name: Scaffold an agent on ${{ matrix.harness }}
         run: |
           set -euo pipefail
@@ -87,17 +87,21 @@ jobs:
           run agent ${{ matrix.harness }} project \
             --blueprint agent.${{ matrix.harness }}.blueprint.jsonc --yes
 
-      # The train's own default branches, in place of the published core and
-      # plugins the scaffold installed. Both carry a `prepare` that builds, and
-      # npm runs it for a git dependency, which is what makes `dist/` exist in
-      # the install. The Worker types are regenerated after it.
+      # The train's own default branches, in place of the published packages
+      # the scaffold installed: core and the harnesses always, and plugins when
+      # the project has a capability and so depends on it. Each carries a
+      # `prepare` that builds, and npm runs it for a git dependency, which is
+      # what makes `dist/` exist in the install. The Worker types are
+      # regenerated after it.
       - name: On the train's main
         working-directory: ${{ runner.temp }}/project
         run: |
           set -euo pipefail
-          npm install --no-audit --no-fund \
-            github:dynamicagents/agents-core \
-            github:dynamicagents/agents-plugins
+          train="github:dynamicagents/agents-core github:dynamicagents/agents-harnesses"
+          if node -e 'process.exit(require("./package.json").dependencies["@dynamicagents/agents-plugins"] ? 0 : 1)'; then
+            train="$train github:dynamicagents/agents-plugins"
+          fi
+          npm install --no-audit --no-fund $train
           npx wrangler types
 
       # The other half of pinning a compatibility date: `scripts/check-compat-date.mjs`
@@ -108,7 +112,7 @@ jobs:
 
       # The generated project's own checks, run as its own README tells a dev to
       # run them. For a CLI agent that includes its container's pins against the
-      # plugins it installed.
+      # harness it installed.
       - name: Its checks
         working-directory: ${{ runner.temp }}/project
         run: npm run check

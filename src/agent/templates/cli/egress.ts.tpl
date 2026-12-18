@@ -1,7 +1,7 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { EgressRoute } from "agents/harness/container";
 import { createToolServer } from "@dynamicagents/agents-core/mcp/server";
-import { $EGRESS_FN } from "@dynamicagents/agents-plugins/$PLUGIN";
+import { $EGRESS_FN } from "@dynamicagents/agents-harnesses/$HARNESS";
 // $when github
 import { githubSandboxEgress } from "@dynamicagents/agents-plugins/repo-github";
 // $end
@@ -9,7 +9,7 @@ import {
   sandboxEgress,
   sessionEgress,
   type SandboxEgressRule
-} from "@dynamicagents/agents-plugins/sandbox";
+} from "@dynamicagents/agents-harnesses/sandbox";
 
 /**
  * What a session's container reaches as the deployment, each host declared by

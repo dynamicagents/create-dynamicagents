@@ -1,5 +1,6 @@
 import type { DefinitionDefaults } from "@dynamicagents/agents-core";
 import { StepAgent } from "@dynamicagents/agents-core/agent";
+import { thinkHarness } from "@dynamicagents/agents-harnesses/think";
 import { DEFAULTS } from "./defaults";
 import { $SESSION_CLASS } from "./session";
 
@@ -21,6 +22,6 @@ export class $AGENT_CLASS extends StepAgent<Env> {
   }
 
   protected harness() {
-    return this.thinkHarness($SESSION_CLASS);
+    return thinkHarness(this, $SESSION_CLASS);
   }
 }

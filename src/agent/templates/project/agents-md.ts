@@ -61,12 +61,14 @@ export function agentsMd(spec: AgentSpec, n: AgentNames): string {
         "the plugin that owns that domain"
       ],
       [
-        "cancellation, recovery, steering, sessions, memory",
+        "cancellation, steering, memory",
         "**`@dynamicagents/agents-core`**, not here"
       ],
       [
-        "the container a session runs in, its git, its install",
-        "**`@dynamicagents/agents-plugins`**, not here"
+        cli
+          ? "the session, the container it runs in, its git, its install"
+          : "the session, its loop, its recovery",
+        "**`@dynamicagents/agents-harnesses`**, not here"
       ]
     ]
   );
@@ -128,8 +130,8 @@ export function agentsMd(spec: AgentSpec, n: AgentNames): string {
       DEV_COMMENT: devComment(cli),
       HARNESS_LINE: HARNESS_LINE[spec.harness],
       FRAMEWORK_LINE: cli
-        ? "the container, its CLI's harness and its egress are [`@dynamicagents/agents-plugins`][plugins]'s."
-        : "the turn is [`@cloudflare/think`][think]'s, and optional capabilities are [`@dynamicagents/agents-plugins`][plugins]'s.",
+        ? "the session per context, its container and its egress are [`@dynamicagents/agents-harnesses`][harnesses]'s."
+        : "the session per context is [`@dynamicagents/agents-harnesses`][harnesses]'s, the turn [`@cloudflare/think`][think]'s, and optional capabilities [`@dynamicagents/agents-plugins`][plugins]'s.",
       TEST_WORKER_LINE: cli
         ? "`test/worker.ts` is this Worker with each session's container stopped, so a spec reads what a session is configured with rather than running one, and `createAgentHarness` from `@dynamicagents/agents-core/testing` drives a request the way a gate does."
         : "`test/worker.ts` is this Worker with the session's model swapped for a scripted one, and `createAgentHarness` from `@dynamicagents/agents-core/testing` drives a turn the way a gate does.",
