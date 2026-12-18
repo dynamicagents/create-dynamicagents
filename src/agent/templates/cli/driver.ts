@@ -9,6 +9,6 @@ export const cliDriverTs = (harness: CliHarness): string =>
     tokens: {
       DRIVER_FN: CLI_KINDS[harness].driverFn,
       LABEL: CLI_KINDS[harness].label,
-      PLUGIN: CLI_KINDS[harness].plugin
+      HARNESS: CLI_KINDS[harness].harness
     }
   });

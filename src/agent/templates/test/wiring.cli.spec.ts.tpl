@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import { runInDurableObject } from "cloudflare:test";
 import type { Harness } from "@dynamicagents/agents-core";
-import { $PLACEHOLDER_HOST } from "@dynamicagents/agents-plugins/$PLUGIN";
+import { $PLACEHOLDER_HOST } from "@dynamicagents/agents-harnesses/$HARNESS";
 import {
   SESSION_HOST,
   egressPlan,
   sessionSandboxName,
   type SandboxObjectConfig
-} from "@dynamicagents/agents-plugins/sandbox";
+} from "@dynamicagents/agents-harnesses/sandbox";
 import { driver } from "@/agents/$TENANT/driver";
 
 /**
@@ -87,7 +87,7 @@ describe("$TENANT as deployed", () => {
         };
       }
     );
-    expect(kind).toBe("$PLUGIN");
+    expect(kind).toBe("$HARNESS");
     expect(session).toBe(
       await sessionSandboxName(
         { binding: fields.stepAgentBinding, name },
@@ -112,7 +112,7 @@ describe("$TENANT as deployed", () => {
     // A session reaches itself through `self`, so it has to be its binding.
     expect(config).toMatchObject({
       // $block BACKUPS
-      adapter: "$PLUGIN",
+      adapter: "$HARNESS",
       egress: { self: "$SESSION_BINDING" }
     });
     // The driver the container's daemon serves answers to the adapter named

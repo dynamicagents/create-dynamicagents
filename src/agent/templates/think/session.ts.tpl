@@ -1,6 +1,8 @@
 import type { TurnConfig, TurnContext } from "@cloudflare/think";
-import type { AgentPlugin } from "@dynamicagents/agents-core";
-import { ThinkSessionAgent } from "@dynamicagents/agents-core/agent";
+import {
+  ThinkSessionAgent,
+  type AgentPlugin
+} from "@dynamicagents/agents-harnesses/think";
 import { agentModel, transientChatError, withReasoning } from "@/model";
 import {
   COMPACT_AFTER_TOKENS,

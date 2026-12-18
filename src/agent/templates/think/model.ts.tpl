@@ -6,7 +6,7 @@ import {
   gatewayLogFields,
   workersAIModel,
   type GatewayCorrelation
-} from "@dynamicagents/agents-core/model";
+} from "@dynamicagents/agents-harnesses/think/model";
 
 /**
  * The model a `think` session runs, as its `getModel()` returns it.

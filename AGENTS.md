@@ -217,12 +217,12 @@ file would fail on every intended change to the text, which is most changes
 here, and say only that something moved; none of the scaffolders this one is
 measured against pins its output that way either.
 
-That makes the templates **a use of core's and plugins' published class
-contracts**. They name `StepAgent`, `TaskHost`, `ThinkSessionAgent`,
-`defineAgent`, plugins' session classes and daemon drivers, and the config files
-they write are read by wrangler, eslint, tsc, vitest and Docker. So neither
-set can ask for "latest": `src/train.ts` pins both, and a minor of core means a
-diff there and a patch here. Nothing validates those pins locally — `npm
+That makes the templates **a use of the train's published class contracts**.
+They name core's `StepAgent`, `TaskHost` and `defineAgent`, the harnesses'
+`ThinkSessionAgent`, session classes and daemon drivers, and plugins'
+capabilities, and the config files they write are read by wrangler, eslint, tsc,
+vitest and Docker. So none of them can ask for "latest": `src/train.ts` pins
+each, and a minor of any means a diff there and a patch here. Nothing validates those pins locally — `npm
 install` in a generated project owns semver, and `.github/workflows/scaffold.yml`
 is what runs it.
 
@@ -312,9 +312,11 @@ npx wrangler deploy --dry-run --outdir dist   # builds the image: Docker
 
 `.github/workflows/scaffold.yml` runs exactly that on every pull request, two legs
 per harness, the second turning every choice the starter offers (the fill script
-takes each as a flag), with core and plugins installed from their default branches. The train releases in
-order — core, then plugins, then this package — so those tips are the contracts
-the templates are written against, and what a user installs once this publishes.
+takes each as a flag), with core, the harnesses and, where a capability needs it,
+plugins installed from their default branches. The train releases in order —
+core, then the harnesses, then plugins, then this package — so those tips are
+the contracts the templates are written against, and what a user installs once
+this publishes.
 
 ---
 

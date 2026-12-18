@@ -5,12 +5,13 @@ reached over A2A at `/a2a` with `params.tenant` set to `$TENANT`. It runs on
 $HARNESS_LINE
 
 Almost nothing here is framework. The A2A task, the workflow that runs it, the
-session per context, the Definition and memory are
-[`@dynamicagents/agents-core`][core]'s; $FRAMEWORK_LINE What lives here is what
+Definition and memory are [`@dynamicagents/agents-core`][core]'s;
+$FRAMEWORK_LINE What lives here is what
 those deliberately refuse to ship: who the agent is when it starts, the
 numbers, what it can reach, and its words.
 
 [core]: https://github.com/dynamicagents/agents-core
+[harnesses]: https://github.com/dynamicagents/agents-harnesses
 [plugins]: https://github.com/dynamicagents/agents-plugins
 [think]: https://www.npmjs.com/package/@cloudflare/think
 

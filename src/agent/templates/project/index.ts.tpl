@@ -28,7 +28,7 @@ export { OneStepWorkflow } from "@dynamicagents/agents-core/workflow";
 
 // Where a session's container disk is backed up to R2. Not optional: a session
 // reaches it through `ctx.exports`, which lists only what this module exports.
-export { DirectoryBackupGateway } from "@dynamicagents/agents-plugins/sandbox";
+export { DirectoryBackupGateway } from "@dynamicagents/agents-harnesses/sandbox";
 // $end
 
 /**

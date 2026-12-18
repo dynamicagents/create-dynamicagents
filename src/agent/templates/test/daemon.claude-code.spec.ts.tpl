@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RunPrelude } from "@dynamicagents/agents-plugins/sandbox/daemon";
+import type { RunPrelude } from "@dynamicagents/agents-harnesses/sandbox/daemon";
 import { MODEL } from "@/agents/$TENANT/config";
 import { driver } from "@/agents/$TENANT/driver";
 

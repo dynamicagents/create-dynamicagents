@@ -1,19 +1,19 @@
-import { $SESSION_BASE as $SESSION_ALIAS } from "@dynamicagents/agents-plugins/$PLUGIN";
+import { $SESSION_BASE as $SESSION_ALIAS } from "@dynamicagents/agents-harnesses/$HARNESS";
 import {
   DEFAULT_INSTALL_PLAN,
   type SandboxObjectConfig
-} from "@dynamicagents/agents-plugins/sandbox";
+} from "@dynamicagents/agents-harnesses/sandbox";
 import { INSTANCE } from "./config";
 import { EGRESS } from "./egress";
 
 /**
  * One A2A context's $LABEL session, in a container of its own whose daemon
- * runs `./daemon.ts`. Its base is plugins', imported under another name so this
+ * runs `./daemon.ts`. Its base is the harness's, imported under another name so this
  * class can carry the name its binding resolves.
  *
  * A message that arrives while a run is working is steered into it rather than
  * queued behind it, and an idle session compacts before its prompt cache lapses
- * and reclaims its container after a week: all of that is plugins'. What is
+ * and reclaims its container after a week: all of that is the harness's. What is
  * here is the container: its size, what it reaches, and where its disk is kept.
  */
 export class $SESSION_CLASS extends $SESSION_ALIAS<Env> {
@@ -21,7 +21,7 @@ export class $SESSION_CLASS extends $SESSION_ALIAS<Env> {
     return {
       label: "$TENANT",
       // The driver `./driver.ts` serves answers to this id.
-      adapter: "$PLUGIN",
+      adapter: "$HARNESS",
       instance: INSTANCE,
       installPlan: DEFAULT_INSTALL_PLAN,
       // What every command in the container runs under: an `exec`, an install,

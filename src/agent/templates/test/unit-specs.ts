@@ -48,7 +48,7 @@ export function wiringSpec(spec: AgentSpec, n: AgentNames): string {
       HOST_CLASS: n.hostClass,
       AGENT_CLASS: n.agentClass,
       SESSION_BINDING: n.sessionBinding,
-      PLUGIN: kind.plugin,
+      HARNESS: kind.harness,
       PLACEHOLDER_HOST: kind.placeholderHost,
       // First, with its comma: a block cannot follow a property that needs
       // one (`../render.ts`), and a long tenant id breaks it.

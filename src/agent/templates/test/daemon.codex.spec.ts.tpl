@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { API_PROVIDER } from "@dynamicagents/agents-plugins/codex/daemon";
+import { API_PROVIDER } from "@dynamicagents/agents-harnesses/codex/daemon";
 import type {
   RunPrelude,
   SessionFs
-} from "@dynamicagents/agents-plugins/sandbox/daemon";
+} from "@dynamicagents/agents-harnesses/sandbox/daemon";
 import { MODEL } from "@/agents/$TENANT/config";
 import { driver } from "@/agents/$TENANT/driver";
 

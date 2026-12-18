@@ -1,4 +1,4 @@
-import type { AgentPlugin } from "@dynamicagents/agents-core";
+import type { AgentPlugin } from "@dynamicagents/agents-harnesses/think";
 // $when browser
 import { browser } from "@dynamicagents/agents-plugins/browser";
 // $end
@@ -6,13 +6,13 @@ import { browser } from "@dynamicagents/agents-plugins/browser";
 /**
  * The one file you edit to add or remove a capability for this agent.
  *
- * Delete a line and that module leaves the bundle entirely. Nothing in core
- * imports a plugin, and `@dynamicagents/agents-plugins` has no root barrel — the bare
- * specifier does not resolve — so what the agent carries is what is listed
- * here.
+ * Delete a line and that module leaves the bundle entirely. Nothing in core or
+ * the harness imports a plugin, and `@dynamicagents/agents-plugins` has no root
+ * barrel — the bare specifier does not resolve — so what the agent carries is
+ * what is listed here.
  *
- * A plugin declares the bindings and secrets it needs, and core checks them
- * when the agent starts: an installed plugin whose binding is missing from
+ * A plugin declares the bindings and secrets it needs, and the session checks
+ * them when it starts: an installed plugin whose binding is missing from
  * `wrangler.jsonc` fails with a sentence naming the plugin, rather than at the
  * first tool call inside a request someone is waiting on. So a line here and a
  * binding there arrive together.

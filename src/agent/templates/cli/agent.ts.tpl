@@ -1,6 +1,6 @@
 import type { DefinitionDefaults } from "@dynamicagents/agents-core";
 import { StepAgent } from "@dynamicagents/agents-core/agent";
-import { $HARNESS_FN } from "@dynamicagents/agents-plugins/$PLUGIN";
+import { $HARNESS_FN } from "@dynamicagents/agents-harnesses/$HARNESS";
 import { DEFAULTS } from "./defaults";
 
 /**

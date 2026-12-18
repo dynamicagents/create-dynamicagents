@@ -15,7 +15,7 @@ export function cliEgressTs(
       EGRESS_CLASS: n.egressClass,
       EGRESS_FN: kind.egressFn,
       LABEL: kind.label,
-      PLUGIN: kind.plugin
+      HARNESS: kind.harness
     }
   });
 }

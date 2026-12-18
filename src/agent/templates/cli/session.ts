@@ -14,7 +14,7 @@ export function cliSessionTs(
     tokens: {
       EGRESS_CLASS: n.egressClass,
       LABEL: kind.label,
-      PLUGIN: kind.plugin,
+      HARNESS: kind.harness,
       SESSION_ALIAS: `${kind.sessionBase}Base`,
       SESSION_BASE: kind.sessionBase,
       SESSION_BINDING: n.sessionBinding,

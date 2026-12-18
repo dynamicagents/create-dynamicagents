@@ -1,11 +1,12 @@
 import type { ThinkModel } from "@cloudflare/think";
 import { handleArtifactRoute } from "@dynamicagents/agents-core/artifacts";
+import { thinkHarness } from "@dynamicagents/agents-harnesses/think";
 import {
   askUser,
   scriptedModel,
   type MockStep,
   type ModelTurnView
-} from "@dynamicagents/agents-core/testing";
+} from "@dynamicagents/agents-harnesses/think/testing";
 import {
   createA2AWorker,
   defineAgent
@@ -74,7 +75,7 @@ export class $TEST_SESSION_CLASS extends $SESSION_CLASS {
 /** The real agent, running its contexts in the scripted session. */
 export class $TEST_AGENT_CLASS extends $AGENT_CLASS {
   protected override harness() {
-    return this.thinkHarness($TEST_SESSION_CLASS);
+    return thinkHarness(this, $TEST_SESSION_CLASS);
   }
 }
 
