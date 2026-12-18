@@ -414,7 +414,12 @@ describe("a capability", () => {
   it("arrives whole on a CLI: the egress, the secrets, gh and the author", () => {
     const files = projectFiles(specs.claudeFull);
     const n = names(specs.claudeFull.tenant);
-    expect(at(files, `${n.dir}/egress.ts`)).toContain("githubSandboxEgress");
+    const egress = at(files, `${n.dir}/egress.ts`);
+    expect(egress).toContain("githubSandboxEgress");
+    // The rule alone: `/repo-github` is the `repo` plugin too, which brings Think.
+    expect(egress).toContain(
+      '"@dynamicagents/agents-plugins/repo-github/egress"'
+    );
     expect(at(files, `${n.dir}/session.ts`)).toContain("gitAuthor(this.env)");
     const wrangler = at(files, "wrangler.jsonc");
     for (const secret of ["GITHUB_TOKEN", "GITHUB_NAME", "GITHUB_EMAIL"]) {

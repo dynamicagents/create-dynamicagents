@@ -3,7 +3,7 @@ import type { EgressRoute } from "agents/harness/container";
 import { createToolServer } from "@dynamicagents/agents-core/mcp/server";
 import { $EGRESS_FN } from "@dynamicagents/agents-harnesses/$HARNESS";
 // $when github
-import { githubSandboxEgress } from "@dynamicagents/agents-plugins/repo-github";
+import { githubSandboxEgress } from "@dynamicagents/agents-plugins/repo-github/egress";
 // $end
 import {
   sandboxEgress,

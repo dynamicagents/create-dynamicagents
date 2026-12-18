@@ -28,8 +28,8 @@
 /** The train itself: what the generated code is written against. */
 export const TRAIN = {
   core: ">=0.29.0 <0.30.0",
-  harnesses: ">=0.1.0 <0.2.0",
-  plugins: ">=0.27.0 <0.28.0"
+  harnesses: ">=0.1.1 <0.2.0",
+  plugins: ">=0.27.1 <0.28.0"
 } as const;
 
 /**
@@ -47,9 +47,9 @@ export const RUNTIME = {
   agents: ">=0.33.0 <0.34.0",
   ai: "^7.0.88",
   /**
-   * Think's own non-optional peer, and the harnesses'. A generated project
-   * gets it whichever way, since npm installs a missing peer, so what naming it
-   * buys is a manifest that says what a `think` agent runs on.
+   * Think's own non-optional peer, and an optional one of the harnesses' and
+   * plugins'. A `think` project gets it through Think whichever way, so what
+   * naming it buys is a manifest that says what a `think` agent runs on.
    */
   "@cloudflare/computer": "^0.8.0",
   /**
