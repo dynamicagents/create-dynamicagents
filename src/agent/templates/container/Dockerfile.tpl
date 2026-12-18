@@ -122,8 +122,10 @@ WORKDIR /workspace
 
 # The daemon runs as the agent, holding one capability that grants nothing
 # here, so Linux refuses agent processes its `/proc/<pid>/environ`, where the
-# harness's token is. It refuses to start any other way:
+# harness's token is. `--disable-sigusr1` keeps the CLI, the same user, from
+# signalling it to open Node's inspector. It refuses to start any other way:
 # `@dynamicagents/agents-harnesses/sandbox/daemon` says why.
 ENTRYPOINT ["setpriv", "--reuid=10001", "--regid=10001", "--init-groups", \
   "--inh-caps=-all,+net_bind_service", "--ambient-caps=+net_bind_service", \
-  "--bounding-set=-all,+net_bind_service", "node", "/opt/da/daemon.mjs"]
+  "--bounding-set=-all,+net_bind_service", "node", "--disable-sigusr1", \
+  "/opt/da/daemon.mjs"]

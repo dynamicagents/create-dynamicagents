@@ -122,7 +122,9 @@ const required = [
   "--init-groups",
   "--inh-caps=-all,+net_bind_service",
   "--ambient-caps=+net_bind_service",
-  "--bounding-set=-all,+net_bind_service"
+  "--bounding-set=-all,+net_bind_service",
+  "node",
+  "--disable-sigusr1"
 ];
 if (required.some((flag, i) => argv[i] !== flag)) {
   fail(
