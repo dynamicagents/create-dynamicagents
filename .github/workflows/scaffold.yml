@@ -104,6 +104,22 @@ jobs:
           npm install --no-audit --no-fund $train
           npx wrangler types
 
+      # A CLI agent runs no Think, so it installs none. Its one import from
+      # plugins is `/repo-github/egress`, and Think's packages are optional
+      # peers of the harnesses and of plugins, which only a `think` agent names.
+      - name: No Think in a CLI agent
+        if: matrix.harness != 'think'
+        working-directory: ${{ runner.temp }}/project
+        run: |
+          set -euo pipefail
+          for pkg in @cloudflare/think @cloudflare/computer just-bash; do
+            if [ -e "node_modules/$pkg" ]; then
+              echo "::error::a ${{ matrix.harness }} agent installed $pkg"
+              npm ls "$pkg" || true
+              exit 1
+            fi
+          done
+
       # The other half of pinning a compatibility date: `scripts/check-compat-date.mjs`
       # carries the reasoning and the threshold. workerd arrives only inside a
       # *generated* project's install, so this is the one place both are on disk.
