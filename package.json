@@ -1,6 +1,6 @@
 {
   "name": "create-dynamicagents",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Create gates, leaders and agents on Dynamic Agents: npm create dynamicagents@latest",
   "keywords": [
     "create",
