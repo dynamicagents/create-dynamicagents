@@ -324,7 +324,7 @@ this publishes.
 
 A version bump reaching `main` is what ships it: on the first green Test run for
 a commit carrying that version, `.github/workflows/release.yml` calls the train's
-release protocol (dev-agents' `.github/workflows/npm-release.yml`), which
+release protocol (devkit's `.github/workflows/npm-release.yml`), which
 publishes to npm over OIDC and only then cuts the tag. A merge without a bump ships nothing, so
 changes batch on `main` until a PR that bumps the version.
 
