@@ -27,8 +27,8 @@
 
 /** The train itself: what the generated code is written against. */
 export const TRAIN = {
-  core: ">=0.29.0 <0.30.0",
-  harnesses: ">=0.1.1 <0.2.0",
+  core: ">=0.29.1 <0.30.0",
+  harnesses: ">=0.1.3 <0.2.0",
   plugins: ">=0.27.1 <0.28.0"
 } as const;
 
@@ -70,7 +70,7 @@ export const RUNTIME = {
    */
   "@ai-sdk/openai": "^4.0.91",
   /** The A2A protocol's own package: its constants and types. */
-  "@a2a-js/sdk": "^1.2.0",
+  "@a2a-js/sdk": "^1.3.0",
   /**
    * The container a Claude Code or Codex session runs in. **Exact**, because
    * the generated `Dockerfile` takes the sandbox shim from the image of this
@@ -127,12 +127,12 @@ export const TOOLCHAIN = {
    * miniflare a generated project's tests boot, and that runtime reads the
    * compatibility date too.
    */
-  "@cloudflare/vitest-plugin": "^1.11.1",
-  "@types/node": "^26.6.11",
-  eslint: "^10.14.0",
-  prettier: "^3.9.6",
+  "@cloudflare/vitest-plugin": "^1.13.2",
+  "@types/node": "^26.6.12",
+  eslint: "^10.17.0",
+  prettier: "^3.10.3",
   typescript: "^6.0.3",
-  "typescript-eslint": "^8.72.1",
+  "typescript-eslint": "^8.77.0",
   /**
    * **4 until the Workers pool takes 5**, whatever this package tests itself
    * with. A generated project tests through `@cloudflare/vitest-plugin`, and
@@ -146,12 +146,12 @@ export const TOOLCHAIN = {
    * newest the range allows, and on `^4` that can never be 5.
    */
   vitest: "^4.1.12",
-  wrangler: "^4.172.0"
+  wrangler: "^4.177.0"
 } as const;
 
 /**
  * The workerd that {@link TOOLCHAIN}'s `wrangler` floor depends on, exactly as
- * npm resolves it: `npm view wrangler@4.172.0 dependencies.workerd`.
+ * npm resolves it: `npm view wrangler@4.177.0 dependencies.workerd`.
  *
  * Here instead of the compatibility date, because **the date is this version**.
  * A workerd version *is* a release date, and a compatibility date is only ever
@@ -165,7 +165,7 @@ export const TOOLCHAIN = {
  * a generated project's `npm test` boots, reading this same date. A plugin
  * floor older than this version is a project whose tests refuse a date its
  * deploy accepts, so both floors name one runtime: at their floors, wrangler
- * 4.172.0 and the miniflare 5.20261207.1 that `^1.11.1` pins are both on this
+ * 4.177.0 and the miniflare 5.20261217.1 that `^1.13.2` pins are both on this
  * workerd.
  * Nothing checks that pairing. An install takes the newest each range allows,
  * so a plugin floor left behind would show up in a floor install and nowhere
@@ -180,7 +180,7 @@ export const TOOLCHAIN = {
  * reads the workerd a real install produced and fails when this has fallen too
  * far behind it.
  */
-export const WORKERD = "1.20261207.1";
+export const WORKERD = "1.20261217.1";
 
 /**
  * The release date inside a workerd version: `1.20260911.1` → `2026-09-11`.
