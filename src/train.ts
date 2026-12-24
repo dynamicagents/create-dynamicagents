@@ -28,8 +28,8 @@
 /** The train itself: what the generated code is written against. */
 export const TRAIN = {
   core: ">=0.29.2 <0.30.0",
-  harnesses: ">=0.1.3 <0.2.0",
-  plugins: ">=0.27.1 <0.28.0"
+  harnesses: ">=0.2.0 <0.3.0",
+  plugins: ">=0.27.2 <0.28.0"
 } as const;
 
 /**
@@ -100,8 +100,8 @@ export const BUILD = {
  * fails the scaffold's CI until this follows.
  */
 export const CLI_VERSIONS = {
-  "claude-code": "2.1.317",
-  codex: "0.177.4"
+  "claude-code": "2.1.358",
+  codex: "0.180.0"
 } as const;
 
 /**
