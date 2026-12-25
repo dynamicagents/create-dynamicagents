@@ -1,6 +1,6 @@
 {
   "name": "create-dynamicagents",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Create gates, leaders and agents on Dynamic Agents: npm create dynamicagents@latest",
   "keywords": [
     "create",
@@ -45,22 +45,22 @@
     "schemas": "vitest run src/agent/blueprint/schema.spec.ts --update"
   },
   "devDependencies": {
-    "@cfworker/json-schema": "4.1.8",
-    "@clack/prompts": "^1.8.1",
-    "@types/node": "^26.6.11",
+    "@cfworker/json-schema": "4.2.0",
+    "@clack/prompts": "^1.9.0",
+    "@types/node": "^26.6.12",
     "agents": ">=0.33.0 <0.34.0",
     "emoji-regex": "11.0.0",
     "esbuild": "^0.28.2",
-    "eslint": "^10.10.0",
+    "eslint": "^10.17.0",
     "get-east-asian-width": "1.7.0",
     "husky": "^9.1.7",
     "jsonc-parser": "^3.3.1",
     "narrow-emojis": "0.0.3",
-    "prettier": "^3.9.6",
-    "skills": "1.11.0",
+    "prettier": "^3.10.3",
+    "skills": "1.12.2",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.70.0",
-    "vitest": "^5.0.5",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2",
     "zod": "^4.6.7"
   },
   "engines": {
