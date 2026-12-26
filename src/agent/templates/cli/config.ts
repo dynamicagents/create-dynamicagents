@@ -1,4 +1,5 @@
-import { PROVIDER_MODELS_URL } from "../../../train";
+import { MODEL_FAMILIES, PROVIDER_MODELS_URL } from "../../../train";
+import { oneOf } from "../../names";
 import type { AgentSpec, CliHarness } from "../../spec";
 import { render } from "../render";
 import { quoted, stringProp } from "../text";
@@ -18,6 +19,7 @@ export function cliConfigTs(spec: AgentSpec & { harness: CliHarness }): string {
     tokens: {
       LABEL: CLI_KINDS[spec.harness].label,
       PROVIDER_MODELS_URL: PROVIDER_MODELS_URL[spec.harness],
+      MODEL_FAMILIES: oneOf(MODEL_FAMILIES[spec.harness]),
       // Written expanded, which prettier keeps: a computed number of keys.
       MODEL: `export const MODEL = {\n${model}\n} as const;`,
       INSTANCE:

@@ -12,10 +12,14 @@ import type { SandboxObjectConfig } from "@dynamicagents/agents-harnesses/sandbo
  */
 
 /**
- * The model $LABEL runs, as its provider names it, and its effort. It reaches
- * the model through AI Gateway, which holds the provider's key or bills the
- * account; there is no model credential in this project. Every id is at
+ * The model $LABEL runs, and its effort: a family, or a full id to stay on
+ * that model. The families are $MODEL_FAMILIES,
+ * and each moves to its newest model with `@dynamicagents/agents-harnesses`, in
+ * the A2A contexts already open too. Every id is at
  * $PROVIDER_MODELS_URL
+ *
+ * It reaches the model through AI Gateway, which holds the provider's key or
+ * bills the account; there is no model credential in this project.
  */
 // $block MODEL
 

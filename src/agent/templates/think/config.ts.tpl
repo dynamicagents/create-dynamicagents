@@ -9,7 +9,12 @@ import type { Reconcile } from "@dynamicagents/agents-core/workflow";
 
 /**
  * The model its turns run on: a catalogue slug, `<provider>/<model>`, or
- * `@cf/<org>/<model>` for Workers AI. Every id is at $MODELS_URL
+ * `@cf/<org>/<model>` for Workers AI. Every id is at
+ * $MODELS_URL
+ *
+ * An OpenAI model can be named by its family instead, `openai/` and one of
+ * $MODEL_FAMILIES, which moves to its newest model with
+ * `@dynamicagents/agents-harnesses`. A full id stays on that model.
  *
  * There is no model credential in this project. The `AI` binding reaches AI
  * Gateway, and another provider's model is paid for by a key stored on the

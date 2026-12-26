@@ -175,8 +175,8 @@
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^(@cf\\/)?[a-z0-9][a-z0-9._-]*\\/[a-z0-9][a-z0-9._-]*$",
-          "description": "A catalogue slug, `<provider>/<model>`, or `@cf/<org>/<model>` for Workers AI. Recommended: `openai/gpt-6-luna` at effort `max`, reliable tool calls over a long context (this file's default); `anthropic/claude-opus-5.5`, Anthropic's strongest; `anthropic/claude-sonnet-5.5`, faster and cheaper. Every one is at https://developers.cloudflare.com/ai/models/"
+          "pattern": "^(?:openai\\/(?:astra|sol|terra|luna|(?:[0-9]|[a-z]+[0-9._-])[a-z0-9._-]*)|(?!openai\\/)(?:@cf\\/)?[a-z0-9][a-z0-9._-]*\\/[a-z0-9][a-z0-9._-]*)$",
+          "description": "A catalogue slug, `<provider>/<model>`, or `@cf/<org>/<model>` for Workers AI. An OpenAI model can be a family instead: `openai/astra`, `openai/sol`, `openai/terra` or `openai/luna`. A family moves to its newest model when the project's dependencies are updated, and a full id stays on that model. Recommended: `openai/luna` at effort `max`, reliable tool calls over a long context (this file's default); `anthropic/claude-opus-5.5`, Anthropic's strongest; `anthropic/claude-sonnet-5.5`, faster and cheaper. Every id is at https://developers.cloudflare.com/ai/models/"
         },
         "effort": {
           "description": "The reasoning effort its turns run at, like `high` or `max`, for an `openai/*` model only. Leave it out for any other.",

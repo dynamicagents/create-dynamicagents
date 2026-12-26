@@ -260,7 +260,11 @@ describe("with any text a blueprint accepts", () => {
     async (harness: Harness) => {
       const offenders: string[] = [];
       const base = maximalBlueprint(harness);
-      const prefix = harness === "think" ? "anthropic/" : "";
+      const prefix = {
+        think: "anthropic/",
+        "claude-code": "claude-",
+        codex: "gpt-"
+      }[harness];
       for (let length = 20; length <= 100; length++) {
         const id = `${prefix}${"m".repeat(length - prefix.length)}`;
         const blueprint = withValue(base, ["model", "id"], id);

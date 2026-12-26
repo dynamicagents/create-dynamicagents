@@ -175,8 +175,8 @@
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9._-]*$",
-          "description": "Anthropic's own model id, which Claude Code is started with. Recommended: `claude-opus-5-5` at effort `xhigh`, Anthropic's strongest (this file's default); `claude-sonnet-5-5` at effort `high`, faster and cheaper. Every one is at https://docs.claude.com/en/docs/about-claude/models/overview"
+          "pattern": "^(?:opus|sonnet|haiku|fable|claude-[a-z0-9][a-z0-9._-]*)$",
+          "description": "A family (`opus`, `sonnet`, `haiku` or `fable`), or Anthropic's own id, like `claude-opus-5-6`, with no provider in front of it. A family moves to its newest model when the project's dependencies are updated, and a full id stays on that model. Recommended: `opus` at effort `xhigh`, Anthropic's strongest (this file's default); `sonnet` at effort `high`, faster and cheaper. Every id is at https://docs.claude.com/en/docs/about-claude/models/overview"
         },
         "effort": {
           "description": "Claude Code's `--effort`: `low`, `medium`, `high`, `xhigh` or `max`. A model without the level runs at `high`.",

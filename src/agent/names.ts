@@ -2,6 +2,7 @@
  * The tenant id, what it has to satisfy, and everything derived from it.
  * Pure, so the spec needs no process.
  */
+import { MODEL_FAMILIES } from "../train";
 import type { AgentNames, Harness } from "./spec";
 
 /**
@@ -115,20 +116,41 @@ export const COLLIDES = new Map([
 ]);
 
 /**
- * A model id as the catalogue spells one, which is what `think` takes: a Workers
- * AI `@cf/<org>/<model>`, or the `<provider>/<model>` AI Gateway reaches another
- * provider's model by. The shape only, so a provider AI Gateway does not know
- * passes here and fails on the agent's first turn.
+ * A model as each harness takes one. A family by name, or a full id by its shape,
+ * so a mistyped family fails here, while a well-formed id nobody serves passes
+ * and fails on the agent's first turn.
+ *
+ * - `think`: a Workers AI `@cf/<org>/<model>`, or the `<provider>/<model>` AI
+ *   Gateway reaches another provider's model by. Under `openai/`, a bare
+ *   word has to be a family.
+ * - `claude-code` and `codex`: a family or the provider's own id, with no `/`,
+ *   since the CLI talks to its own provider and names no other.
  */
-export const MODEL_ID_RE =
-  /^(@cf\/)?[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/;
+export const MODEL_ID_RE: Record<Harness, RegExp> = {
+  think: new RegExp(
+    `^(?:openai/(?:${MODEL_FAMILIES.codex.join("|")}|(?:[0-9]|[a-z]+[0-9._-])[a-z0-9._-]*)|(?!openai/)(?:@cf/)?[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*)$`
+  ),
+  "claude-code": new RegExp(
+    `^(?:${MODEL_FAMILIES["claude-code"].join("|")}|claude-[a-z0-9][a-z0-9._-]*)$`
+  ),
+  codex: new RegExp(
+    `^(?:${MODEL_FAMILIES.codex.join("|")}|o[0-9]+|[a-z0-9][a-z0-9._]*-[a-z0-9._-]+)$`
+  )
+};
 
-/**
- * A model id as a CLI's provider spells one, which is what `claude-code` and
- * `codex` take: `claude-opus-5-5`, `gpt-6-luna`. No `/`, since the CLI talks to
- * its own provider and names no other.
- */
-export const PROVIDER_MODEL_ID_RE = /^[a-z0-9][a-z0-9._-]*$/;
+/** Names as a sentence lists them: `\`a\`, \`b\` or \`c\``. */
+export const oneOf = (names: readonly string[]): string =>
+  names
+    .map((name) => `\`${name}\``)
+    .join(", ")
+    .replace(/, ([^,]*)$/, " or $1");
+
+/** What {@link MODEL_ID_RE} takes on each harness, in words. */
+export const MODEL_ID_HINT: Record<Harness, string> = {
+  think: `A catalogue slug, \`<provider>/<model>\`, or \`@cf/<org>/<model>\` for Workers AI. An OpenAI model can be a family instead: ${oneOf(MODEL_FAMILIES.codex.map((family) => `openai/${family}`))}.`,
+  "claude-code": `A family (${oneOf(MODEL_FAMILIES["claude-code"])}), or Anthropic's own id, like \`claude-opus-5-6\`, with no provider in front of it.`,
+  codex: `A family (${oneOf(MODEL_FAMILIES.codex)}), or OpenAI's own id, like \`gpt-6-luna\`, with no provider in front of it.`
+};
 
 /** Why a tenant id was refused, or `undefined` when it is usable. */
 export function validateTenant(input: string): string | undefined {
@@ -151,21 +173,14 @@ export function validateTenant(input: string): string | undefined {
   return undefined;
 }
 
-/** Why a model id will not do on `harness`, or `undefined` when it looks like one. */
+/** Why a model will not do on `harness`, or `undefined` when it looks like one. */
 export function validateModelId(
   harness: Harness,
   input: string
 ): string | undefined {
   const value = input.trim();
   if (value === "") return "Name a model.";
-  if (harness === "think") {
-    return MODEL_ID_RE.test(value)
-      ? undefined
-      : "On `think` a model id is a catalogue slug, `<provider>/<model>`, or `@cf/<org>/<model>` for Workers AI.";
-  }
-  return PROVIDER_MODEL_ID_RE.test(value)
-    ? undefined
-    : `On \`${harness}\` a model id is its provider's own, like \`${harness === "codex" ? "gpt-6-luna" : "claude-opus-5-5"}\`: no provider in front of it.`;
+  return MODEL_ID_RE[harness].test(value) ? undefined : MODEL_ID_HINT[harness];
 }
 
 const words = (tenant: string): string[] => tenant.split("-");
