@@ -176,7 +176,7 @@
         "id": {
           "type": "string",
           "pattern": "^(?:astra|sol|terra|luna|o[0-9]+|[a-z0-9][a-z0-9._]*-[a-z0-9._-]+)$",
-          "description": "A family (`astra`, `sol`, `terra` or `luna`), or OpenAI's own id, like `gpt-6-luna`, with no provider in front of it. A family moves to its newest model when the project's dependencies are updated, and a full id stays on that model. An id has to be one AI Gateway serves: a model the API does not serve yet is refused (error 2049). Recommended: `luna` at effort `xhigh`, served by AI Gateway's Unified Billing (this file's default). Every id is at https://platform.openai.com/docs/models"
+          "description": "A family (`astra`, `sol`, `terra` or `luna`), or OpenAI's own id, like `gpt-6-luna`, with no provider in front of it. A family moves to its newest model when the project updates `@dynamicagents/agents-harnesses`, and a full id stays on that model. An id has to be one AI Gateway serves: a model the API does not serve yet is refused (error 2049). Recommended: `luna` at effort `xhigh`, served by AI Gateway's Unified Billing (this file's default). Every id is at https://platform.openai.com/docs/models"
         },
         "effort": {
           "description": "Codex's `model_reasoning_effort`: one of the levels the model lists, like `low`, `medium`, `high` or `xhigh`. Left out, the model's default.",

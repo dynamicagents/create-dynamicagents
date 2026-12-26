@@ -215,8 +215,9 @@ export const NODE_VERSION = "26";
 
 /**
  * The model families each CLI harness takes by name, and `think` takes Codex's
- * as `openai/<family>`. The installed harness is what maps one to its newest
- * model, so a project that names a family moves with a dependency update.
+ * as `openai/<family>`. What maps one to its newest model is the installed
+ * harness for OpenAI's and the pinned {@link CLI_VERSIONS} for Claude's, so a
+ * project that names a family moves with an update of it.
  *
  * Restated from agents-harnesses, which this package cannot import. A family
  * missing here is one a blueprint cannot name yet, though its full id still

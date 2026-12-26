@@ -322,9 +322,9 @@ const recommended = (harness: Harness): string =>
     )
     .join("; ");
 
-/** What naming a family gets, against naming an id. */
-const FAMILY_OR_ID =
-  "A family moves to its newest model when the project's dependencies are updated, and a full id stays on that model.";
+/** What naming a family gets, against naming an id: `source` is what moves it. */
+const familyOrId = (source: string): string =>
+  `A family moves to its newest model when the project updates ${source}, and a full id stays on that model.`;
 
 const MODEL = {
   think: z
@@ -333,7 +333,7 @@ const MODEL = {
         .string()
         .regex(MODEL_ID_RE.think, MODEL_ID_HINT.think)
         .meta({
-          description: `${MODEL_ID_HINT.think} ${FAMILY_OR_ID} Recommended: ${recommended("think")}. Every id is at ${MODELS_URL}`
+          description: `${MODEL_ID_HINT.think} ${familyOrId("`@dynamicagents/agents-harnesses`")} Recommended: ${recommended("think")}. Every id is at ${MODELS_URL}`
         }),
       effort: z
         .string()
@@ -359,7 +359,7 @@ const MODEL = {
       .string()
       .regex(MODEL_ID_RE["claude-code"], MODEL_ID_HINT["claude-code"])
       .meta({
-        description: `${MODEL_ID_HINT["claude-code"]} ${FAMILY_OR_ID} Recommended: ${recommended("claude-code")}. Every id is at ${PROVIDER_MODELS_URL["claude-code"]}`
+        description: `${MODEL_ID_HINT["claude-code"]} ${familyOrId("its Claude Code version")} Recommended: ${recommended("claude-code")}. Every id is at ${PROVIDER_MODELS_URL["claude-code"]}`
       }),
     effort: z.enum(["low", "medium", "high", "xhigh", "max"]).optional().meta({
       description:
@@ -371,7 +371,7 @@ const MODEL = {
       .string()
       .regex(MODEL_ID_RE.codex, MODEL_ID_HINT.codex)
       .meta({
-        description: `${MODEL_ID_HINT.codex} ${FAMILY_OR_ID} An id has to be one AI Gateway serves: a model the API does not serve yet is refused (error 2049). Recommended: ${recommended("codex")}. Every id is at ${PROVIDER_MODELS_URL.codex}`
+        description: `${MODEL_ID_HINT.codex} ${familyOrId("`@dynamicagents/agents-harnesses`")} An id has to be one AI Gateway serves: a model the API does not serve yet is refused (error 2049). Recommended: ${recommended("codex")}. Every id is at ${PROVIDER_MODELS_URL.codex}`
       }),
     effort: z
       .string()

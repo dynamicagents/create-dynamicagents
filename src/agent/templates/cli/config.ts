@@ -20,6 +20,7 @@ export function cliConfigTs(spec: AgentSpec & { harness: CliHarness }): string {
       LABEL: CLI_KINDS[spec.harness].label,
       PROVIDER_MODELS_URL: PROVIDER_MODELS_URL[spec.harness],
       MODEL_FAMILIES: oneOf(MODEL_FAMILIES[spec.harness]),
+      FAMILY_MOVES_WITH: CLI_KINDS[spec.harness].familyMovesWith,
       // Written expanded, which prettier keeps: a computed number of keys.
       MODEL: `export const MODEL = {\n${model}\n} as const;`,
       INSTANCE:
