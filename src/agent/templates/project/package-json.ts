@@ -30,7 +30,7 @@ export const packageJson = (spec: AgentSpec): string =>
       deploy: "wrangler deploy",
       types: "wrangler types",
       skills: "node scripts/skills.mjs",
-      keygen: "da-keys",
+      keygen: "devkit-keygen --secret A2A_SIGNING_KEY",
       format: "prettier --write .",
       lint: "eslint .",
       check: `wrangler types --check && node scripts/skills.mjs --check && prettier --check . && eslint . && tsc && tsc -p test/tsconfig.json${isCli(spec.harness) ? " && node scripts/verify-container-env.mjs" : ""}`,

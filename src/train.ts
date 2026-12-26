@@ -128,6 +128,8 @@ export const TOOLCHAIN = {
    * compatibility date too.
    */
   "@cloudflare/vitest-plugin": "^1.13.2",
+  /** `npm run keygen`, and nothing else of it: the checkers are the train's own. */
+  "@dynamicagents/devkit": "^0.1.2",
   "@types/node": "^26.6.12",
   eslint: "^10.17.0",
   prettier: "^3.10.3",
