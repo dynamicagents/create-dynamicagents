@@ -21,3 +21,5 @@
 *.js.tpl linguist-language=JavaScript
 *.mjs.tpl linguist-language=JavaScript
 Dockerfile.tpl linguist-language=Dockerfile
+
+worker-configuration.d.ts linguist-generated
