@@ -12,6 +12,8 @@ import {
   validateModelId,
   validateTenant
 } from "./names";
+import type { Harness } from "./spec";
+import { MODEL_FAMILIES } from "../train";
 
 /**
  * The tenant id is the one answer everything else is derived from: the
@@ -473,20 +475,46 @@ describe("a tenant id the generated code already uses", () => {
 });
 
 describe("validateModelId", () => {
-  it("takes a catalogue slug on think, in either of its spellings", () => {
-    expect(validateModelId("think", "openai/gpt-6-luna")).toBeUndefined();
-    expect(validateModelId("think", "@cf/zai-org/glm-5.3")).toBeUndefined();
-    for (const value of ["", "gpt-6-luna", "@cf/only-one-part"]) {
-      expect(validateModelId("think", value), value).toBeTypeOf("string");
+  const takes = (harness: Harness, ids: string[]) => {
+    for (const id of ids)
+      expect(validateModelId(harness, id), id).toBeUndefined();
+  };
+  const refuses = (harness: Harness, ids: string[]) => {
+    for (const id of ids) {
+      expect(validateModelId(harness, id), id).toBeTypeOf("string");
     }
+  };
+
+  it("takes a catalogue slug on think, in either of its spellings", () => {
+    takes("think", [
+      "openai/gpt-6-luna",
+      "openai/o3",
+      "openai/codex-mini-latest",
+      "anthropic/claude-opus-5.5",
+      "@cf/zai-org/glm-5.3",
+      "@cf/openai/gpt-oss-120b"
+    ]);
+    refuses("think", ["", "gpt-6-luna", "@cf/only-one-part"]);
   });
 
   it("takes the provider's own id on a CLI, and no slug", () => {
-    expect(validateModelId("claude-code", "claude-opus-5-5")).toBeUndefined();
-    expect(validateModelId("codex", "gpt-6-luna")).toBeUndefined();
-    for (const value of ["", "anthropic/claude-opus-5.5", "Claude Opus"]) {
-      expect(validateModelId("claude-code", value), value).toBeTypeOf("string");
-    }
+    takes("claude-code", ["claude-opus-5-5"]);
+    takes("codex", ["gpt-6-luna", "o3"]);
+    refuses("claude-code", ["", "anthropic/claude-opus-5.5", "Claude Opus"]);
+    refuses("codex", ["", "openai/gpt-6-luna"]);
+  });
+
+  it("takes each family by name, and refuses a mistyped one", () => {
+    takes("claude-code", [...MODEL_FAMILIES["claude-code"]]);
+    takes("codex", [...MODEL_FAMILIES.codex]);
+    takes(
+      "think",
+      MODEL_FAMILIES.codex.map((family) => `openai/${family}`)
+    );
+    refuses("claude-code", ["opuss", "sol", "best"]);
+    refuses("codex", ["sool", "opus"]);
+    // Bare, or another provider's: only OpenAI's families are named on think.
+    refuses("think", ["openai/sool", "openai/opus", "luna"]);
   });
 
   it("says what one looks like on each", () => {

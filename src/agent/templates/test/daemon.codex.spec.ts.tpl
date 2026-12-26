@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { codexModel } from "@dynamicagents/agents-harnesses/codex";
 import { API_PROVIDER } from "@dynamicagents/agents-harnesses/codex/daemon";
 import type {
   RunPrelude,
@@ -59,7 +60,7 @@ describe("the container's daemon", () => {
     const config = fs.text(`${HOME}/.codex/config.toml`) ?? "";
     // The provider the egress forwards: AI Gateway, with no key of its own.
     expect(config).toContain(`model_provider = "${API_PROVIDER.id}"`);
-    expect(config).toContain(`model = "${MODEL.model}"`);
+    expect(config).toContain(`model = "${codexModel(MODEL.model)}"`);
     // $when effort
     expect(config).toContain(`model_reasoning_effort = "${MODEL.effort}"`);
     // $end

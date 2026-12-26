@@ -24,6 +24,8 @@ export interface CliKind {
   versionVar: string;
   /** The harness's export of the version it verified. */
   verified: string;
+  /** What moves a family to its newest model, as the generated comment names it. */
+  familyMovesWith: string;
 }
 
 export const CLI_KINDS: Record<CliHarness, CliKind> = {
@@ -36,7 +38,8 @@ export const CLI_KINDS: Record<CliHarness, CliKind> = {
     driverFn: "claudeCodeDriver",
     placeholderHost: "ANTHROPIC_PLACEHOLDER_HOST",
     versionVar: "CLAUDE_CODE_VERSION",
-    verified: "VERIFIED_CLAUDE_CODE_VERSION"
+    verified: "VERIFIED_CLAUDE_CODE_VERSION",
+    familyMovesWith: "`CLAUDE_CODE_VERSION` in `wrangler.jsonc`"
   },
   codex: {
     label: "Codex",
@@ -47,6 +50,7 @@ export const CLI_KINDS: Record<CliHarness, CliKind> = {
     driverFn: "codexDriver",
     placeholderHost: "OPENAI_PLACEHOLDER_HOST",
     versionVar: "CODEX_VERSION",
-    verified: "VERIFIED_CODEX_VERSION"
+    verified: "VERIFIED_CODEX_VERSION",
+    familyMovesWith: "`@dynamicagents/agents-harnesses`"
   }
 };

@@ -18,8 +18,8 @@
 // and bundles at four times the size.
 import * as z from "zod";
 import {
+  MODEL_ID_HINT,
   MODEL_ID_RE,
-  PROVIDER_MODEL_ID_RE,
   TENANT_MAX,
   TENANT_MIN,
   TENANT_RE,
@@ -322,17 +322,18 @@ const recommended = (harness: Harness): string =>
     )
     .join("; ");
 
+/** What naming a family gets, against naming an id: `source` is what moves it. */
+const familyOrId = (source: string): string =>
+  `A family moves to its newest model when the project updates ${source}, and a full id stays on that model.`;
+
 const MODEL = {
   think: z
     .strictObject({
       id: z
         .string()
-        .regex(
-          MODEL_ID_RE,
-          "A catalogue slug, `<provider>/<model>`, or `@cf/<org>/<model>` for Workers AI."
-        )
+        .regex(MODEL_ID_RE.think, MODEL_ID_HINT.think)
         .meta({
-          description: `A catalogue slug, \`<provider>/<model>\`, or \`@cf/<org>/<model>\` for Workers AI. Recommended: ${recommended("think")}. Every one is at ${MODELS_URL}`
+          description: `${MODEL_ID_HINT.think} ${familyOrId("`@dynamicagents/agents-harnesses`")} Recommended: ${recommended("think")}. Every id is at ${MODELS_URL}`
         }),
       effort: z
         .string()
@@ -356,12 +357,9 @@ const MODEL = {
   "claude-code": z.strictObject({
     id: z
       .string()
-      .regex(
-        PROVIDER_MODEL_ID_RE,
-        "Anthropic's own id, like `claude-opus-5-5`."
-      )
+      .regex(MODEL_ID_RE["claude-code"], MODEL_ID_HINT["claude-code"])
       .meta({
-        description: `Anthropic's own model id, which Claude Code is started with. Recommended: ${recommended("claude-code")}. Every one is at ${PROVIDER_MODELS_URL["claude-code"]}`
+        description: `${MODEL_ID_HINT["claude-code"]} ${familyOrId("its Claude Code version")} Recommended: ${recommended("claude-code")}. Every id is at ${PROVIDER_MODELS_URL["claude-code"]}`
       }),
     effort: z.enum(["low", "medium", "high", "xhigh", "max"]).optional().meta({
       description:
@@ -371,9 +369,9 @@ const MODEL = {
   codex: z.strictObject({
     id: z
       .string()
-      .regex(PROVIDER_MODEL_ID_RE, "OpenAI's own id, like `gpt-6-luna`.")
+      .regex(MODEL_ID_RE.codex, MODEL_ID_HINT.codex)
       .meta({
-        description: `OpenAI's own model id, one AI Gateway serves: a model the API does not serve yet is refused (error 2049). Recommended: ${recommended("codex")}. Every one is at ${PROVIDER_MODELS_URL.codex}`
+        description: `${MODEL_ID_HINT.codex} ${familyOrId("`@dynamicagents/agents-harnesses`")} An id has to be one AI Gateway serves: a model the API does not serve yet is refused (error 2049). Recommended: ${recommended("codex")}. Every id is at ${PROVIDER_MODELS_URL.codex}`
       }),
     effort: z
       .string()

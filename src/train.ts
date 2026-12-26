@@ -28,7 +28,7 @@
 /** The train itself: what the generated code is written against. */
 export const TRAIN = {
   core: ">=0.29.2 <0.30.0",
-  harnesses: ">=0.2.0 <0.3.0",
+  harnesses: ">=0.2.2 <0.3.0",
   plugins: ">=0.27.2 <0.28.0"
 } as const;
 
@@ -109,8 +109,8 @@ export const CLI_VERSIONS = {
  * against the sha256 of its linux amd64 release tarball.
  */
 export const GH = {
-  version: "2.103.3",
-  sha256: "4c806978ffce1cec70853302a56d70ac6da4f19bae7adca4e1a8ab00633dd91d"
+  version: "2.108.0",
+  sha256: "09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e"
 } as const;
 
 /**
@@ -213,9 +213,24 @@ export const NODE_ENGINE = ">=26";
 /** The `.nvmrc` a generated project ships, matching {@link NODE_ENGINE}. */
 export const NODE_VERSION = "26";
 
+/**
+ * The model families each CLI harness takes by name, and `think` takes Codex's
+ * as `openai/<family>`. What maps one to its newest model is the installed
+ * harness for OpenAI's and the pinned {@link CLI_VERSIONS} for Claude's, so a
+ * project that names a family moves with an update of it.
+ *
+ * Restated from agents-harnesses, which this package cannot import. A family
+ * missing here is one a blueprint cannot name yet, though its full id still
+ * passes.
+ */
+export const MODEL_FAMILIES = {
+  "claude-code": ["opus", "sonnet", "haiku", "fable"],
+  codex: ["astra", "sol", "terra", "luna"]
+} as const;
+
 /** One model a blueprint's starter recommends. */
 export interface RecommendedModel {
-  /** The id as the harness takes it. */
+  /** The family or the full id, as the harness takes it. */
   id: string;
   /** The reasoning effort its turns run at, where the model takes one. */
   effort?: string;
@@ -224,11 +239,11 @@ export interface RecommendedModel {
 }
 
 /**
- * The models a blueprint's starter lists, newest first, and the first is the
- * one it writes. Each has answered a turn through AI Gateway on the harness it
- * is listed for: a model the API does not serve yet is refused by Unified
- * Billing with error 2049, which is why Codex's list is not the CLI's own
- * default.
+ * The models a blueprint's starter lists, and the first is the one it writes.
+ * A family wherever the harness takes one, so a new project follows it from the
+ * start. Nothing is listed before AI Gateway serves it: a model the API does
+ * not serve yet is refused by Unified Billing with error 2049, which is why
+ * Codex's list is not the CLI's own default.
  *
  * Every model must call tools reliably over a long context, because a turn
  * ends when the model stops calling them. A model a provider retires answers
@@ -236,12 +251,13 @@ export interface RecommendedModel {
  * deprecated.
  *
  * `think` takes a catalogue slug, `<provider>/<model>` or a Workers AI
- * `@cf/<org>/<model>`; a CLI takes its provider's own id.
+ * `@cf/<org>/<model>`, and a family only of OpenAI's; a CLI takes a family or
+ * its provider's own id.
  */
 export const MODELS = {
   think: [
     {
-      id: "openai/gpt-6-luna",
+      id: "openai/luna",
       effort: "max",
       note: "reliable tool calls over a long context"
     },
@@ -250,15 +266,15 @@ export const MODELS = {
   ],
   "claude-code": [
     {
-      id: "claude-opus-5-5",
+      id: "opus",
       effort: "xhigh",
       note: "Anthropic's strongest"
     },
-    { id: "claude-sonnet-5-5", effort: "high", note: "faster and cheaper" }
+    { id: "sonnet", effort: "high", note: "faster and cheaper" }
   ],
   codex: [
     {
-      id: "gpt-6-luna",
+      id: "luna",
       effort: "xhigh",
       note: "served by AI Gateway's Unified Billing"
     }

@@ -1,4 +1,5 @@
-import { MODELS_URL } from "../../../train";
+import { MODEL_FAMILIES, MODELS_URL } from "../../../train";
+import { oneOf } from "../../names";
 import { COMPACTION_DEFAULTS, type AgentSpec } from "../../spec";
 import { render } from "../render";
 import { assigned } from "../text";
@@ -14,6 +15,7 @@ export function thinkConfigTs(spec: AgentSpec): string {
   return render(source, {
     tokens: {
       MODELS_URL,
+      MODEL_FAMILIES: oneOf(MODEL_FAMILIES.codex),
       // A long slug breaks after the `=`, so it keeps `assigned`.
       MODEL_ID: assigned("export const MODEL_ID", spec.model.id, 0),
       REASONING_EFFORT:
