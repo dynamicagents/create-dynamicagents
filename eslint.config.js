@@ -11,9 +11,9 @@ const SHARED_MESSAGE =
   "never by importing it.";
 
 /**
- * An import goes down (`./`) or starts at the root (`@/`), so that moving a
- * file changes who imports it and nothing it imports. `package.json` is the one
- * file outside `src/`, where `@/` does not reach.
+ * An import goes down (`./`) or starts at the root (`@/`), so a path says where
+ * a module is without counting folders up. `package.json` is the one file
+ * outside `src/`, where `@/` does not reach.
  */
 const NO_CLIMBING = {
   regex: String.raw`^\.\.(?!(?:/\.\.)*/package\.json$)`,
