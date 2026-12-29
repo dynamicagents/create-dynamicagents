@@ -6,7 +6,7 @@ import { markdownText, quoted, templateLiteral, width } from "./text";
 /**
  * The text rules held to prettier and to the compiler, value by value: each
  * layout is what prettier would write, and each literal holds what it was
- * written from. `../formatting.spec.ts` sweeps them across whole projects;
+ * written from. `src/agent/formatting.spec.ts` sweeps them across whole projects;
  * these are the characters that sweep varies.
  */
 

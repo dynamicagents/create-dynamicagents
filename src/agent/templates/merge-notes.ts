@@ -1,7 +1,7 @@
 /**
  * Taking a generated agent into another Worker, as data.
  *
- * In `templates/` beside `text.ts` rather than in `agent/`: this folder is what
+ * In `templates/` rather than in `agent/`: this folder is what
  * a template reads, and `templates/agent|project|test/` is what a template
  * writes. `project/agents-md.ts` is the one caller, which is where this is
  * rendered for the person — or the coding agent — doing the merge.

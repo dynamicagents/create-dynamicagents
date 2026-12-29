@@ -14,7 +14,7 @@ import {
   spinner,
   text
 } from "@clack/prompts";
-import { problemsAt, readBlueprint } from "./agent/blueprint/read";
+import { readBlueprint } from "./agent/blueprint/read";
 import { starterBlueprint } from "./agent/blueprint/starter";
 import { specOf } from "./agent/blueprint/to-spec";
 import { HARNESS_OFFERS } from "./agent/offer/harnesses";
@@ -33,6 +33,7 @@ import {
   type TargetState
 } from "./cli/plan";
 import { TargetChanged, writeProject } from "./cli/write";
+import { problemsAt } from "./shared/blueprint/read";
 
 /**
  * The bin: it reads its arguments, asks, writes, installs and prints. Every
@@ -44,8 +45,9 @@ import { TargetChanged, writeProject } from "./cli/write";
  *
  * `./cli/` is this half: one run of the command, from the questions to the
  * install. `./agent/` is the other, and the only thing it is about is the
- * project this writes. `./train.ts` sits out here with this file because both
- * halves read it.
+ * project this writes, with `./shared/` holding what any kind of project is
+ * written with. `./train.ts` sits out here with this file because both halves
+ * read it.
  */
 
 // Read at runtime rather than imported: `package.json` sits outside `rootDir`.
@@ -297,7 +299,7 @@ try {
   stop(say.cannotReadBlueprint(blueprintFile, (err as Error).message));
 }
 
-const blueprint = readBlueprint(source, { kind: "agent", harness });
+const blueprint = readBlueprint(source, harness);
 if (!blueprint.ok) {
   stop(say.blueprintProblems(blueprintFile, blueprint.problems));
 }

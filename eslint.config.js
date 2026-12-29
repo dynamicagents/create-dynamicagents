@@ -2,11 +2,30 @@ import tseslint from "typescript-eslint";
 
 const LINTED_FILES = ["src/**/*.ts"];
 
+/**
+ * The boundary inside this package. What every kind of project shares knows
+ * none of them: an agent's rule reaching it would be a gate's too.
+ */
+const SHARED_MESSAGE =
+  "src/shared is every kind's: take what one kind differs in as a parameter, " +
+  "never by importing it.";
+
+/**
+ * An import goes down (`./`) or starts at the root (`@/`), so a path says where
+ * a module is without counting folders up. `package.json` is the one file
+ * outside `src/`, where `@/` does not reach.
+ */
+const NO_CLIMBING = {
+  regex: String.raw`^\.\.(?!(?:/\.\.)*/package\.json$)`,
+  message: "Import it from the root of src/, as `@/…`."
+};
+
 export default tseslint.config(
   {
     extends: [...tseslint.configs.recommended],
     files: LINTED_FILES,
     rules: {
+      "no-restricted-imports": ["error", { patterns: [NO_CLIMBING] }],
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": [
         "error",
@@ -14,6 +33,24 @@ export default tseslint.config(
           argsIgnorePattern: "^_",
           varsIgnorePattern: "^_",
           caughtErrorsIgnorePattern: "^_"
+        }
+      ]
+    }
+  },
+  {
+    // A rule set twice is replaced, not merged, so this one repeats the above.
+    files: ["src/shared/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            NO_CLIMBING,
+            {
+              group: ["**/agent/**", "**/gate/**", "**/cli/**"],
+              message: SHARED_MESSAGE
+            }
+          ]
         }
       ]
     }

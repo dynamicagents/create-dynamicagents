@@ -3,11 +3,11 @@
  * template reads. The one place an `AgentSpec` is built, so the CLI and the
  * specs scaffold from a blueprint the same way.
  */
-import type { AgentSpec, Capability, Skill } from "../spec";
+import type { AgentSpec, Capability, Skill } from "@/agent/spec";
 import type { AgentBlueprint } from "./schema";
 
 /**
- * The skills a blueprint's `definition.skills` named, as `../../cli/skills.ts`
+ * The skills a blueprint's `definition.skills` named, as `src/cli/skills.ts`
  * fetched them, and the lock the `skills` library wrote for those it tracks.
  * Data the blueprint only points at, so it arrives beside it.
  */

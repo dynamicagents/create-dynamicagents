@@ -12,7 +12,7 @@
  * bundle, and nothing but a spec imports this, so the bundle rooted at the bin
  * cannot reach it. `scripts/verify-package.mjs` skips it for the same reason.
  */
-import { MODELS } from "../train";
+import { MODELS } from "@/train";
 import { readBlueprint } from "./blueprint/read";
 import { specOf, type FetchedSkills } from "./blueprint/to-spec";
 import { HARNESSES, type AgentSpec, type Harness, type Skill } from "./spec";
@@ -67,17 +67,14 @@ export function blueprintFor(
 /**
  * A blueprint as the CLI would read it, or a throw naming every problem, with
  * the skills its entries would have fetched: a spec reaches no network, and
- * `../cli/skills.spec.ts` is where fetching is held to what it fetched.
+ * `src/cli/skills.spec.ts` is where fetching is held to what it fetched.
  */
 export function specFrom(
   blueprint: Record<string, unknown>,
   fetched?: FetchedSkills
 ): AgentSpec {
   const harness = blueprint.harness as Harness;
-  const read = readBlueprint(JSON.stringify(blueprint), {
-    kind: "agent",
-    harness
-  });
+  const read = readBlueprint(JSON.stringify(blueprint), harness);
   if (!read.ok) {
     throw new Error(
       `fixture: ${read.problems.map((p) => `${p.path}: ${p.message}`).join("; ")}`

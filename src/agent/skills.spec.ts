@@ -13,7 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { writeProject } from "../cli/write";
+import { writeProject } from "@/cli/write";
 import { copiedFiles, projectFiles } from "./files";
 import { MAXIMAL_SKILLS, specs } from "./fixtures";
 import { names } from "./names";

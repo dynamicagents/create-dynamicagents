@@ -1,6 +1,6 @@
-import type { AgentSpec } from "../../spec";
-import { render } from "../render";
-import { assigned } from "../text";
+import type { AgentSpec } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
+import { assigned } from "@/shared/templates/text";
 import source from "./edge.spec.ts.tpl";
 
 /**

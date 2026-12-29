@@ -1,4 +1,4 @@
-# `src/agent/templates/**/*.tpl` is every file this CLI writes, held
+# `src/**/templates/**/*.tpl` is every file this CLI writes, held
 # byte-for-byte as it will be written. Two consequences, and both are here
 # rather than anywhere else:
 #

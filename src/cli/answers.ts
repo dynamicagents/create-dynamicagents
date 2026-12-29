@@ -4,7 +4,7 @@
  * spec needs no process.
  *
  * Only the kind and the harness are answers now: everything about the agent is
- * in its blueprint file, which `../agent/blueprint/read.ts` judges.
+ * in its blueprint file, which `src/agent/blueprint/read.ts` judges.
  *
  * Two things live here, and they are the same thing twice. A **judge** turns
  * what somebody typed into either a value or the one sentence saying why not;
@@ -15,7 +15,7 @@
  * something better, or stop, which is what makes a bad harness a re-prompt in
  * a terminal and a refusal before anything else without one.
  */
-import { harnessOf, type HarnessOffer } from "../agent/offer/harnesses";
+import { harnessOf, type HarnessOffer } from "@/agent/offer/harnesses";
 import { kindOf, type Kind } from "./kinds";
 import { noTerminal, unknownHarness, unknownKind } from "./messages";
 

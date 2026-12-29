@@ -1,9 +1,8 @@
-import { MODEL_FAMILIES, PROVIDER_MODELS_URL } from "../../../train";
-import { oneOf } from "../../names";
-import type { AgentSpec, CliHarness } from "../../spec";
-import { render } from "../render";
-import { quoted, stringProp } from "../text";
-import { grouped } from "../think/config";
+import { MODEL_FAMILIES, PROVIDER_MODELS_URL } from "@/train";
+import type { AgentSpec, CliHarness } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
+import { oneOf, quoted, stringProp } from "@/shared/templates/text";
+import { grouped } from "@/agent/templates/think/config";
 import { CLI_KINDS } from "./kinds";
 import source from "./config.ts.tpl";
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { projectFiles } from "../agent/files";
-import { specs } from "../agent/fixtures";
+import { projectFiles } from "@/agent/files";
+import { specs } from "@/agent/fixtures";
 import { IGNORABLE, blocking, ignorable } from "./existing";
 import { stateOf } from "./plan";
 

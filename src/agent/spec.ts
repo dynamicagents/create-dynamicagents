@@ -92,8 +92,8 @@ export interface Compaction {
 /**
  * What a `think` agent compacts at where its blueprint says nothing.
  * `afterTokens` stays under the context window of every model `MODELS.think`
- * recommends (`../train.ts`), or an A2A context's history overflows it before it compacts.
- * The tail is the one Looping-AI/coding-agents keeps.
+ * recommends (`src/train.ts`), or an A2A context's history overflows it before
+ * it compacts. The tail is the one Looping-AI/coding-agents keeps.
  */
 export const COMPACTION_DEFAULTS: Compaction = {
   afterTokens: 400_000,

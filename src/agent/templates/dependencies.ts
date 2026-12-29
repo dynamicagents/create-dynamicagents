@@ -2,7 +2,7 @@
  * What a generated `package.json` asks for: the pins in `src/train.ts`, narrowed
  * to what this particular agent imports.
  *
- * In `templates/` beside `text.ts` rather than in `agent/`: this folder is what
+ * In `templates/` rather than in `agent/`: this folder is what
  * a template reads, and `templates/agent|project|test/` is what a template
  * writes. `project/package-json.ts` is the one caller.
  *
@@ -12,8 +12,8 @@
  * does not name Think, and nothing but a CLI agent depends on
  * `@cloudflare/sandbox`.
  */
-import { BUILD, RUNTIME, TOOLCHAIN, TRAIN } from "../../train";
-import { isCli, type AgentSpec } from "../spec";
+import { BUILD, RUNTIME, TOOLCHAIN, TRAIN } from "@/train";
+import { isCli, type AgentSpec } from "@/agent/spec";
 
 /** npm keeps a manifest's dependency maps sorted, so these are too. */
 const sorted = (map: Record<string, string>): Record<string, string> =>

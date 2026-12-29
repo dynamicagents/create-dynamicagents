@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { applyEdits, modify } from "jsonc-parser";
-import { HARNESSES, type Harness } from "../spec";
+import { HARNESSES, type Harness } from "@/agent/spec";
 import { readBlueprint } from "./read";
 import { jsonSchemaOf } from "./schema";
-import { schemaUrl, starterBlueprint, starterFile } from "./starter";
-import { PLACEHOLDER } from "./text";
+import { starterBlueprint } from "./starter";
+import { PLACEHOLDER } from "@/shared/blueprint/fields";
+import { schemaUrl, starterFile } from "@/shared/blueprint/starter";
 import { version } from "../../../package.json";
 
 /**
@@ -49,14 +50,16 @@ describe.each(HARNESSES)("the %s starter", (harness) => {
 
   it("names the schema it is checked against, at this version", () => {
     const [major, minor] = version.split(".");
-    expect(starter).toContain(`"$schema": "${schemaUrl(version, harness)}"`);
-    expect(schemaUrl(version, harness)).toBe(
+    expect(starter).toContain(
+      `"$schema": "${schemaUrl(version, "agent", harness)}"`
+    );
+    expect(schemaUrl(version, "agent", harness)).toBe(
       `https://unpkg.com/create-dynamicagents@${major}.${minor}/schemas/agent.${harness}.schema.json`
     );
   });
 
   it("is refused, naming each placeholder, until it is filled in", () => {
-    const read = readBlueprint(starter, { kind: "agent", harness });
+    const read = readBlueprint(starter, harness);
     expect(read.ok).toBe(false);
     if (read.ok) return;
     expect(read.problems.map((problem) => problem.path)).toEqual([
@@ -78,7 +81,7 @@ describe.each(HARNESSES)("the %s starter", (harness) => {
   });
 
   it("is accepted once its placeholders are filled, comments and all", () => {
-    const read = readBlueprint(filled(harness), { kind: "agent", harness });
+    const read = readBlueprint(filled(harness), harness);
     expect(read.ok ? [] : read.problems).toEqual([]);
   });
 
@@ -106,7 +109,7 @@ describe.each(HARNESSES)("the %s starter", (harness) => {
   });
 
   it("writes no field that is there only to override a default", () => {
-    const read = readBlueprint(filled(harness), { kind: "agent", harness });
+    const read = readBlueprint(filled(harness), harness);
     expect(read.ok && "compaction" in read.blueprint).toBe(false);
     if (harness === "think") {
       expect(commentText(starter)).toContain(

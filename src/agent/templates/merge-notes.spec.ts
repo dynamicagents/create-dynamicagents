@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { projectFiles } from "../files";
-import { specs } from "../fixtures";
+import { projectFiles } from "@/agent/files";
+import { specs } from "@/agent/fixtures";
 import { MERGE_CAVEAT, mergeSteps } from "./merge-notes";
-import { names } from "../names";
-import type { AgentSpec } from "../spec";
+import { names } from "@/agent/names";
+import type { AgentSpec } from "@/agent/spec";
 
 /**
  * The merge recipe, held to the project it describes.

@@ -1,14 +1,14 @@
-import { isCli, type AgentSpec } from "../../spec";
-import { render } from "../render";
-import { objectProp, quoted } from "../text";
+import { isCli, type AgentSpec } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
+import { objectProp, quoted } from "@/shared/templates/text";
 import cardSource from "./card.spec.ts.tpl";
 import daemonClaudeSource from "./daemon.claude-code.spec.ts.tpl";
 import daemonCodexSource from "./daemon.codex.spec.ts.tpl";
 import pluginsSource from "./plugins.spec.ts.tpl";
 import wiringCliSource from "./wiring.cli.spec.ts.tpl";
 import wiringThinkSource from "./wiring.think.spec.ts.tpl";
-import { CLI_KINDS } from "../cli/kinds";
-import type { AgentNames } from "../../spec";
+import { CLI_KINDS } from "@/agent/templates/cli/kinds";
+import type { AgentNames } from "@/agent/spec";
 
 /**
  * The specs over the agent's wiring and its own data: no model and no network,
@@ -51,7 +51,7 @@ export function wiringSpec(spec: AgentSpec, n: AgentNames): string {
       HARNESS: kind.harness,
       PLACEHOLDER_HOST: kind.placeholderHost,
       // First, with its comma: a block cannot follow a property that needs
-      // one (`../render.ts`), and a long tenant id breaks it.
+      // one (`src/shared/templates/render.ts`), and a long tenant id breaks it.
       BACKUPS: `${objectProp(
         "backups",
         [

@@ -1,8 +1,8 @@
-import { CLI_VERSIONS, COMPATIBILITY_DATE, GH } from "../../../train";
-import { isCli, type AgentNames, type AgentSpec } from "../../spec";
-import { CLI_KINDS } from "../cli/kinds";
-import { render } from "../render";
-import { jsonArrayProp, jsonObject, quoted } from "../text";
+import { CLI_VERSIONS, COMPATIBILITY_DATE, GH } from "@/train";
+import { isCli, type AgentNames, type AgentSpec } from "@/agent/spec";
+import { CLI_KINDS } from "@/agent/templates/cli/kinds";
+import { render } from "@/shared/templates/render";
+import { jsonArrayProp, jsonObject, quoted } from "@/shared/templates/text";
 import source from "./wrangler.jsonc.tpl";
 
 /** The secrets a project requires: core's two, and a capability's. */
@@ -106,7 +106,7 @@ export function wranglerJsonc(spec: AgentSpec, n: AgentNames): string {
       // The lists that keep a helper, because a long tenant id is what decides
       // their layout: `jsonObject` goes one property per line and
       // `jsonArrayProp` one element per line once the line passes the print
-      // width, and `../../formatting.spec.ts` sweeps tenant ids across it.
+      // width, and `src/agent/formatting.spec.ts` sweeps tenant ids across it.
       DO_BINDINGS: bindings,
       CONTAINER: container(),
       BUCKET: jsonObject(

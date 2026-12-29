@@ -10,8 +10,9 @@
  * harness by `./answers.ts`, and everything else by the blueprint reader, so
  * what is left to judge is where the project goes.
  */
-import { copiedFiles, projectFiles, type ProjectFile } from "../agent/files";
-import type { AgentSpec } from "../agent/spec";
+import { copiedFiles, projectFiles } from "@/agent/files";
+import type { AgentSpec } from "@/agent/spec";
+import type { ProjectFile } from "@/shared/project";
 import { blocking } from "./existing";
 import { notEmpty } from "./messages";
 

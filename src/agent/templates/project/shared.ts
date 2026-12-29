@@ -6,13 +6,14 @@
  * every project this CLI generates has the same file, which is what makes a
  * later merge of two generated projects have nothing to reconcile here.
  * Anything agent-specific goes in the agent's own directory instead; see
- * `../merge-notes.ts`. A `think` agent's `src/model.ts` is the same in every
- * `think` project, for the same reason (`../think/model.ts.tpl`).
+ * `src/agent/templates/merge-notes.ts`. A `think` agent's `src/model.ts` is the
+ * same in every `think` project, for the same reason
+ * (`src/agent/templates/think/model.ts.tpl`).
  */
 import copyTsSource from "./copy.ts.tpl";
 import skillsMjsSource from "./skills.mjs.tpl";
 import testWranglerConfigSource from "./test-wrangler-config.mjs.tpl";
-import modelTsSource from "../think/model.ts.tpl";
+import modelTsSource from "@/agent/templates/think/model.ts.tpl";
 
 /** `src/copy.ts`: what this Worker's agents say that core refuses to write. */
 export const copyTs = copyTsSource;

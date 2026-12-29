@@ -23,7 +23,7 @@
  *   outside. No generated file contains two consecutive blank lines, and
  *   nothing here normalises them: that convention is what makes a dropped
  *   region leave exactly one, and a mistake a loud failure in
- *   `../formatting.spec.ts` rather than a quiet reformat.
+ *   `src/agent/formatting.spec.ts` rather than a quiet reformat.
  *
  * Text goes in a file when every variation in it is an inline token at a
  * position whose prettier layout does not depend on the value, a block, or a

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { blueprintFor } from "../fixtures";
-import type { Harness } from "../spec";
-import { formatProblem, readBlueprint, type Problem } from "./read";
+import { blueprintFor } from "@/agent/fixtures";
+import type { Harness } from "@/agent/spec";
+import { formatProblem, type Problem } from "@/shared/blueprint/read";
+import { readBlueprint } from "./read";
 
 /**
  * A blueprint, read: every problem at once, each with its path and the line and
@@ -12,10 +13,7 @@ const problemsOf = (
   blueprint: Record<string, unknown>,
   harness: Harness = blueprint.harness as Harness
 ): Problem[] => {
-  const read = readBlueprint(JSON.stringify(blueprint, null, 2), {
-    kind: "agent",
-    harness
-  });
+  const read = readBlueprint(JSON.stringify(blueprint, null, 2), harness);
   return read.ok ? [] : read.problems;
 };
 
@@ -35,18 +33,15 @@ describe("readBlueprint", () => {
       "}"
     ].join("\n");
     // The last element gets a trailing comma of its own.
-    const read = readBlueprint(text.replace(/\n {2},\n}$/, ",\n}"), {
-      kind: "agent",
-      harness: "think"
-    });
+    const read = readBlueprint(text.replace(/\n {2},\n}$/, ",\n}"), "think");
     expect(read.ok ? [] : read.problems).toEqual([]);
   });
 
   it("says where a file that is not JSONC stops parsing", () => {
-    const read = readBlueprint('{\n  "name": "support"\n  "kind": "agent"\n}', {
-      kind: "agent",
-      harness: "think"
-    });
+    const read = readBlueprint(
+      '{\n  "name": "support"\n  "kind": "agent"\n}',
+      "think"
+    );
     expect(read.ok).toBe(false);
     if (read.ok) return;
     expect(read.problems[0]).toMatchObject({ line: 3, column: 3 });
@@ -75,9 +70,7 @@ describe("readBlueprint", () => {
 
   it("reads a file that starts with a byte order mark", () => {
     const text = `﻿${JSON.stringify(blueprintFor("think", "support", false))}`;
-    expect(readBlueprint(text, { kind: "agent", harness: "think" }).ok).toBe(
-      true
-    );
+    expect(readBlueprint(text, "think").ok).toBe(true);
   });
 
   it("refuses a key set twice, at the one that would win", () => {
@@ -95,7 +88,7 @@ describe("readBlueprint", () => {
         '  "name": "support",',
         `  "name": ${JSON.stringify(first)},\n  "name": ${JSON.stringify(second)},`
       );
-      const read = readBlueprint(text, { kind: "agent", harness: "think" });
+      const read = readBlueprint(text, "think");
       expect(read.ok).toBe(false);
       const twice = read.ok
         ? undefined

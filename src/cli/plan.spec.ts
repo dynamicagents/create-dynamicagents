@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { specs } from "../agent/fixtures";
+import { specs } from "@/agent/fixtures";
 import { plan, type Target } from "./plan";
 
 /**

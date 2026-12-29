@@ -6,7 +6,7 @@
  * output that merely parses would hand every new project a failing check on its
  * first run. Prettier is a devDependency and cannot be imported at runtime
  * (nothing a user installs would have it), so the rules that actually bite are
- * implemented here and held to the real prettier in `../formatting.spec.ts`,
+ * implemented here and held to the real prettier in `src/agent/formatting.spec.ts`,
  * which sweeps every value a blueprint can hold across the print width rather
  * than trusting a fixture.
  *
@@ -186,7 +186,7 @@ export function objectProp(
 /**
  * One JSON object of string values, as an element of an array: inline while it
  * fits, one property per line when it does not. A long tenant id is what makes
- * the difference, so this is swept in `../formatting.spec.ts` rather than eyed.
+ * the difference, so this is swept in `src/agent/formatting.spec.ts` rather than eyed.
  *
  * Elements built with this are joined with `",\n"`.
  */
@@ -298,3 +298,10 @@ export function markdownText(text: string): string {
     .replace(/^([+\-=])/, "\\$1")
     .replace(/^(\d+)([.)])/, "$1\\$2");
 }
+
+/** Names as a sentence lists them: `\`a\`, \`b\` or \`c\``. */
+export const oneOf = (names: readonly string[]): string =>
+  names
+    .map((name) => `\`${name}\``)
+    .join(", ")
+    .replace(/, ([^,]*)$/, " or $1");

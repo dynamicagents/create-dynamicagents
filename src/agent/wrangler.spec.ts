@@ -5,7 +5,7 @@ import { variants } from "./fixtures";
 import { names } from "./names";
 import { isCli, type AgentSpec } from "./spec";
 import { CLI_KINDS } from "./templates/cli/kinds";
-import { CLI_VERSIONS, COMPATIBILITY_DATE } from "../train";
+import { CLI_VERSIONS, COMPATIBILITY_DATE } from "@/train";
 
 /**
  * `wrangler.jsonc`, parsed and read for what it says: the one generated file

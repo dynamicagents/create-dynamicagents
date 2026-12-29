@@ -3,7 +3,7 @@
  * each one's harness exports. Every CLI template is one file for both, and
  * these are its tokens, so a third CLI is a row here and nothing else.
  */
-import type { CliHarness } from "../../spec";
+import type { CliHarness } from "@/agent/spec";
 
 export interface CliKind {
   /** As people read it. */

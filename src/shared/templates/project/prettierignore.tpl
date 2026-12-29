@@ -5,6 +5,7 @@ node_modules/
 # Written by `npm run types`.
 worker-configuration.d.ts
 
+# $when agents
 # Written on every run: see .gitignore.
 /container/
 /wrangler.test.json
@@ -15,6 +16,7 @@ src/agents/*/.agents/
 src/agents/*/skills-lock.json
 src/agents/*/skills.ts
 
+# $end
 # Editor settings belong to whoever opens the project, and may predate it.
 .vscode/
 .idea/

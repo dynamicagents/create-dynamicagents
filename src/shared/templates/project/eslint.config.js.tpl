@@ -41,6 +41,7 @@ export default tseslint.config(
       "@typescript-eslint/no-deprecated": "error"
     }
   },
+  // $when agents
   {
     // An agent's `config.ts` is read by its container's daemon too, which
     // `scripts/build-daemon.mjs` bundles for Node: a value it imported would be
@@ -63,15 +64,10 @@ export default tseslint.config(
       ]
     }
   },
+  // $end
   {
     ignores: [
-      "worker-configuration.d.ts",
-      "node_modules/",
-      ".wrangler/",
-      "dist/",
-      "container/",
-      // Each agent's skills: their authors' files, in any language.
-      "src/agents/*/.agents/"
+      // $block IGNORES
     ]
   }
 );

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { copiedFiles, projectFiles, type GeneratedFile } from "./files";
+import type { GeneratedFile } from "@/shared/project";
+import { copiedFiles, projectFiles } from "./files";
 import { MAXIMAL_SKILLS, specs, variants } from "./fixtures";
 import { names } from "./names";
 import { isCli } from "./spec";
-import { CLI_VERSIONS, GH } from "../train";
+import { CLI_VERSIONS, GH } from "@/train";
 
 /**
  * What a generated project consists of, and the wiring that has to agree with
@@ -96,9 +97,9 @@ describe.each(variants())("$label", ({ spec }) => {
   });
 
   it("never writes two consecutive blank lines", () => {
-    // The invariant `./templates/render.ts`'s regions depend on: the blank
-    // line separating a region from its neighbour belongs *inside* it, so
-    // dropping the region leaves exactly one. Prettier collapses a double
+    // The invariant `src/shared/templates/render.ts`'s regions depend on: the
+    // blank line separating a region from its neighbour belongs *inside* it,
+    // so dropping the region leaves exactly one. Prettier collapses a double
     // blank line, so `./formatting.spec.ts` catches it for every file it has a
     // parser for; this is the one check over the files it skips, `.gitignore`,
     // `.env.example` and the `Dockerfile` among them.

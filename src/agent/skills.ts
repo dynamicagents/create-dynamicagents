@@ -124,7 +124,7 @@ const bytes = (text: string): number => Buffer.byteLength(text, "utf8");
 
 /**
  * Why core would refuse `skill`, each problem as the end of a sentence that
- * names it (`../cli/messages.ts`'s `skillRefused`): core's
+ * names it (`src/cli/messages.ts`'s `skillRefused`): core's
  * `skillProblem` and its size check, through the same `agents/skills` parser at
  * the version a project installs, so a skill this accepts is one its agent
  * starts with.
