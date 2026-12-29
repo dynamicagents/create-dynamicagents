@@ -14,12 +14,7 @@
  */
 import { BUILD, RUNTIME, TOOLCHAIN, TRAIN } from "@/train";
 import { isCli, type AgentSpec } from "@/agent/spec";
-
-/** npm keeps a manifest's dependency maps sorted, so these are too. */
-const sorted = (map: Record<string, string>): Record<string, string> =>
-  Object.fromEntries(
-    Object.entries(map).sort(([a], [b]) => a.localeCompare(b))
-  );
+import { sorted } from "@/shared/templates/dependencies";
 
 /** The runtime half, in the order npm will keep it. */
 export function dependenciesFor(

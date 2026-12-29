@@ -19,7 +19,7 @@ import type { BlueprintKind } from "./kinds";
 
 /**
  * The file a starter is written to, whatever folder it goes in. `on` is what
- * the command names after the kind: an agent's harness.
+ * the command names after the kind: an agent's harness, or a gate's adapter.
  */
 export const starterFile = (kind: BlueprintKind, on: string): string =>
   `${kind}.${on}.blueprint.jsonc`;

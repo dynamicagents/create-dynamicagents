@@ -194,6 +194,10 @@ function setTwice(
   });
 }
 
+/** A kind as a sentence names one: "an `agent`", "a `gate`". */
+const one = (kind: string): string =>
+  `${kind === "agent" ? "an" : "a"} \`${kind}\``;
+
 /** A file written for another kind. */
 function kindMismatch(
   { kind }: Readonly<Record<string, unknown>>,
@@ -203,8 +207,8 @@ function kindMismatch(
   return {
     key: "kind",
     message: (KINDS as readonly string[]).includes(kind)
-      ? `This blueprint creates a \`${kind}\`, and this command creates an \`${expected}\`.`
-      : `\`${kind}\` is not something this creates. This command creates an \`${expected}\`, so its blueprint says \`"kind": "${expected}"\`.`
+      ? `This blueprint creates ${one(kind)}, and this command creates ${one(expected)}.`
+      : `\`${kind}\` is not something this creates. This command creates ${one(expected)}, so its blueprint says \`"kind": "${expected}"\`.`
   };
 }
 
