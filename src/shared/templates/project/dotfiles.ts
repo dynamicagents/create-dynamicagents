@@ -13,9 +13,9 @@
  * generated AGENTS.md instead. The toolchain these are written against is
  * pinned in `src/train.ts`.
  */
-import { NODE_VERSION } from "../../../train";
-import { render } from "../render";
-import { jsonFile } from "../text";
+import { NODE_VERSION } from "@/train";
+import { render } from "@/shared/templates/render";
+import { jsonFile } from "@/shared/templates/text";
 import eslintConfigJsSource from "./eslint.config.js.tpl";
 import gitattributesSource from "./gitattributes.tpl";
 import gitignoreSource from "./gitignore.tpl";

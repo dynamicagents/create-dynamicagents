@@ -3,7 +3,7 @@
  * and description are written into a TypeScript string literal, the README and
  * the agent card, where a line break is a heading or a paragraph cut in two.
  */
-import { ONE_LINE } from "../../shared/blueprint/fields";
+import { ONE_LINE } from "@/shared/blueprint/fields";
 
 /** The longest one-line description worth putting on an agent card. */
 export const DESCRIPTION_MAX = 200;

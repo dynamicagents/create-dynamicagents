@@ -1,7 +1,7 @@
-import { MODEL_FAMILIES, MODELS_URL } from "../../../train";
-import { COMPACTION_DEFAULTS, type AgentSpec } from "../../spec";
-import { render } from "../../../shared/templates/render";
-import { assigned, oneOf } from "../../../shared/templates/text";
+import { MODEL_FAMILIES, MODELS_URL } from "@/train";
+import { COMPACTION_DEFAULTS, type AgentSpec } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
+import { assigned, oneOf } from "@/shared/templates/text";
 import source from "./config.ts.tpl";
 
 /** `1_000_000`, as a number reads in source. */

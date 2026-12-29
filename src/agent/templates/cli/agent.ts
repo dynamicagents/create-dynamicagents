@@ -1,6 +1,6 @@
-import type { AgentNames, CliHarness } from "../../spec";
-import { render } from "../../../shared/templates/render";
-import { objectProp, quoted } from "../../../shared/templates/text";
+import type { AgentNames, CliHarness } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
+import { objectProp, quoted } from "@/shared/templates/text";
 import { CLI_KINDS } from "./kinds";
 import source from "./agent.ts.tpl";
 

@@ -15,7 +15,7 @@ import { HARNESSES, type AgentSpec, type Harness } from "./spec";
  * project a failing check on its first run. Prettier is a devDependency and
  * cannot be imported at runtime, since nothing a user installs would have it, so
  * the layout rules the templates follow are implemented in
- * `../shared/templates/text.ts` and held to the real prettier here.
+ * `src/shared/templates/text.ts` and held to the real prettier here.
  *
  * The sweeps matter as much as the cases: the rules are about **width**, and a
  * value one column either side of the print width is where a hand-rolled layout

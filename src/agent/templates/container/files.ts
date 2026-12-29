@@ -6,10 +6,11 @@
  * takes its CLI and its daemon as `build_vars` from each `containers[]` entry
  * in `wrangler.jsonc`, and the scripts read them from there. So merging a
  * second CLI agent into a Worker edits none of these, and
- * `../merge-notes.ts` says to copy them only when they are absent.
+ * `src/agent/templates/merge-notes.ts` says to copy them only when they are
+ * absent.
  */
-import { NODE_VERSION, RUNTIME } from "../../../train";
-import { render } from "../../../shared/templates/render";
+import { NODE_VERSION, RUNTIME } from "@/train";
+import { render } from "@/shared/templates/render";
 import buildDaemonSource from "./build-daemon.mjs.tpl";
 import dockerfileSource from "./Dockerfile.tpl";
 import dockerignoreSource from "./dockerignore.tpl";

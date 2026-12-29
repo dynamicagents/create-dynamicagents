@@ -1,5 +1,5 @@
-import type { AgentSpec } from "../../spec";
-import { render } from "../../../shared/templates/render";
+import type { AgentSpec } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
 import source from "./turn.spec.ts.tpl";
 
 /**

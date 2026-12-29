@@ -27,6 +27,8 @@ const templatesAsText = (): Plugin => ({
 
 export default defineConfig({
   plugins: [templatesAsText()],
+  // `@/`, as `tsconfig.json` maps it.
+  resolve: { tsconfigPaths: true },
   test: {
     /**
      * The specs of this package are `src/**\/*.spec.ts` and nothing else,

@@ -177,7 +177,10 @@ for (const name of BUNDLED) {
 const notShipped = (rel) =>
   rel.endsWith(".spec.ts") || rel === path.join("src", "agent", "fixtures.ts");
 
-/** A relative specifier naming a file by extension, which this repo does not. */
+/** A module of this package's own: beside or below, or from `src/` as `@/`. */
+const OWN = /^(\.|@\/)/;
+
+/** One of them named by extension, which this repo does not do. */
 const CARRIES_EXTENSION = /\.(m|c)?[jt]sx?$/;
 
 const bundled = new Set(BUNDLED);
@@ -191,12 +194,12 @@ for (const file of walk(path.join(root, "src"))) {
     file,
     ts.ScriptKind.TS
   )) {
-    if (text.startsWith(".")) {
+    if (OWN.test(text)) {
       // esbuild resolves both forms, so nothing else would catch the drift:
-      // relative imports name a file without its extension, the way the
-      // generated projects and the rest of the train are written.
+      // an import names a file without its extension, the way the generated
+      // projects and the rest of the train are written.
       if (CARRIES_EXTENSION.test(text)) {
-        fail(`${rel} imports "${text}" — relative imports carry no extension`);
+        fail(`${rel} imports "${text}" — our own imports carry no extension`);
       }
       continue;
     }

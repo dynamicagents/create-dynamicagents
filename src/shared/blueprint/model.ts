@@ -8,8 +8,8 @@ import {
   MODELS_URL,
   MODEL_FAMILIES,
   type RecommendedModel
-} from "../../train";
-import { oneOf } from "../templates/text";
+} from "@/train";
+import { oneOf } from "@/shared/templates/text";
 
 /**
  * A Workers AI `@cf/<org>/<model>`, or the `<provider>/<model>` AI Gateway

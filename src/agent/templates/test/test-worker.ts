@@ -1,6 +1,6 @@
-import { isCli, type AgentNames, type AgentSpec } from "../../spec";
-import { render } from "../../../shared/templates/render";
-import { assigned, namedFrom } from "../../../shared/templates/text";
+import { isCli, type AgentNames, type AgentSpec } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
+import { assigned, namedFrom } from "@/shared/templates/text";
 import cliSource from "./worker.cli.ts.tpl";
 import thinkSource from "./worker.think.ts.tpl";
 

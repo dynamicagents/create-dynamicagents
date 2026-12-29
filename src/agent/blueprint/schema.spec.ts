@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Validator, type Schema } from "@cfworker/json-schema";
-import { blueprintFor } from "../fixtures";
-import { HARNESSES } from "../spec";
+import { blueprintFor } from "@/agent/fixtures";
+import { HARNESSES } from "@/agent/spec";
 import { readBlueprint } from "./read";
 import { jsonSchemaOf, SCHEMA_FILES } from "./schema";
 

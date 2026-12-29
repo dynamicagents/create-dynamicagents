@@ -1,5 +1,5 @@
-import type { AgentNames, AgentSpec, CliHarness } from "../../spec";
-import { render } from "../../../shared/templates/render";
+import type { AgentNames, AgentSpec, CliHarness } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
 import { CLI_KINDS } from "./kinds";
 import source from "./egress.ts.tpl";
 

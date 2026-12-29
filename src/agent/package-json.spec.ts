@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { projectFiles } from "./files";
 import { variants } from "./fixtures";
 import { isCli, type AgentSpec } from "./spec";
-import { BUILD, RUNTIME, TRAIN } from "../train";
+import { BUILD, RUNTIME, TRAIN } from "@/train";
 
 /**
  * The generated `package.json`, read as a manifest rather than as text.

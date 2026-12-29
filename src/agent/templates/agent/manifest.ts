@@ -1,6 +1,6 @@
-import type { AgentSpec, CardSkill } from "../../spec";
-import { render } from "../../../shared/templates/render";
-import { arrayProp, stringProp } from "../../../shared/templates/text";
+import type { AgentSpec, CardSkill } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
+import { arrayProp, stringProp } from "@/shared/templates/text";
 import source from "./manifest.ts.tpl";
 
 /**

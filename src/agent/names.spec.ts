@@ -1,6 +1,6 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import type { GeneratedFile } from "../shared/project";
+import type { GeneratedFile } from "@/shared/project";
 import { projectFiles } from "./files";
 import { specs } from "./fixtures";
 import {
@@ -14,7 +14,7 @@ import {
   validateTenant
 } from "./names";
 import type { Harness } from "./spec";
-import { MODEL_FAMILIES } from "../train";
+import { MODEL_FAMILIES } from "@/train";
 
 /**
  * The tenant id is the one answer everything else is derived from: the

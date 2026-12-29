@@ -1,6 +1,6 @@
-import { isCli, type AgentNames, type AgentSpec } from "../../spec";
-import { render } from "../../../shared/templates/render";
-import { markdownText, mdTable } from "../../../shared/templates/text";
+import { isCli, type AgentNames, type AgentSpec } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
+import { markdownText, mdTable } from "@/shared/templates/text";
 import source from "./README.md.tpl";
 
 /**

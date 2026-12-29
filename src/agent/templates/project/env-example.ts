@@ -1,5 +1,5 @@
-import { isCli, type AgentSpec } from "../../spec";
-import { render } from "../../../shared/templates/render";
+import { isCli, type AgentSpec } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
 import source from "./env.example.tpl";
 
 /**

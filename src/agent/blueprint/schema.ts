@@ -7,7 +7,7 @@
  * edited alone. `z.toJSONSchema()` writes `schemas/*.schema.json` (held current
  * by `./schema.spec.ts`), `./starter.ts` prints each field's `description` as
  * its comment, and `./read.ts` validates with `safeParse`. The fields any
- * blueprint is made of are `../../shared/blueprint/`'s. zod is compiled into
+ * blueprint is made of are `src/shared/blueprint/`'s. zod is compiled into
  * the bundle, like `@clack/prompts`: see `BUNDLED` in
  * `scripts/verify-package.mjs`.
  *
@@ -25,21 +25,21 @@ import {
   TENANT_MIN,
   TENANT_RE,
   validateTenant
-} from "../names";
-import { COMPACTION_DEFAULTS, HARNESSES, type Harness } from "../spec";
+} from "@/agent/names";
+import { COMPACTION_DEFAULTS, HARNESSES, type Harness } from "@/agent/spec";
 import {
   ONE_LINE,
   authored,
   authoredAs,
   oneLine
-} from "../../shared/blueprint/fields";
+} from "@/shared/blueprint/fields";
 import {
   GATEWAY_MODEL,
   familyOrId,
   recommended
-} from "../../shared/blueprint/model";
-import { schemaFile } from "../../shared/blueprint/starter";
-import { MODELS, PROVIDER_MODELS_URL } from "../../train";
+} from "@/shared/blueprint/model";
+import { schemaFile } from "@/shared/blueprint/starter";
+import { MODELS, PROVIDER_MODELS_URL } from "@/train";
 import { DESCRIPTION_MAX, lineBreakProblem, oneLineProblem } from "./text";
 
 const NAME = authoredAs("this agent's tenant id", validateTenant).meta({

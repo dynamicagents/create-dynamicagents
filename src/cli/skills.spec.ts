@@ -10,7 +10,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { SkillEntry } from "../agent/blueprint/schema";
+import type { SkillEntry } from "@/agent/blueprint/schema";
 import { fetchSkills, type Fetched } from "./skills";
 
 /**

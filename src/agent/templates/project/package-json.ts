@@ -1,7 +1,10 @@
-import { NODE_ENGINE } from "../../../train";
-import { dependenciesFor, devDependenciesFor } from "../dependencies";
-import { isCli, type AgentSpec } from "../../spec";
-import { jsonFile } from "../../../shared/templates/text";
+import { NODE_ENGINE } from "@/train";
+import {
+  dependenciesFor,
+  devDependenciesFor
+} from "@/agent/templates/dependencies";
+import { isCli, type AgentSpec } from "@/agent/spec";
+import { jsonFile } from "@/shared/templates/text";
 
 /**
  * `package.json`.
@@ -9,7 +12,7 @@ import { jsonFile } from "../../../shared/templates/text";
  * Written by this CLI rather than left to `npm install` to fill in, so the
  * manifest is ours: formatted like everything else it generates, and covered by
  * the formatting spec. The ranges are `src/train.ts`'s, narrowed by
- * `../dependencies.ts` to what this agent actually imports.
+ * `src/agent/templates/dependencies.ts` to what this agent actually imports.
  *
  * `check` is ordered the way it is because each step depends on the last:
  * `wrangler types --check` fails on a stale `worker-configuration.d.ts`, and

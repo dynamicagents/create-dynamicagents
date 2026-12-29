@@ -1,5 +1,5 @@
-import type { AgentNames } from "../../spec";
-import { render } from "../../../shared/templates/render";
+import type { AgentNames } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
 import source from "./agent.ts.tpl";
 
 /** `<dir>/agent.ts` on `think`: core's `StepAgent`, running Think's harness. */

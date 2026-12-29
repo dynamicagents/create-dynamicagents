@@ -1,11 +1,11 @@
-import type { AgentSpec, McpServer } from "../../spec";
-import { render } from "../../../shared/templates/render";
+import type { AgentSpec, McpServer } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
 import {
   expandedObject,
   objectArrayProp,
   stringProp,
   templateLiteral
-} from "../../../shared/templates/text";
+} from "@/shared/templates/text";
 import source from "./defaults.ts.tpl";
 
 const mcpServer = (it: McpServer, indent: number): string =>
@@ -30,7 +30,7 @@ export const defaultsTs = (spec: AgentSpec): string =>
     tokens: {
       SOUL: templateLiteral(spec.defaults.soul),
       // The whole body, `soul` included: a block cannot follow a property
-      // that needs a trailing comma (`../../../shared/templates/render.ts`).
+      // that needs a trailing comma (`src/shared/templates/render.ts`).
       DEFINITION_BODY: [
         "  soul: SOUL",
         "  skills: SKILLS",

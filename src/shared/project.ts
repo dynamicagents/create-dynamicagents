@@ -1,4 +1,4 @@
-/** What a run writes, as data: `../cli/write.ts` is what puts it on disk. */
+/** What a run writes, as data: `src/cli/write.ts` is what puts it on disk. */
 
 /** One file to write, its path relative to the project root. */
 export interface GeneratedFile {

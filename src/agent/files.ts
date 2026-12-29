@@ -2,7 +2,7 @@
  * Every file a generated project consists of, as data.
  *
  * Pure: a spec builds an `AgentSpec` and reads exactly what would be written,
- * with no filesystem and no process. `../cli/write.ts` is the only thing that
+ * with no filesystem and no process. `src/cli/write.ts` is the only thing that
  * turns this into bytes on disk.
  *
  * The generator's parts, from here: `./spec.ts` and `./names.ts` are the
@@ -10,10 +10,10 @@
  * somebody writes before running the CLI; and `./templates/` is what a
  * template reads, with `templates/agent|think|cli|container|project|test/` the
  * one pure function per generated file. What any kind of project is written
- * with is in `../shared/`. Every spec in this directory is a spec on what
+ * with is in `src/shared/`. Every spec in this directory is a spec on what
  * `projectFiles` returns, which is why they sit beside it.
  */
-import type { CopiedFile, GeneratedFile } from "../shared/project";
+import type { CopiedFile, GeneratedFile } from "@/shared/project";
 import {
   eslintConfigJs,
   gitattributes,
@@ -23,7 +23,7 @@ import {
   prettierrc,
   testTsconfigJson,
   tsconfigJson
-} from "../shared/templates/project/dotfiles";
+} from "@/shared/templates/project/dotfiles";
 import { names } from "./names";
 import { SKILLS_DIR, SKILLS_LOCK, skillsTs } from "./skills";
 import { isCli, type AgentSpec, type CliHarness } from "./spec";

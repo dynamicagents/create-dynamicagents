@@ -1,7 +1,7 @@
-import { MERGE_CAVEAT, mergeSteps } from "../merge-notes";
-import { isCli, type AgentNames, type AgentSpec } from "../../spec";
-import { render } from "../../../shared/templates/render";
-import { markdownText, mdTable } from "../../../shared/templates/text";
+import { MERGE_CAVEAT, mergeSteps } from "@/agent/templates/merge-notes";
+import { isCli, type AgentNames, type AgentSpec } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
+import { markdownText, mdTable } from "@/shared/templates/text";
 import { devComment } from "./readme";
 import source from "./AGENTS.md.tpl";
 

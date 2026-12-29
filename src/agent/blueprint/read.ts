@@ -1,9 +1,9 @@
 /**
- * An agent's blueprint, read: `../../shared/blueprint/read.ts` does the reading,
+ * An agent's blueprint, read: `src/shared/blueprint/read.ts` does the reading,
  * and this says what an agent's has to agree with, its harness.
  */
-import { readAs, type BlueprintRead } from "../../shared/blueprint/read";
-import { HARNESSES, type Harness } from "../spec";
+import { readAs, type BlueprintRead } from "@/shared/blueprint/read";
+import { HARNESSES, type Harness } from "@/agent/spec";
 import { agentSchema, type AgentBlueprint } from "./schema";
 
 /** Read `file` as the blueprint of an agent on `harness`. */

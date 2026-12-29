@@ -29,7 +29,7 @@ import {
   writeFile
 } from "node:fs/promises";
 import path from "node:path";
-import type { ProjectFile } from "../shared/project";
+import type { ProjectFile } from "@/shared/project";
 import { blocking } from "./existing";
 
 /**

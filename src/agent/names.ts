@@ -2,12 +2,9 @@
  * The tenant id, what it has to satisfy, and everything derived from it.
  * Pure, so the spec needs no process.
  */
-import {
-  GATEWAY_MODEL_HINT,
-  GATEWAY_MODEL_RE
-} from "../shared/blueprint/model";
-import { oneOf } from "../shared/templates/text";
-import { MODEL_FAMILIES } from "../train";
+import { GATEWAY_MODEL_HINT, GATEWAY_MODEL_RE } from "@/shared/blueprint/model";
+import { oneOf } from "@/shared/templates/text";
+import { MODEL_FAMILIES } from "@/train";
 import type { AgentNames, Harness } from "./spec";
 
 /**
@@ -125,7 +122,7 @@ export const COLLIDES = new Map([
  * so a mistyped family fails here, while a well-formed id nobody serves passes
  * and fails on the agent's first turn.
  *
- * - `think`: a model of AI Gateway's, `../shared/blueprint/model.ts`'s rule.
+ * - `think`: a model of AI Gateway's, `src/shared/blueprint/model.ts`'s rule.
  * - `claude-code` and `codex`: a family or the provider's own id, with no `/`,
  *   since the CLI talks to its own provider and names no other.
  */

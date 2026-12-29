@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { blueprintFor } from "../fixtures";
-import type { Harness } from "../spec";
-import { formatProblem, type Problem } from "../../shared/blueprint/read";
+import { blueprintFor } from "@/agent/fixtures";
+import type { Harness } from "@/agent/spec";
+import { formatProblem, type Problem } from "@/shared/blueprint/read";
 import { readBlueprint } from "./read";
 
 /**

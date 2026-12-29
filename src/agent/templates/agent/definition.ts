@@ -1,5 +1,5 @@
-import type { AgentNames, AgentSpec } from "../../spec";
-import { render } from "../../../shared/templates/render";
+import type { AgentNames, AgentSpec } from "@/agent/spec";
+import { render } from "@/shared/templates/render";
 import source from "./definition.ts.tpl";
 
 /** `<dir>/definition.ts` — the tenant, its card and its Durable Object. */

@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import * as ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { HARNESS_OFFERS } from "../agent/offer/harnesses";
-import { projectFiles } from "../agent/files";
-import { specs } from "../agent/fixtures";
+import { HARNESS_OFFERS } from "@/agent/offer/harnesses";
+import { projectFiles } from "@/agent/files";
+import { specs } from "@/agent/fixtures";
 import { OPTIONS } from "./args";
 import { KINDS, kindOf } from "./kinds";
 import {
@@ -308,7 +308,7 @@ describe("the printed width", () => {
   /**
    * Both of these are read in a pipe as often as in a terminal, and a wrapped
    * column is unreadable in either. Held here rather than eyeballed, the way
-   * `../agent/formatting.spec.ts` holds the widths of what gets written.
+   * `src/agent/formatting.spec.ts` holds the widths of what gets written.
    */
   it("keeps every line of the help and the refusal inside it", () => {
     for (const [what, text] of [

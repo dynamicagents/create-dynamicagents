@@ -1,12 +1,12 @@
 /**
  * The blueprint an agent starts from: what it holds, printed by
- * `../../shared/blueprint/starter.ts` with the schema's descriptions as its
+ * `src/shared/blueprint/starter.ts` with the schema's descriptions as its
  * comments.
  */
-import { PLACEHOLDER } from "../../shared/blueprint/fields";
-import { printStarter, schemaUrl } from "../../shared/blueprint/starter";
-import { MODELS } from "../../train";
-import type { Harness } from "../spec";
+import { PLACEHOLDER } from "@/shared/blueprint/fields";
+import { printStarter, schemaUrl } from "@/shared/blueprint/starter";
+import { MODELS } from "@/train";
+import type { Harness } from "@/agent/spec";
 import { jsonSchemaOf } from "./schema";
 
 /** The values a starter holds: placeholders, and the recommended rest. */

@@ -41,11 +41,17 @@ sets the rules:
   resolves a specifier in this repo at run time: `dist` is one bundle, so
   esbuild is the only resolver in the path.
 
-  So **relative imports name a file without its extension**, like the projects
-  this writes and unlike core, which publishes modules Node resolves itself. The
-  gate fails an extension; nothing else would, since esbuild takes either. A
-  `.tpl` import is the one exception, and names its file in full: it is not a
-  module, and the loader is keyed on that suffix.
+  So **an import names a file without its extension**, like the projects this
+  writes and unlike core, which publishes modules Node resolves itself. The gate
+  fails an extension; nothing else would, since esbuild takes either. A `.tpl`
+  import is the one exception, and names its file in full: it is not a module,
+  and the loader is keyed on that suffix.
+
+  And **an import never climbs**: `./` for what is beside or below, `@/` for the
+  rest of `src/`, as in the projects this writes. eslint fails a `../`, and
+  `tsconfig.json` is the one place the alias is declared. Core and the other
+  published packages cannot do the same: `tsc` writes a specifier out as it
+  found it, so a `@/` would reach the Worker that installs them.
 
 - **Logic stays out of `src/cli.ts`.** The bin only reads its arguments, asks,
   and prints; what it asks and prints comes from pure functions and data a

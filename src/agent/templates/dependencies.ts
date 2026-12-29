@@ -12,8 +12,8 @@
  * does not name Think, and nothing but a CLI agent depends on
  * `@cloudflare/sandbox`.
  */
-import { BUILD, RUNTIME, TOOLCHAIN, TRAIN } from "../../train";
-import { isCli, type AgentSpec } from "../spec";
+import { BUILD, RUNTIME, TOOLCHAIN, TRAIN } from "@/train";
+import { isCli, type AgentSpec } from "@/agent/spec";
 
 /** npm keeps a manifest's dependency maps sorted, so these are too. */
 const sorted = (map: Record<string, string>): Record<string, string> =>

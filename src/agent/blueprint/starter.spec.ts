@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { applyEdits, modify } from "jsonc-parser";
-import { HARNESSES, type Harness } from "../spec";
+import { HARNESSES, type Harness } from "@/agent/spec";
 import { readBlueprint } from "./read";
 import { jsonSchemaOf } from "./schema";
 import { starterBlueprint } from "./starter";
-import { PLACEHOLDER } from "../../shared/blueprint/fields";
-import { schemaUrl, starterFile } from "../../shared/blueprint/starter";
+import { PLACEHOLDER } from "@/shared/blueprint/fields";
+import { schemaUrl, starterFile } from "@/shared/blueprint/starter";
 import { version } from "../../../package.json";
 
 /**
