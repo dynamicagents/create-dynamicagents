@@ -1,5 +1,6 @@
 import { isCli, type AgentNames, type AgentSpec } from "@/agent/spec";
 import { render } from "@/shared/templates/render";
+import { registrationMessage } from "@/shared/templates/registration";
 import { markdownText, mdTable } from "@/shared/templates/text";
 import source from "./README.md.tpl";
 
@@ -104,6 +105,10 @@ export function readmeMd(spec: AgentSpec, n: AgentNames): string {
       // Both tables keep their helper: `mdTable` pads every cell to its
       // column's width, so the layout depends on the tenant id in it.
       REGISTRATION: registration,
+      REGISTRATION_MESSAGE: registrationMessage({
+        tenant: spec.tenant,
+        host: `${spec.tenant}.<your-account>.workers.dev`
+      }),
       FILES_TABLE: files
     }
   });

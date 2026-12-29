@@ -20,11 +20,11 @@ interface Wrangler {
   name: string;
   main: string;
   compatibility_date: string;
-  /** Declared, so the spec below can assert there are none. */
-  compatibility_flags?: string[];
+  compatibility_flags: string[];
   build?: { command: string };
   limits?: { cpu_ms: number };
   workers_dev: boolean;
+  preview_urls: boolean;
   ai: { binding: string; remote?: boolean };
   browser?: { binding: string; remote?: boolean };
   worker_loaders?: { binding: string }[];
@@ -62,16 +62,20 @@ describe.each(variants())("$label", ({ spec }) => {
     expect(wrangler.main).toBe("src/index.ts");
   });
 
-  it("declares the compatibility date this CLI pins, and no flags", () => {
+  it("declares the compatibility date this CLI pins, and one flag", () => {
     // Against `src/train.ts` itself, not against the fixture that generated
     // the file. `nodejs_compat` is the date's business: workerd turns it on by
-    // default from 2026-08-04, which every date this CLI pins is past.
+    // default from 2026-08-04, which every date this CLI pins is past. The one
+    // flag is every project's, and `src/projects.spec.ts` says why.
     expect(wrangler.compatibility_date).toBe(COMPATIBILITY_DATE);
-    expect(wrangler.compatibility_flags).toBeUndefined();
+    expect(wrangler.compatibility_flags).toEqual([
+      "global_fetch_strictly_public"
+    ]);
   });
 
   it("serves one origin to start on", () => {
     expect(wrangler.workers_dev).toBe(true);
+    expect(wrangler.preview_urls).toBe(false);
   });
 
   it("binds what core requires, and the session only where it has a container", () => {

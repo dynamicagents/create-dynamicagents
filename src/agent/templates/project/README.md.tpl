@@ -50,6 +50,17 @@ $REGISTER_LEAD
 
 $REGISTRATION
 
+On a gate with Agents Admin, such as one `npm create dynamicagents gate slack`
+wrote, that is one message in the gate's admin channel. Mention its bot and paste
+this after it, with this Worker's address in place of the one here:
+
+```text
+$REGISTRATION_MESSAGE
+```
+
+Type the channel's `#` yourself and pick it from the list: Agents Admin needs the
+link that makes, not the name.
+
 A tenant is required on every request: there is no default agent and no
 implicit routing. The card at `/.well-known/agent-card.json` describes the
 deployment; the agent's own card comes from `GetExtendedAgentCard` with that

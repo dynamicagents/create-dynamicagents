@@ -14,11 +14,15 @@
   "name": "$TENANT",
   "main": "src/index.ts",
   // The date is the runtime: a workerd version *is* a release date, and this is
-  // the one the pinned wrangler version installs. No `compatibility_flags`
-  // beside it, and that is the date's doing: `nodejs_compat` is on by default
-  // from 2026-08-04, so declaring it here would say nothing this date does not
-  // already say.
+  // the one the pinned wrangler version installs. `nodejs_compat` is on by
+  // default from 2026-08-04, so declaring it here would say nothing this date
+  // does not already say.
   "compatibility_date": "$COMPATIBILITY_DATE",
+  // Every `fetch` goes out as anybody's on the internet would. Without this,
+  // Cloudflare answers a call between two Workers of one account on
+  // `workers.dev` with a 404 (error 1042), so this agent and a gate there could
+  // not reach each other. Nothing local shows it missing.
+  "compatibility_flags": ["global_fetch_strictly_public"],
   // $when cli
 
   // The daemon each container runs, bundled before every deploy, dev run and
@@ -47,6 +51,9 @@
   //   "workers_dev": false,
   //   "routes": [{ "pattern": "agents.example.com", "custom_domain": true }]
   "workers_dev": true,
+
+  // No public link to an uploaded version, which would be an address of its own.
+  "preview_urls": false,
 
   "observability": {
     "enabled": true
