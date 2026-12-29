@@ -9,8 +9,8 @@
  * **Everything a generated project runs on is pinned here**, and the reason is
  * not caution. The code this CLI writes *uses* core's classes (`StepAgent`,
  * `TaskHost`, `defineAgent`), the harnesses' (`ThinkSessionAgent`,
- * `ClaudeCodeSession`, `CodexSession`, the daemon drivers) and plugins'
- * capabilities, and the config files it writes are read by wrangler, eslint,
+ * `ClaudeCodeSession`, `CodexSession`, the daemon drivers), plugins'
+ * capabilities and the gates packages, and the config files it writes are read by wrangler, eslint,
  * tsc and vitest, so none of them can honestly ask for "latest": a minor of
  * any moves what the templates were written against. When the train moves, this file moves, and this package
  * follows with a patch of its own.
@@ -30,6 +30,17 @@ export const TRAIN = {
   core: ">=0.29.2 <0.30.0",
   harnesses: ">=0.2.2 <0.3.0",
   plugins: ">=0.27.2 <0.28.0"
+} as const;
+
+/**
+ * What a gate is written against besides {@link TRAIN}, whose core and harnesses
+ * its own agents run on: the gate itself, the platforms it speaks to, and those
+ * agents. Its other dependencies are what gates-builtins declares as peers.
+ */
+export const GATES = {
+  core: ">=0.1.5 <0.2.0",
+  adapters: ">=0.2.1 <0.3.0",
+  builtins: ">=0.1.0 <0.2.0"
 } as const;
 
 /**
@@ -82,7 +93,12 @@ export const RUNTIME = {
    * declares it as an optional peer, and `agents` as an exact one, so this is
    * the only version both admit.
    */
-  "@modelcontextprotocol/server": "2.4.0"
+  "@modelcontextprotocol/server": "2.4.0",
+  /**
+   * What gates-builtins writes its agents' tools with, and a peer it leaves to
+   * the gate. An agent's own code uses none.
+   */
+  zod: "^4.4.3"
 } as const;
 
 /**

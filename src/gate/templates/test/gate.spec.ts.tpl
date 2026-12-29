@@ -1,4 +1,5 @@
 import { env, exports } from "cloudflare:workers";
+import type { SlackBuiltinsConfig } from "@dynamicagents/gates-builtins/slack";
 import {
   SCRIPTED_REPLY,
   eventually,
@@ -53,10 +54,10 @@ describe("a Slack message", () => {
     await slack.say(env.ADMIN_CHANNEL_ID, "hello");
     await slack.say("D0123456789", "hello");
     await eventually(() => slack.posts.length === 2);
-    const added = Object.entries<{ addToSoul?: string }>(BUILTINS);
-    for (const [agent, { addToSoul }] of added) {
+    const builtins: SlackBuiltinsConfig = BUILTINS;
+    for (const agent of ["admin", "onboarding"] as const) {
       const offer = modelOffers().find((offer) => offer.agent === agent);
-      expect(offer?.system, agent).toContain(addToSoul ?? "");
+      expect(offer?.system, agent).toContain(builtins[agent].addToSoul ?? "");
     }
   });
 

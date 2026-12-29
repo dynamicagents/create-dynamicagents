@@ -51,8 +51,8 @@ $REGISTER_LEAD
 $REGISTRATION
 
 On a gate with Agents Admin, such as one `npm create dynamicagents gate slack`
-wrote, that is one message in the gate's admin channel. Mention its bot and paste
-this after it, with this Worker's address in place of the one here:
+wrote, that is one message in the gate's admin channel. Paste this there, with
+this Worker's address in place of the one here:
 
 ```text
 $REGISTRATION_MESSAGE
