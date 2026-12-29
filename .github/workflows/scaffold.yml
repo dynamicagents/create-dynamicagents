@@ -2,14 +2,16 @@ name: Scaffold
 
 # What `test.yml` cannot tell you: whether what this CLI writes actually
 # installs, typechecks, passes its own suite and bundles for Cloudflare. Every
-# spec there is about strings; this job is about a project, one per harness.
+# spec there is about strings; this job is about a project, for each harness an
+# agent runs on and each adapter a gate has.
 #
 # Against the train's default branches rather than what is published. The train
-# releases in order, core, then plugins, then this package, and a merge to
-# `main` here is aimed at syncing with those two mains, so the contracts the
-# templates are written against are the ones on those branches. A leg against
-# the registry would hold this package to the previous release of a train it is
-# deliberately ahead of, which is a check nothing could make pass.
+# releases in order, core, then plugins and the gates packages, then this
+# package, and a merge to `main` here is aimed at syncing with those mains, so
+# the contracts the templates are written against are the ones on those
+# branches. A leg against the registry would hold this package to the previous
+# release of a train it is deliberately ahead of, which is a check nothing could
+# make pass.
 #
 # Nothing is deployed: `wrangler deploy --dry-run` compiles and bundles the
 # Worker, and builds a CLI agent's container image, and needs no Cloudflare
@@ -37,26 +39,41 @@ jobs:
         # one leg turning every other choice the starter offers: the capability
         # off, no effort, a named instance, a skill and an MCP server. The
         # second leg's tenant is the harness's own name, which the templates'
-        # imports would take but for their aliases.
+        # imports would take but for their aliases. Per adapter the same: a gate
+        # as its starter leaves it, on `workers.dev`, and one on a domain of its
+        # own with every option set.
         include:
-          - harness: think
-            tenant: support
+          - kind: agent
+            runs_on: think
+            name: support
             fill: --browser
-          - harness: think
-            tenant: think
+          - kind: agent
+            runs_on: think
+            name: think
             fill: --no-effort --skill --mcp
-          - harness: claude-code
-            tenant: release-notes
+          - kind: agent
+            runs_on: claude-code
+            name: release-notes
             fill: --github
-          - harness: claude-code
-            tenant: claude-code
+          - kind: agent
+            runs_on: claude-code
+            name: claude-code
             fill: --no-effort --instance standard-1 --skill --mcp
-          - harness: codex
-            tenant: support
+          - kind: agent
+            runs_on: codex
+            name: support
             fill: --github
-          - harness: codex
-            tenant: codex
+          - kind: agent
+            runs_on: codex
+            name: codex
             fill: --no-effort --instance standard-1 --skill --mcp
+          - kind: gate
+            runs_on: slack
+            name: acme-gate
+          - kind: gate
+            runs_on: slack
+            name: slack
+            fill: --every-option
     steps:
       - uses: actions/checkout@v7
         with:
@@ -74,33 +91,31 @@ jobs:
       # created from it; the install the CLI runs resolves `src/train.ts`'s pins
       # from the registry, and the step below replaces the ones this repository
       # moves with.
-      - name: Scaffold an agent on ${{ matrix.harness }}
+      - name: Scaffold ${{ matrix.kind }} on ${{ matrix.runs_on }}
+        env:
+          blueprint: ${{ matrix.kind }}.${{ matrix.runs_on }}.blueprint.jsonc
         run: |
           set -euo pipefail
           tarball="$PWD/$(npm pack --silent)"
           fill="$PWD/scripts/fill-blueprint.mjs"
           cd "$RUNNER_TEMP"
           run() { npm exec --yes --package="$tarball" -- create-dynamicagents "$@"; }
-          run agent ${{ matrix.harness }} --init-blueprint
-          node "$fill" agent.${{ matrix.harness }}.blueprint.jsonc \
-            ${{ matrix.tenant }} ${{ matrix.fill }}
-          run agent ${{ matrix.harness }} project \
-            --blueprint agent.${{ matrix.harness }}.blueprint.jsonc --yes
+          run ${{ matrix.kind }} ${{ matrix.runs_on }} --init-blueprint
+          node "$fill" "$blueprint" ${{ matrix.name }} ${{ matrix.fill }}
+          run ${{ matrix.kind }} ${{ matrix.runs_on }} project \
+            --blueprint "$blueprint" --yes
 
-      # The train's own default branches, in place of the published packages
-      # the scaffold installed: core and the harnesses always, and plugins when
-      # the project has a capability and so depends on it. Each carries a
-      # `prepare` that builds, and npm runs it for a git dependency, which is
-      # what makes `dist/` exist in the install. The Worker types are
-      # regenerated after it.
+      # The train's own default branches, in place of every one of its packages
+      # the project depends on: core and the harnesses always, plugins with a
+      # capability, and the gates packages in a gate. Each carries a `prepare`
+      # that builds, and npm runs it for a git dependency, which is what makes
+      # `dist/` exist in the install. The Worker types are regenerated after it.
       - name: On the train's main
         working-directory: ${{ runner.temp }}/project
         run: |
           set -euo pipefail
-          train="github:dynamicagents/agents-core github:dynamicagents/agents-harnesses"
-          if node -e 'process.exit(require("./package.json").dependencies["@dynamicagents/agents-plugins"] ? 0 : 1)'; then
-            train="$train github:dynamicagents/agents-plugins"
-          fi
+          train=$(node -p 'Object.keys(require("./package.json").dependencies).filter((name) => name.startsWith("@dynamicagents/")).map((name) => name.replace("@", "github:")).join(" ")')
+          echo "$train"
           npm install --no-audit --no-fund $train
           npx wrangler types
 
@@ -108,13 +123,13 @@ jobs:
       # plugins is `/repo-github/egress`, and Think's packages are optional
       # peers of the harnesses and of plugins, which only a `think` agent names.
       - name: No Think in a CLI agent
-        if: matrix.harness != 'think'
+        if: matrix.kind == 'agent' && matrix.runs_on != 'think'
         working-directory: ${{ runner.temp }}/project
         run: |
           set -euo pipefail
           for pkg in @cloudflare/think @cloudflare/computer just-bash; do
             if [ -e "node_modules/$pkg" ]; then
-              echo "::error::a ${{ matrix.harness }} agent installed $pkg"
+              echo "::error::a ${{ matrix.runs_on }} agent installed $pkg"
               npm ls "$pkg" || true
               exit 1
             fi
