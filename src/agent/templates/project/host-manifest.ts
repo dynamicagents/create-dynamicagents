@@ -1,6 +1,6 @@
 import type { AgentSpec } from "../../spec";
-import { render } from "../render";
-import { stringProp } from "../text";
+import { render } from "../../../shared/templates/render";
+import { stringProp } from "../../../shared/templates/text";
 import source from "./host-manifest.ts.tpl";
 
 /** `src/host-manifest.ts` — the stub card at the well-known path. */

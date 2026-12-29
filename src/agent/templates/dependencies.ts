@@ -2,7 +2,7 @@
  * What a generated `package.json` asks for: the pins in `src/train.ts`, narrowed
  * to what this particular agent imports.
  *
- * In `templates/` beside `text.ts` rather than in `agent/`: this folder is what
+ * In `templates/` rather than in `agent/`: this folder is what
  * a template reads, and `templates/agent|project|test/` is what a template
  * writes. `project/package-json.ts` is the one caller.
  *

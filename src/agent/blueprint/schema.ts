@@ -1,12 +1,13 @@
 /**
- * What a blueprint is, per kind and harness: the one statement of it that the
+ * What an agent's blueprint is, per harness: the one statement of it that the
  * published JSON Schemas, the starter's comments and the validator all read.
  *
  * zod rather than a hand-written schema and a hand-written walk beside it,
  * because three readers of one shape drift apart the first time one of them is
  * edited alone. `z.toJSONSchema()` writes `schemas/*.schema.json` (held current
  * by `./schema.spec.ts`), `./starter.ts` prints each field's `description` as
- * its comment, and `./read.ts` validates with `safeParse`. zod is compiled into
+ * its comment, and `./read.ts` validates with `safeParse`. The fields any
+ * blueprint is made of are `../../shared/blueprint/`'s. zod is compiled into
  * the bundle, like `@clack/prompts`: see `BUNDLED` in
  * `scripts/verify-package.mjs`.
  *
@@ -27,69 +28,43 @@ import {
 } from "../names";
 import { COMPACTION_DEFAULTS, HARNESSES, type Harness } from "../spec";
 import {
-  DESCRIPTION_MAX,
   ONE_LINE,
-  PLACEHOLDER,
-  lineBreakProblem,
-  oneLineProblem
-} from "./text";
-import { MODELS, MODELS_URL, PROVIDER_MODELS_URL } from "../../train";
+  authored,
+  authoredAs,
+  oneLine
+} from "../../shared/blueprint/fields";
+import {
+  GATEWAY_MODEL,
+  familyOrId,
+  recommended
+} from "../../shared/blueprint/model";
+import { schemaFile } from "../../shared/blueprint/starter";
+import { MODELS, PROVIDER_MODELS_URL } from "../../train";
+import { DESCRIPTION_MAX, lineBreakProblem, oneLineProblem } from "./text";
 
-/** The kinds a blueprint describes. One today, and the CLI's first question. */
-export const KINDS = ["agent"] as const;
-
-export type BlueprintKind = (typeof KINDS)[number];
-
-/** A string an author writes, refused while it still holds the starter's placeholder. */
-const authored = (what: string) =>
-  z.string().superRefine((value, ctx) => {
-    if (value.trim().startsWith(PLACEHOLDER)) {
-      ctx.addIssue({
-        code: "custom",
-        message: `Still the starter's placeholder: write ${what}.`
-      });
-    } else if (value.trim() === "") {
-      ctx.addIssue({ code: "custom", message: `Write ${what}.` });
-    }
-  });
-
-const NAME = authored("this agent's tenant id")
-  .superRefine((value, ctx) => {
-    if (value.trim().startsWith(PLACEHOLDER) || value.trim() === "") return;
-    const problem = validateTenant(value);
-    if (problem !== undefined)
-      ctx.addIssue({ code: "custom", message: problem });
-  })
-  .meta({
-    description:
-      "The tenant id: lowercase words joined by single dashes, each starting with a letter, 2 to 32 characters, like `support` or `release-notes`. The Worker, the directory, every class and binding, and the id a gate registers the agent under derive from it, so it is awkward to change later.",
-    // For an editor, which reads no refinement: the same rule's first half.
-    pattern: TENANT_RE.source,
-    minLength: TENANT_MIN,
-    maxLength: TENANT_MAX
-  });
+const NAME = authoredAs("this agent's tenant id", validateTenant).meta({
+  description:
+    "The tenant id: lowercase words joined by single dashes, each starting with a letter, 2 to 32 characters, like `support` or `release-notes`. The Worker, the directory, every class and binding, and the id a gate registers the agent under derive from it, so it is awkward to change later.",
+  // For an editor, which reads no refinement: the same rule's first half.
+  pattern: TENANT_RE.source,
+  minLength: TENANT_MIN,
+  maxLength: TENANT_MAX
+});
 
 /** A card skill's id, as the card takes one. */
 const CARD_SKILL_ID = /^[a-z0-9][a-z0-9-]*$/;
 
 const CARD_SKILL = z
   .strictObject({
-    id: authored("the skill's id")
-      .superRefine((value, ctx) => {
-        if (value.trim().startsWith(PLACEHOLDER) || value.trim() === "") return;
-        if (!CARD_SKILL_ID.test(value)) {
-          ctx.addIssue({
-            code: "custom",
-            message:
-              "Lowercase letters, digits and dashes, like `answer-questions`."
-          });
-        }
-      })
-      .meta({
-        description:
-          "Unique on the card: lowercase letters, digits and dashes, like `answer-questions`.",
-        pattern: CARD_SKILL_ID.source
-      }),
+    id: authoredAs("the skill's id", (value) =>
+      CARD_SKILL_ID.test(value)
+        ? undefined
+        : "Lowercase letters, digits and dashes, like `answer-questions`."
+    ).meta({
+      description:
+        "Unique on the card: lowercase letters, digits and dashes, like `answer-questions`.",
+      pattern: CARD_SKILL_ID.source
+    }),
     name: authored("the skill's name").meta({
       description: "What the skill is called, in a few words."
     }),
@@ -153,19 +128,6 @@ const CARD = z
 
 /** An MCP server's name, as core checks it: `MCP_NAME` in its `definition.ts`. */
 const FOLDER_NAME = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
-
-/** A value of one line, which may not be blank. */
-const oneLine = (what: string) =>
-  z.string().superRefine((value, ctx) => {
-    if (value.trim() === "") {
-      ctx.addIssue({ code: "custom", message: `Write ${what}.` });
-    } else if (!ONE_LINE.test(value)) {
-      ctx.addIssue({
-        code: "custom",
-        message: "One line, with no line breaks."
-      });
-    }
-  });
 
 /**
  * What the `skills` library reads as a pattern rather than a name (its
@@ -313,53 +275,14 @@ function uniqueNames(what: string) {
   };
 }
 
-/** The recommended models for `harness`, as a comment lists them. */
-const recommended = (harness: Harness): string =>
-  MODELS[harness]
-    .map(
-      (model, i) =>
-        `\`${model.id}\`${"effort" in model ? ` at effort \`${model.effort}\`` : ""}, ${model.note}${i === 0 ? " (this file's default)" : ""}`
-    )
-    .join("; ");
-
-/** What naming a family gets, against naming an id: `source` is what moves it. */
-const familyOrId = (source: string): string =>
-  `A family moves to its newest model when the project updates ${source}, and a full id stays on that model.`;
-
 const MODEL = {
-  think: z
-    .strictObject({
-      id: z
-        .string()
-        .regex(MODEL_ID_RE.think, MODEL_ID_HINT.think)
-        .meta({
-          description: `${MODEL_ID_HINT.think} ${familyOrId("`@dynamicagents/agents-harnesses`")} Recommended: ${recommended("think")}. Every id is at ${MODELS_URL}`
-        }),
-      effort: z
-        .string()
-        .regex(/^[a-z]+$/, "One word, like `high`.")
-        .optional()
-        .meta({
-          description:
-            "The reasoning effort its turns run at, like `high` or `max`, for an `openai/*` model only. Leave it out for any other."
-        })
-    })
-    .superRefine((model, ctx) => {
-      if (model.effort !== undefined && !model.id.startsWith("openai/")) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["effort"],
-          message:
-            "Only an `openai/*` model takes an effort here. Leave it out for this one."
-        });
-      }
-    }),
+  think: GATEWAY_MODEL,
   "claude-code": z.strictObject({
     id: z
       .string()
       .regex(MODEL_ID_RE["claude-code"], MODEL_ID_HINT["claude-code"])
       .meta({
-        description: `${MODEL_ID_HINT["claude-code"]} ${familyOrId("its Claude Code version")} Recommended: ${recommended("claude-code")}. Every id is at ${PROVIDER_MODELS_URL["claude-code"]}`
+        description: `${MODEL_ID_HINT["claude-code"]} ${familyOrId("its Claude Code version")} Recommended: ${recommended(MODELS["claude-code"])}. Every id is at ${PROVIDER_MODELS_URL["claude-code"]}`
       }),
     effort: z.enum(["low", "medium", "high", "xhigh", "max"]).optional().meta({
       description:
@@ -371,7 +294,7 @@ const MODEL = {
       .string()
       .regex(MODEL_ID_RE.codex, MODEL_ID_HINT.codex)
       .meta({
-        description: `${MODEL_ID_HINT.codex} ${familyOrId("`@dynamicagents/agents-harnesses`")} An id has to be one AI Gateway serves: a model the API does not serve yet is refused (error 2049). Recommended: ${recommended("codex")}. Every id is at ${PROVIDER_MODELS_URL.codex}`
+        description: `${MODEL_ID_HINT.codex} ${familyOrId("`@dynamicagents/agents-harnesses`")} An id has to be one AI Gateway serves: a model the API does not serve yet is refused (error 2049). Recommended: ${recommended(MODELS.codex)}. Every id is at ${PROVIDER_MODELS_URL.codex}`
       }),
     effort: z
       .string()
@@ -533,5 +456,5 @@ export const jsonSchemaOf = (harness: Harness): Record<string, unknown> =>
 /** Every published schema, by the file name it ships under. */
 export const SCHEMA_FILES = HARNESSES.map((harness) => ({
   harness,
-  file: `agent.${harness}.schema.json`
+  file: schemaFile("agent", harness)
 }));

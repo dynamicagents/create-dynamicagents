@@ -68,8 +68,7 @@ describe.each(HARNESSES)("what an editor checks on %s", (harness) => {
   const skill = (card.skills as Record<string, unknown>[])[0]!;
   const definition = base.definition as Record<string, unknown>;
   const refusedByBoth = (blueprint: Record<string, unknown>) => ({
-    cli: readBlueprint(JSON.stringify(blueprint), { kind: "agent", harness })
-      .ok,
+    cli: readBlueprint(JSON.stringify(blueprint), harness).ok,
     editor: validator.validate(blueprint).valid
   });
 

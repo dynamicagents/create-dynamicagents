@@ -2,6 +2,14 @@ import tseslint from "typescript-eslint";
 
 const LINTED_FILES = ["src/**/*.ts"];
 
+/**
+ * The boundary inside this package. What every kind of project shares knows
+ * none of them: an agent's rule reaching it would be a gate's too.
+ */
+const SHARED_MESSAGE =
+  "src/shared is every kind's: take what one kind differs in as a parameter, " +
+  "never by importing it.";
+
 export default tseslint.config(
   {
     extends: [...tseslint.configs.recommended],
@@ -14,6 +22,22 @@ export default tseslint.config(
           argsIgnorePattern: "^_",
           varsIgnorePattern: "^_",
           caughtErrorsIgnorePattern: "^_"
+        }
+      ]
+    }
+  },
+  {
+    files: ["src/shared/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/agent/**", "**/gate/**", "**/cli/**"],
+              message: SHARED_MESSAGE
+            }
+          ]
         }
       ]
     }

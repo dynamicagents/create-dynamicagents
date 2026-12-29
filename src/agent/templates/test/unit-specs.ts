@@ -1,6 +1,6 @@
 import { isCli, type AgentSpec } from "../../spec";
-import { render } from "../render";
-import { objectProp, quoted } from "../text";
+import { render } from "../../../shared/templates/render";
+import { objectProp, quoted } from "../../../shared/templates/text";
 import cardSource from "./card.spec.ts.tpl";
 import daemonClaudeSource from "./daemon.claude-code.spec.ts.tpl";
 import daemonCodexSource from "./daemon.codex.spec.ts.tpl";
@@ -51,7 +51,7 @@ export function wiringSpec(spec: AgentSpec, n: AgentNames): string {
       HARNESS: kind.harness,
       PLACEHOLDER_HOST: kind.placeholderHost,
       // First, with its comma: a block cannot follow a property that needs
-      // one (`../render.ts`), and a long tenant id breaks it.
+      // one (`../../../shared/templates/render.ts`), and a long tenant id breaks it.
       BACKUPS: `${objectProp(
         "backups",
         [

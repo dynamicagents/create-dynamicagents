@@ -50,9 +50,9 @@ sets the rules:
 - **Logic stays out of `src/cli.ts`.** The bin only reads its arguments, asks,
   and prints; what it asks and prints comes from pure functions and data a
   spec can reach without a process. `src/cli/` is where those live — one run of
-  the command, from the questions to the install — in opposition to `src/agent/`,
-  which is only ever about the project being written. `src/train.ts` is at the
-  root with the bin because both halves read it.
+  the command, from the questions to the install — in opposition to `src/agent/`
+  and `src/shared/`, which are only ever about the project being written.
+  `src/train.ts` is at the root with the bin because both halves read it.
 
   One spec is the exception, and has to be: `src/cli.spec.ts` spawns
   `dist/cli.js` and asserts exit codes and what reaches stdout, because an exit
@@ -79,18 +79,26 @@ it lives in the workspace's `AGENTS.md` and not here.
 
 ## What it writes, and why that is pinned
 
-`src/agent/` holds the whole generator: `files.ts` lists a project as data, and
+`src/agent/` holds the generator: `files.ts` lists a project as data, and
 `templates/` is one pure function per generated file. There is nothing to derive
 a scaffold from at run time: no published package holds a project to copy, so
 this package carries the code it writes, prompt copy included.
 
-Its root is what something outside reaches for: `spec.ts` and `names.ts` are the
-vocabulary every layer reads, `files.ts` is the project as data, and every spec
-there is a spec on what `projectFiles` returns, which is why they sit beside it.
-Below it, `blueprint/` is what an agent is, as the file somebody writes before
-running the CLI; `offer/` is the harness menu the CLI puts in front of somebody,
-which nothing a template writes reads; and `templates/` is what a template
-_reads_ (`text.ts`, `render.ts`, `dependencies.ts`, `merge-notes.ts`), with
+`src/shared/` is what any kind of project is written with, and the test for it
+is that nothing there is about an agent: reading a blueprint and printing its
+starter (`blueprint/`), rendering a template to prettier's layout and the
+tooling files every project has (`templates/`), and the shape of a file to
+write (`project.ts`). It imports no kind and takes what one differs in as a
+parameter, which eslint holds.
+
+The root of `src/agent/` is what something outside reaches for: `spec.ts` and
+`names.ts` are the vocabulary every layer reads, `files.ts` is the project as
+data, and every spec there is a spec on what `projectFiles` returns, which is
+why they sit beside it. Below it, `blueprint/` is what an agent is, as the file
+somebody writes before running the CLI; `offer/` is the harness menu the CLI
+puts in front of somebody, which nothing a template writes reads; and
+`templates/` is what a template _reads_ (`dependencies.ts`, `merge-notes.ts`,
+and the shared `text.ts` and `render.ts`), with
 `templates/agent|think|cli|container|project|test/` the files a template
 _writes_, each one a **pair**: the `.tpl` file holding the text verbatim, and
 the module that binds its variation. `agent/` is what every harness writes,
@@ -104,16 +112,19 @@ one question at a time: the CLI asks the kind, the harness and the file's path,
 and everything else is in the file. `blueprint/schema.ts` declares it once, per
 kind and harness, in zod, and three readers take it from there:
 `z.toJSONSchema()` writes the published `schemas/*.schema.json` that a
-blueprint's `$schema` names (`npm run schemas`, held current by `schema.spec.ts`),
-`blueprint/starter.ts` prints each field's description as its comment in the
-starter, and `blueprint/read.ts` validates with it. A rule a JSON Schema can
-state reaches the schema file, through a check or through `.meta()` from the
-constant the refinement reads; what only a refinement can say, a relation
-between fields, is the validator's alone, and a skill is checked once it is
-fetched, so an editor shows less than `--dry-run` does and never more. A blueprint is filled in by
-people and by coding agents alike, which is what the starter is written for:
-every field in it, a comment on each, a placeholder the reader refuses by name,
-and every problem reported at once with its line and column.
+blueprint's `$schema` names (`npm run schemas`, held current by
+`schema.spec.ts`), `blueprint/starter.ts` prints each field's description as its
+comment in the starter, and `blueprint/read.ts` validates with it. The last two
+say what is an agent's and leave the work to their namesakes in
+`src/shared/blueprint/`, where the fields any blueprint is made of are too. A
+rule a JSON Schema can state reaches the schema file, through a check or through
+`.meta()` from the constant the refinement reads; what only a refinement can
+say, a relation between fields, is the validator's alone, and a skill is checked
+once it is fetched, so an editor shows less than `--dry-run` does and never
+more. A blueprint is filled in by people and by coding agents alike, which is
+what the starter is written for: every field in it, a comment on each, a
+placeholder the reader refuses by name, and every problem reported at once with
+its line and column.
 
 zod, `jsonc-parser` and `skills` are compiled in, beside `@clack/prompts`. Node 26 parses
 no JSONC, and zod is imported as a namespace (`import * as z`) rather than as
@@ -160,9 +171,9 @@ backticked code spans and JSONC full of comments, and as template literals in
 prettier, no editor feedback and diffs that showed escapes rather than content.
 esbuild's `text` loader puts a `.tpl` into the bundle (`scripts/build.mjs`);
 three places have to agree that a `.tpl` is text and all three say so — esbuild
-there, vite in `vitest.config.ts`, and `tsc` via `templates/tpl.d.ts`. A `.tpl`
-with no loader is a build error, never a silent inclusion, which is why the
-extension is its own.
+there, vite in `vitest.config.ts`, and `tsc` via
+`src/shared/templates/tpl.d.ts`. A `.tpl` with no loader is a build error, never
+a silent inclusion, which is why the extension is its own.
 
 The extension is **role-last** (`copy.ts.tpl`, not `copy.tpl.ts`) so that
 `tsconfig.json`, `eslint.config.js` and all five checks in
@@ -172,9 +183,9 @@ typechecks it, lints it or objects to the extension on its import. It costs the
 second of which is load-bearing, because the loader ships what the checkout
 holds and a CRLF clone would write CRLF into every generated project.
 
-`templates/render.ts` is how a template varies, and the three forms are written
-so that **a template stays valid in the language it writes** — which is what
-lets prettier run over it:
+`src/shared/templates/render.ts` is how a template varies, and the three forms
+are written so that **a template stays valid in the language it writes** — which
+is what lets prettier run over it:
 
 - `$UPPER_SNAKE` inline, substituted in one pass. A _name_, a _literal_ (a
   complete quoted literal from `quoted()`, since a description may hold a
@@ -255,7 +266,7 @@ Two rules follow, and breaking either is invisible until somebody's first run:
 - **Generated output is already formatted.** The first half of a generated
   project's own `npm run check` is a prettier check, and prettier cannot be
   imported at run time — so the layout rules live in
-  `src/agent/templates/text.ts`, and `src/agent/formatting.spec.ts` holds them
+  `src/shared/templates/text.ts`, and `src/agent/formatting.spec.ts` holds them
   to the real prettier, sweeping lengths across the print width because every
   one of those rules is about width. `npm run check` now runs prettier over the
   `.tpl` files too, which is the fast feedback loop; `formatting.spec.ts` over

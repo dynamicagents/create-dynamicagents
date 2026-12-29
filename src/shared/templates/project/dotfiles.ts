@@ -1,12 +1,12 @@
 /**
- * The files a generated project needs that say nothing about the agent: how it
- * builds, lints, formats and typechecks, and what git ignores and how it
- * checks a file out.
+ * The files every generated project needs, whatever it is: how it builds,
+ * lints, formats and typechecks, and what git ignores and how it checks a file
+ * out.
  *
- * Constants, like `./shared.ts` and for the same reason: identical in every
- * generated project, so a later merge has nothing to reconcile. Each is a
- * `.tpl` file with no bindings, but for the ones with nothing to hold in a
- * file.
+ * Nothing in them names the project, so they are identical in every project of
+ * one kind, and a later merge of two agents has nothing to reconcile here. What
+ * tells the kinds apart is {@link Holds}. Each is a `.tpl` file, but for the
+ * ones with nothing to hold in a file.
  *
  * `tsconfig.json` carries no comments on purpose: prettier's own parser for it
  * is the JSON one, and the explanations that would go in it are in the
@@ -14,6 +14,7 @@
  * pinned in `src/train.ts`.
  */
 import { NODE_VERSION } from "../../../train";
+import { render } from "../render";
 import { jsonFile } from "../text";
 import eslintConfigJsSource from "./eslint.config.js.tpl";
 import gitattributesSource from "./gitattributes.tpl";
@@ -21,6 +22,15 @@ import gitignoreSource from "./gitignore.tpl";
 import prettierignoreSource from "./prettierignore.tpl";
 import testTsconfigJsonSource from "./test-tsconfig.json.tpl";
 import tsconfigJsonSource from "./tsconfig.json.tpl";
+
+/** What a project holds that these files have to know of. */
+export interface Holds {
+  /**
+   * Agents in folders of their own, `src/agents/<tenant>/`: the skills in each,
+   * and what building and testing them writes.
+   */
+  agents: boolean;
+}
 
 /**
  * `tsconfig.json` — the Worker's own sources.
@@ -48,13 +58,35 @@ export const prettierrc = jsonFile({ trailingComma: "none" });
 export const nvmrc = `${NODE_VERSION}\n`;
 
 /** `.prettierignore` */
-export const prettierignore = prettierignoreSource;
+export const prettierignore = ({ agents }: Holds): string =>
+  render(prettierignoreSource, { when: { agents } });
 
 /** `.gitignore` */
-export const gitignore = gitignoreSource;
+export const gitignore = ({ agents }: Holds): string =>
+  render(gitignoreSource, { when: { agents } });
 
 /** `.gitattributes` */
-export const gitattributes = gitattributesSource;
+export const gitattributes = ({ agents }: Holds): string =>
+  render(gitattributesSource, { when: { agents } });
 
 /** `eslint.config.js` */
-export const eslintConfigJs = eslintConfigJsSource;
+export const eslintConfigJs = ({ agents }: Holds): string =>
+  render(eslintConfigJsSource, {
+    when: { agents },
+    // The list whole, since which entry is last decides the commas.
+    tokens: {
+      IGNORES: [
+        '      "worker-configuration.d.ts"',
+        '      "node_modules/"',
+        '      ".wrangler/"',
+        '      "dist/"',
+        ...(agents
+          ? [
+              '      "container/"',
+              "      // Each agent's skills: their authors' files, in any language.\n" +
+                '      "src/agents/*/.agents/"'
+            ]
+          : [])
+      ].join(",\n")
+    }
+  });

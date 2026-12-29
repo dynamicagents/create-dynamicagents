@@ -23,7 +23,6 @@ import { lstat, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { installSkills, resolveSource, type SkillSource } from "skills";
-import type { Found } from "../agent/blueprint/read";
 import type { SkillEntry } from "../agent/blueprint/schema";
 import type { FetchedSkills } from "../agent/blueprint/to-spec";
 import {
@@ -34,6 +33,7 @@ import {
   skillProblems
 } from "../agent/skills";
 import type { McpServer, Skill, SkillFile } from "../agent/spec";
+import type { Found } from "../shared/blueprint/read";
 import * as say from "./messages";
 
 export type Fetched =

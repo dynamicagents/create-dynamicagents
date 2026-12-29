@@ -9,9 +9,21 @@
  * vocabulary every layer reads; `./blueprint/` is what an agent is, as the file
  * somebody writes before running the CLI; and `./templates/` is what a
  * template reads, with `templates/agent|think|cli|container|project|test/` the
- * one pure function per generated file. Every spec in this directory is a spec
- * on what `projectFiles` returns, which is why they sit beside it.
+ * one pure function per generated file. What any kind of project is written
+ * with is in `../shared/`. Every spec in this directory is a spec on what
+ * `projectFiles` returns, which is why they sit beside it.
  */
+import type { CopiedFile, GeneratedFile } from "../shared/project";
+import {
+  eslintConfigJs,
+  gitattributes,
+  gitignore,
+  nvmrc,
+  prettierignore,
+  prettierrc,
+  testTsconfigJson,
+  tsconfigJson
+} from "../shared/templates/project/dotfiles";
 import { names } from "./names";
 import { SKILLS_DIR, SKILLS_LOCK, skillsTs } from "./skills";
 import { isCli, type AgentSpec, type CliHarness } from "./spec";
@@ -32,16 +44,6 @@ import { definitionTs } from "./templates/agent/definition";
 import { hostTs } from "./templates/agent/host";
 import { manifestTs } from "./templates/agent/manifest";
 import { agentsMd } from "./templates/project/agents-md";
-import {
-  eslintConfigJs,
-  gitattributes,
-  gitignore,
-  nvmrc,
-  prettierignore,
-  prettierrc,
-  testTsconfigJson,
-  tsconfigJson
-} from "./templates/project/dotfiles";
 import { envExample } from "./templates/project/env-example";
 import { hostManifestTs } from "./templates/project/host-manifest";
 import { packageJson } from "./templates/project/package-json";
@@ -69,26 +71,6 @@ import { thinkConfigTs } from "./templates/think/config";
 import { pluginsTs } from "./templates/think/plugins";
 import { thinkSessionTs } from "./templates/think/session";
 
-/** One file to write, its path relative to the project root. */
-export interface GeneratedFile {
-  path: string;
-  contents: string;
-}
-
-/**
- * A file the project carries as it was given rather than as a template wrote
- * it: a skill's, or the lock the `skills` library wrote for them. Bytes, since
- * a skill may hold anything, and its execute bit, since a script may need it.
- */
-export interface CopiedFile {
-  path: string;
-  bytes: Uint8Array;
-  executable: boolean;
-}
-
-/** Anything a run writes. */
-export type ProjectFile = GeneratedFile | CopiedFile;
-
 /**
  * The whole project, in the order a reader would meet it.
  *
@@ -111,11 +93,11 @@ export function projectFiles(spec: AgentSpec): GeneratedFile[] {
     file("wrangler.jsonc", wranglerJsonc(spec, n)),
     file("tsconfig.json", tsconfigJson),
     file("vitest.config.ts", vitestConfigTs(spec, n)),
-    file("eslint.config.js", eslintConfigJs),
+    file("eslint.config.js", eslintConfigJs({ agents: true })),
     file(".prettierrc", prettierrc),
-    file(".prettierignore", prettierignore),
-    file(".gitignore", gitignore),
-    file(".gitattributes", gitattributes),
+    file(".prettierignore", prettierignore({ agents: true })),
+    file(".gitignore", gitignore({ agents: true })),
+    file(".gitattributes", gitattributes({ agents: true })),
     file(".nvmrc", nvmrc),
     file(".env.example", envExample(spec)),
     file("README.md", readmeMd(spec, n)),

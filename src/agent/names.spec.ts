@@ -1,6 +1,7 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { type GeneratedFile, projectFiles } from "./files";
+import type { GeneratedFile } from "../shared/project";
+import { projectFiles } from "./files";
 import { specs } from "./fixtures";
 import {
   COLLIDES,

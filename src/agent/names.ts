@@ -2,6 +2,11 @@
  * The tenant id, what it has to satisfy, and everything derived from it.
  * Pure, so the spec needs no process.
  */
+import {
+  GATEWAY_MODEL_HINT,
+  GATEWAY_MODEL_RE
+} from "../shared/blueprint/model";
+import { oneOf } from "../shared/templates/text";
 import { MODEL_FAMILIES } from "../train";
 import type { AgentNames, Harness } from "./spec";
 
@@ -120,16 +125,12 @@ export const COLLIDES = new Map([
  * so a mistyped family fails here, while a well-formed id nobody serves passes
  * and fails on the agent's first turn.
  *
- * - `think`: a Workers AI `@cf/<org>/<model>`, or the `<provider>/<model>` AI
- *   Gateway reaches another provider's model by. Under `openai/`, a bare
- *   word has to be a family.
+ * - `think`: a model of AI Gateway's, `../shared/blueprint/model.ts`'s rule.
  * - `claude-code` and `codex`: a family or the provider's own id, with no `/`,
  *   since the CLI talks to its own provider and names no other.
  */
 export const MODEL_ID_RE: Record<Harness, RegExp> = {
-  think: new RegExp(
-    `^(?:openai/(?:${MODEL_FAMILIES.codex.join("|")}|(?:[0-9]|[a-z]+[0-9._-])[a-z0-9._-]*)|(?!openai/)(?:@cf/)?[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*)$`
-  ),
+  think: GATEWAY_MODEL_RE,
   "claude-code": new RegExp(
     `^(?:${MODEL_FAMILIES["claude-code"].join("|")}|claude-[a-z0-9][a-z0-9._-]*)$`
   ),
@@ -138,16 +139,9 @@ export const MODEL_ID_RE: Record<Harness, RegExp> = {
   )
 };
 
-/** Names as a sentence lists them: `\`a\`, \`b\` or \`c\``. */
-export const oneOf = (names: readonly string[]): string =>
-  names
-    .map((name) => `\`${name}\``)
-    .join(", ")
-    .replace(/, ([^,]*)$/, " or $1");
-
 /** What {@link MODEL_ID_RE} takes on each harness, in words. */
 export const MODEL_ID_HINT: Record<Harness, string> = {
-  think: `A catalogue slug, \`<provider>/<model>\`, or \`@cf/<org>/<model>\` for Workers AI. An OpenAI model can be a family instead: ${oneOf(MODEL_FAMILIES.codex.map((family) => `openai/${family}`))}.`,
+  think: GATEWAY_MODEL_HINT,
   "claude-code": `A family (${oneOf(MODEL_FAMILIES["claude-code"])}), or Anthropic's own id, like \`claude-opus-5-6\`, with no provider in front of it.`,
   codex: `A family (${oneOf(MODEL_FAMILIES.codex)}), or OpenAI's own id, like \`gpt-6-luna\`, with no provider in front of it.`
 };

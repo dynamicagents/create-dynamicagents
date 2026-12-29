@@ -9,7 +9,7 @@
  * `../merge-notes.ts` says to copy them only when they are absent.
  */
 import { NODE_VERSION, RUNTIME } from "../../../train";
-import { render } from "../render";
+import { render } from "../../../shared/templates/render";
 import buildDaemonSource from "./build-daemon.mjs.tpl";
 import dockerfileSource from "./Dockerfile.tpl";
 import dockerignoreSource from "./dockerignore.tpl";

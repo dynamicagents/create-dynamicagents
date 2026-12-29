@@ -1,11 +1,11 @@
 /** What `npm create dynamicagents` prints. Pure, so the spec needs no process. */
 import path from "node:path";
-import { formatProblem, type Problem } from "../agent/blueprint/read";
-import { starterFile } from "../agent/blueprint/starter";
 import { HARNESS_OFFERS } from "../agent/offer/harnesses";
-import type { ProjectFile } from "../agent/files";
 import { SKILLS_DIR } from "../agent/skills";
 import type { Harness } from "../agent/spec";
+import { formatProblem, type Problem } from "../shared/blueprint/read";
+import { starterFile } from "../shared/blueprint/starter";
+import type { ProjectFile } from "../shared/project";
 // Types only: what this knows about a flag is what it says about one, and the
 // keys it has to say it about.
 import type { OPTIONS, Trouble } from "./args";

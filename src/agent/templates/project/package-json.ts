@@ -1,7 +1,7 @@
 import { NODE_ENGINE } from "../../../train";
 import { dependenciesFor, devDependenciesFor } from "../dependencies";
 import { isCli, type AgentSpec } from "../../spec";
-import { jsonFile } from "../text";
+import { jsonFile } from "../../../shared/templates/text";
 
 /**
  * `package.json`.

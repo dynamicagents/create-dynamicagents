@@ -1,6 +1,6 @@
 import type { AgentNames } from "../../spec";
-import { render } from "../render";
-import { assigned } from "../text";
+import { render } from "../../../shared/templates/render";
+import { assigned } from "../../../shared/templates/text";
 import source from "./host.ts.tpl";
 
 /** `<dir>/host.ts`: core's `TaskHost`, which owns each A2A task. */

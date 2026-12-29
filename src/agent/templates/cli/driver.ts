@@ -1,5 +1,5 @@
 import type { CliHarness } from "../../spec";
-import { render } from "../render";
+import { render } from "../../../shared/templates/render";
 import { CLI_KINDS } from "./kinds";
 import source from "./driver.ts.tpl";
 

@@ -1,5 +1,5 @@
 import type { AgentNames, AgentSpec } from "../../spec";
-import { render } from "../render";
+import { render } from "../../../shared/templates/render";
 import source from "./session.ts.tpl";
 
 /** `<dir>/session.ts` on `think`: one A2A context's session. */

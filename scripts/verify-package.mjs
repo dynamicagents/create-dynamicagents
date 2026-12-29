@@ -53,7 +53,7 @@ const BUNDLED = [
   // is the one a generated project installs (`RUNTIME` in `src/train.ts`).
   "agents",
   // How many columns prettier gives a string, which a generated layout has to
-  // count the same way (`src/agent/templates/text.ts`): the packages prettier
+  // count the same way (`src/shared/templates/text.ts`): the packages prettier
   // bundles for it, at its versions. None has dependencies of its own.
   "emoji-regex",
   "get-east-asian-width",
@@ -66,7 +66,7 @@ const BUNDLED = [
   // are the ones the `skills` CLI updates later. It brings `tar` and `nostics`,
   // and shares `yaml` with `agents/skills`.
   "skills",
-  // The blueprint's schema, its validator and the starter's comments, from one
+  // A blueprint's schema, its validator and the starter's comments, from one
   // declaration (`src/agent/blueprint/schema.ts`).
   "zod"
 ];

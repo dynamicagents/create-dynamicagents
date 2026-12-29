@@ -74,10 +74,7 @@ export function specFrom(
   fetched?: FetchedSkills
 ): AgentSpec {
   const harness = blueprint.harness as Harness;
-  const read = readBlueprint(JSON.stringify(blueprint), {
-    kind: "agent",
-    harness
-  });
+  const read = readBlueprint(JSON.stringify(blueprint), harness);
   if (!read.ok) {
     throw new Error(
       `fixture: ${read.problems.map((p) => `${p.path}: ${p.message}`).join("; ")}`

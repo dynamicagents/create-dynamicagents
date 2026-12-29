@@ -1,5 +1,5 @@
 import { isCli, type AgentNames, type AgentSpec } from "../../spec";
-import { render } from "../render";
+import { render } from "../../../shared/templates/render";
 import source from "./vitest.config.ts.tpl";
 
 /** `vitest.config.ts`: one pool, in the real Workers runtime. */

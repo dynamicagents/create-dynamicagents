@@ -1,8 +1,12 @@
 import { CLI_VERSIONS, COMPATIBILITY_DATE, GH } from "../../../train";
 import { isCli, type AgentNames, type AgentSpec } from "../../spec";
 import { CLI_KINDS } from "../cli/kinds";
-import { render } from "../render";
-import { jsonArrayProp, jsonObject, quoted } from "../text";
+import { render } from "../../../shared/templates/render";
+import {
+  jsonArrayProp,
+  jsonObject,
+  quoted
+} from "../../../shared/templates/text";
 import source from "./wrangler.jsonc.tpl";
 
 /** The secrets a project requires: core's two, and a capability's. */
