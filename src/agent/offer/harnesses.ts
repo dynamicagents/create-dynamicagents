@@ -31,7 +31,3 @@ export const HARNESS_OFFERS: readonly HarnessOffer[] = [
     hint: "the CLI in a container per A2A context, through AI Gateway"
   }
 ];
-
-/** The offer named `value`, or `undefined` for one this does not make. */
-export const harnessOf = (value: string): HarnessOffer | undefined =>
-  HARNESS_OFFERS.find((offer) => offer.value === value);

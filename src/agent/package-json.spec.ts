@@ -104,13 +104,4 @@ describe.each(variants())("$label", ({ spec }) => {
       "tsc -p test/tsconfig.json"
     ]);
   });
-
-  it("keeps both dependency maps sorted, as npm would", () => {
-    // npm rewrites an unsorted map on the first install, so an unsorted one
-    // here is a diff in the user's first commit that they did not make.
-    for (const key of ["dependencies", "devDependencies"] as const) {
-      const keys = Object.keys(manifest(spec)[key] as Record<string, string>);
-      expect(keys, key).toEqual([...keys].sort((a, b) => a.localeCompare(b)));
-    }
-  });
 });

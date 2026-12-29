@@ -1,30 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { parse, type ParseError } from "jsonc-parser";
 import { projectFiles } from "./files";
 import { variants } from "./fixtures";
 import { names } from "./names";
 import { isCli, type AgentSpec } from "./spec";
 import { CLI_KINDS } from "./templates/cli/kinds";
+import { jsonAt } from "@/shared/testing/project";
 import { CLI_VERSIONS, COMPATIBILITY_DATE } from "@/train";
 
 /**
  * `wrangler.jsonc`, parsed and read for what it says: the one generated file
  * whose values are read by a deploy rather than by a compiler, so a wrong one
  * fails at deploy or at the first request rather than in a check.
- *
- * Parsed with `jsonc-parser`, comments and all, the parser the CLI reads a
- * blueprint with.
  */
 
 interface Wrangler {
   name: string;
   main: string;
   compatibility_date: string;
-  compatibility_flags: string[];
   build?: { command: string };
   limits?: { cpu_ms: number };
   workers_dev: boolean;
-  preview_urls: boolean;
   ai: { binding: string; remote?: boolean };
   browser?: { binding: string; remote?: boolean };
   worker_loaders?: { binding: string }[];
@@ -42,15 +37,8 @@ interface Wrangler {
   secrets: { required: string[] };
 }
 
-const config = (spec: AgentSpec): Wrangler => {
-  const file = projectFiles(spec).find(
-    (entry) => entry.path === "wrangler.jsonc"
-  );
-  const errors: ParseError[] = [];
-  const value = parse(file!.contents, errors) as Wrangler;
-  if (errors.length > 0) throw new Error("wrangler.jsonc does not parse");
-  return value;
-};
+const config = (spec: AgentSpec): Wrangler =>
+  jsonAt(projectFiles(spec), "wrangler.jsonc");
 
 describe.each(variants())("$label", ({ spec }) => {
   const wrangler = config(spec);
@@ -62,20 +50,15 @@ describe.each(variants())("$label", ({ spec }) => {
     expect(wrangler.main).toBe("src/index.ts");
   });
 
-  it("declares the compatibility date this CLI pins, and one flag", () => {
+  it("declares the compatibility date this CLI pins", () => {
     // Against `src/train.ts` itself, not against the fixture that generated
     // the file. `nodejs_compat` is the date's business: workerd turns it on by
-    // default from 2026-08-04, which every date this CLI pins is past. The one
-    // flag is every project's, and `src/projects.spec.ts` says why.
+    // default from 2026-08-04, which every date this CLI pins is past.
     expect(wrangler.compatibility_date).toBe(COMPATIBILITY_DATE);
-    expect(wrangler.compatibility_flags).toEqual([
-      "global_fetch_strictly_public"
-    ]);
   });
 
   it("serves one origin to start on", () => {
     expect(wrangler.workers_dev).toBe(true);
-    expect(wrangler.preview_urls).toBe(false);
   });
 
   it("binds what core requires, and the session only where it has a container", () => {

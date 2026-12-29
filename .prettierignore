@@ -6,6 +6,6 @@ build-meta.json
 # writes each link as a file holding its target, which --check would fail.
 .claude/
 
-# Written by `npm run schemas` from src/agent/blueprint/schema.ts, and held to
-# it by schema.spec.ts byte for byte.
+# Written by `npm run schemas` from each kind's blueprint/schema.ts, and held to
+# it by the schema.spec.ts beside it, byte for byte.
 schemas/

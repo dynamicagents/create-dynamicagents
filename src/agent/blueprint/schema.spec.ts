@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Validator, type Schema } from "@cfworker/json-schema";
 import { blueprintFor } from "@/agent/fixtures";
 import { HARNESSES } from "@/agent/spec";
+import { descriptionOf, fieldsOf } from "@/shared/testing/blueprint";
 import { readBlueprint } from "./read";
 import { jsonSchemaOf, SCHEMA_FILES } from "./schema";
 
@@ -33,20 +34,9 @@ describe("the schemas", () => {
     // starter writes with no comment above it: the one place the person or the
     // agent filling it in would learn what it takes.
     for (const harness of HARNESSES) {
-      const undescribed: string[] = [];
-      const walk = (schema: Record<string, unknown>, at: string): void => {
-        const properties = schema.properties as
-          Record<string, Record<string, unknown>> | undefined;
-        for (const [key, property] of Object.entries(properties ?? {})) {
-          if (typeof property.description !== "string") {
-            undescribed.push(`${at}${key}`);
-          }
-          walk(property, `${at}${key}.`);
-          const items = property.items as Record<string, unknown> | undefined;
-          if (items !== undefined) walk(items, `${at}${key}[].`);
-        }
-      };
-      walk(jsonSchemaOf(harness), "");
+      const undescribed = fieldsOf(jsonSchemaOf(harness))
+        .filter(([, field]) => descriptionOf(field) === undefined)
+        .map(([path]) => path);
       expect(undescribed, harness).toEqual([]);
     }
   });

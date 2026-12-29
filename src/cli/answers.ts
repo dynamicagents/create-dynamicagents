@@ -3,8 +3,8 @@
  * to a question, and what it has to be for this run to use it. Pure, so the
  * spec needs no process.
  *
- * Only the kind and the harness are answers now: everything about the agent is
- * in its blueprint file, which `src/agent/blueprint/read.ts` judges.
+ * Only the kind and what it runs on, a harness or an adapter, are answers:
+ * everything else is in the blueprint, which its own reader judges.
  *
  * Two things live here, and they are the same thing twice. A **judge** turns
  * what somebody typed into either a value or the one sentence saying why not;
@@ -15,9 +15,8 @@
  * something better, or stop, which is what makes a bad harness a re-prompt in
  * a terminal and a refusal before anything else without one.
  */
-import { harnessOf, type HarnessOffer } from "@/agent/offer/harnesses";
-import { kindOf, type Kind } from "./kinds";
-import { noTerminal, unknownHarness, unknownKind } from "./messages";
+import { kindOf, type Kind, type Offer, type ReadyKind } from "./kinds";
+import { noTerminal, unknownKind, unknownOffer } from "./messages";
 
 /** A value this run can use, or the one sentence saying why it cannot. */
 export type Judged<T> = { value: T } | { problem: string };
@@ -30,12 +29,15 @@ export const asKind: Judge<Kind> = (raw) => {
   return kind === undefined ? { problem: unknownKind(raw) } : { value: kind };
 };
 
-export const asHarness: Judge<HarnessOffer> = (raw) => {
-  const harness = harnessOf(raw.trim());
-  return harness === undefined
-    ? { problem: unknownHarness(raw) }
-    : { value: harness };
-};
+/** What a `kind` runs on, out of the ones it is offered on. */
+export const asOffer =
+  (kind: ReadyKind): Judge<Offer> =>
+  (raw) => {
+    const offer = kind.offers.find(({ value }) => value === raw.trim());
+    return offer === undefined
+      ? { problem: unknownOffer(kind, raw) }
+      : { value: offer };
+  };
 
 /**
  * A judge as a clack `validate`.

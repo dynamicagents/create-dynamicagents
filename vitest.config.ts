@@ -3,8 +3,8 @@ import { defineConfig, type Plugin } from "vitest/config";
 /**
  * The specs' half of the `.tpl` mechanism.
  *
- * `templates/` in `src/agent/` and `src/shared/` carries every generated file
- * as a real `.tpl` file, and `scripts/build.mjs` hands esbuild
+ * `templates/` in `src/agent/`, `src/gate/` and `src/shared/` carries every
+ * generated file as a real `.tpl` file, and `scripts/build.mjs` hands esbuild
  * `loader: { ".tpl": "text" }` to compile them into the bundle. A spec goes
  * through vite instead, which has never heard of the extension — so the same
  * rule is stated again here, in the six lines it takes. Vite's own `?raw`

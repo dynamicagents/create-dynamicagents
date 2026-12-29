@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GeneratedFile } from "@/shared/project";
+import { contentsAt as at } from "@/shared/testing/project";
 import { copiedFiles, projectFiles } from "./files";
 import { MAXIMAL_SKILLS, specs, variants } from "./fixtures";
 import { names } from "./names";
@@ -7,8 +7,9 @@ import { isCli } from "./spec";
 import { CLI_VERSIONS, GH } from "@/train";
 
 /**
- * What a generated project consists of, and the wiring that has to agree with
- * itself across files.
+ * What a generated agent consists of, and the wiring that has to agree with
+ * itself across files. What every project holds, whatever its kind, is
+ * `src/projects.spec.ts`'s.
  *
  * Most of what could go wrong in a template is caught by the generated
  * project's own suite, which CI runs. This holds the things that are *between*
@@ -16,12 +17,6 @@ import { CLI_VERSIONS, GH } from "@/train";
  * binding `wrangler.jsonc` does not declare, a card advertising a capability
  * that is not installed, a container whose daemon nothing builds.
  */
-
-const at = (files: GeneratedFile[], path: string): string => {
-  const file = files.find((entry) => entry.path === path);
-  if (file === undefined) throw new Error(`${path} was not generated`);
-  return file.contents;
-};
 
 describe.each(variants())("$label", ({ spec }) => {
   const files = projectFiles(spec);
@@ -84,30 +79,6 @@ describe.each(variants())("$label", ({ spec }) => {
     ]);
   });
 
-  it("writes one file per path, and nothing empty", () => {
-    expect(new Set(paths).size).toBe(paths.length);
-    for (const file of files) expect(file.contents, file.path).not.toBe("");
-  });
-
-  it("ends every file with exactly one newline", () => {
-    for (const file of files) {
-      expect(file.contents.endsWith("\n"), file.path).toBe(true);
-      expect(file.contents.endsWith("\n\n"), file.path).toBe(false);
-    }
-  });
-
-  it("never writes two consecutive blank lines", () => {
-    // The invariant `src/shared/templates/render.ts`'s regions depend on: the
-    // blank line separating a region from its neighbour belongs *inside* it,
-    // so dropping the region leaves exactly one. Prettier collapses a double
-    // blank line, so `./formatting.spec.ts` catches it for every file it has a
-    // parser for; this is the one check over the files it skips, `.gitignore`,
-    // `.env.example` and the `Dockerfile` among them.
-    for (const file of files) {
-      expect(file.contents, file.path).not.toContain("\n\n\n");
-    }
-  });
-
   it("keeps editor settings and what it builds out of its own format check", () => {
     // The directory may already hold a `.vscode/` or `.idea/`, which the write
     // leaves where it is (`IGNORABLE` in `src/cli/existing.ts`), and the
@@ -143,15 +114,6 @@ describe.each(variants())("$label", ({ spec }) => {
     const git = at(files, ".gitignore").split("\n");
     expect(git).toContain("/container/");
     expect(git).toContain("/wrangler.test.json");
-  });
-
-  it("says a paid Workers plan is needed, in both guides", () => {
-    expect(at(files, "README.md")).toContain(
-      "A paid Cloudflare Workers plan is required."
-    );
-    expect(at(files, "AGENTS.md")).toContain(
-      "A paid Cloudflare Workers plan is a requirement"
-    );
   });
 
   it("nests the agent under src/agents/<tenant>/", () => {
@@ -223,18 +185,6 @@ describe.each(variants())("$label", ({ spec }) => {
     );
   });
 
-  it("holds no model credential", () => {
-    // Every model is reached through `AI` and AI Gateway, a CLI's through its
-    // egress.
-    const wrangler = at(files, "wrangler.jsonc");
-    expect(wrangler).toContain('"binding": "AI"');
-    for (const file of files) {
-      expect(file.contents, file.path).not.toMatch(
-        /ANTHROPIC_API_KEY|OPENAI_API_KEY|CLAUDE_CODE_OAUTH_TOKEN/
-      );
-    }
-  });
-
   it("mounts the tenant and names it on the stub card", () => {
     expect(at(files, "src/index.ts")).toContain(`agents: [${n.camel}]`);
     expect(at(files, `${n.dir}/definition.ts`)).toContain(
@@ -283,11 +233,6 @@ describe.each(variants())("$label", ({ spec }) => {
       expect(at(files, path), path).not.toContain(spec.tenant);
       expect(at(files, path), path).not.toContain(n.pascal);
     }
-  });
-
-  it("ships AGENTS.md and no CLAUDE.md", () => {
-    expect(paths).toContain("AGENTS.md");
-    expect(paths).not.toContain("CLAUDE.md");
   });
 
   it("names every Dockerfile shell variable in braces", () => {

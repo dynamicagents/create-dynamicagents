@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { blueprintFor } from "./agent/fixtures";
 import type { Harness } from "./agent/spec";
+import { blueprintFor as gateBlueprint } from "./gate/fixtures";
 import { needsShell } from "./cli/install";
 import * as say from "./cli/messages";
 
@@ -334,6 +335,54 @@ describe("--init-blueprint", () => {
   });
 });
 
+describe("a gate", () => {
+  it("starts from a starter of its own, refused until it is filled in", async () => {
+    const wrote = await bin("gate", "slack", "--init-blueprint", "gates");
+    expect(wrote.status).toBe(0);
+    const starter = path.join("gates", "gate.slack.blueprint.jsonc");
+    expect(existsSync(path.join(workspace, starter))).toBe(true);
+    expect(wrote.said).toContain("gate slack -- ");
+
+    const run = await bin("gate", "slack", "--blueprint", starter, "--dry-run");
+    expect(run.status).toBe(1);
+    // All of them at once, each with its place.
+    for (const field of ["name", "address", "slack.teamId"]) {
+      expect(run.said).toMatch(
+        new RegExp(String.raw`gate\.slack\.blueprint\.jsonc:\d+:\d+ ${field}: `)
+      );
+    }
+  });
+
+  it("is refused the one address that is everybody's", async () => {
+    const file = path.join(workspace, "root-gate.jsonc");
+    await writeFile(
+      file,
+      JSON.stringify({
+        ...gateBlueprint("slack"),
+        address: "https://workers.dev"
+      })
+    );
+    const run = await bin("gate", "slack", "--blueprint", file, "--dry-run");
+    expect(run.status).toBe(1);
+    expect(run.said).toContain("is everybody's");
+  });
+
+  it("runs on an adapter, and not on a harness", async () => {
+    const run = await bin("gate", "think");
+    expect(run.status).toBe(1);
+    expect(run.said).toContain("is not an adapter a gate has");
+    expect(run.said).toContain("slack");
+  });
+});
+
+describe("a leader", () => {
+  it("is a work in progress, and says where to follow it", async () => {
+    const run = await bin("leader");
+    expect(run.status).toBe(0);
+    expect(run.said).toContain("work in progress");
+  });
+});
+
 describe("a directory that is as good as empty", () => {
   /**
    * The two directories somebody actually arrives with, judged by the built
@@ -393,7 +442,7 @@ describe("--dry-run", () => {
       // A run that named its blueprint was asked nothing, so it is told
       // nothing of what a blueprint is. A line at a time, because clack
       // prefixes every line it prints after the first with its guide.
-      for (const line of say.blueprintHelp.split("\n")) {
+      for (const line of say.blueprintHelp("agent").split("\n")) {
         expect(run.said, line).not.toContain(line);
       }
       // The promise `--dry-run` makes is about the filesystem, which is the one
@@ -401,6 +450,19 @@ describe("--dry-run", () => {
       expect(existsSync(dir)).toBe(false);
     }
   );
+
+  it("prints what it would write for a gate, and writes nothing", async () => {
+    const file = path.join(workspace, "dry-gate.jsonc");
+    await writeFile(file, JSON.stringify(gateBlueprint("slack"), null, 2));
+    const run = await bin("gate", "slack", "--blueprint", file, "--dry-run");
+    expect(run.status).toBe(0);
+    expect(run.said).toContain("Acme Agents");
+    // Named for the gate, where no directory was.
+    expect(run.said).toContain("acme-gate/");
+    expect(run.said).toContain("slack-app-manifest.json");
+    expect(run.said).toContain(say.dryRun);
+    expect(existsSync(path.join(workspace, "acme-gate"))).toBe(false);
+  });
 
   it("fetches its skills, shows each as one entry, and writes nothing", async () => {
     // A folder beside the blueprint: no network, and read from the blueprint's

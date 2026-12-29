@@ -1,14 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { asHarness, asKind, replyTo, whyNot, type Judged } from "./answers";
+import { asKind, asOffer, replyTo, whyNot, type Judged } from "./answers";
+import { READY } from "./kinds";
 import { noTerminal } from "./messages";
 
 /**
  * What an answer has to be, and what to do about one that is not.
  *
- * The kind and the harness are the only answers now, the rest being the
+ * The kind and what it runs on are the only answers, the rest being the
  * blueprint's, and the decision is here rather than in the bin so that this
  * spec is the whole of it.
  */
+
+const [asAdapter, asHarness] = READY.map(asOffer) as [
+  ReturnType<typeof asOffer>,
+  ReturnType<typeof asOffer>
+];
 
 const problemIn = <T>(judged: Judged<T>): string => {
   if (!("problem" in judged)) throw new Error("expected a refusal");
@@ -21,8 +27,9 @@ const valueIn = <T>(judged: Judged<T>): T => {
 };
 
 describe("the judges", () => {
-  it("name a kind in any case, and a harness as it is spelled", () => {
+  it("name a kind in any case, and what it runs on as it is spelled", () => {
     expect(valueIn(asKind("Agent")).value).toBe("agent");
+    expect(valueIn(asAdapter("slack")).value).toBe("slack");
     expect(valueIn(asHarness("claude-code")).value).toBe("claude-code");
     expect(valueIn(asHarness(" codex ")).value).toBe("codex");
   });
@@ -31,6 +38,11 @@ describe("the judges", () => {
     expect(problemIn(asKind("bot"))).toContain('"bot"');
     expect(problemIn(asHarness("generic"))).toContain('"generic"');
     expect(problemIn(asHarness("generic"))).toContain("claude-code");
+  });
+
+  it("take nothing of one kind for another", () => {
+    expect(problemIn(asAdapter("think"))).toContain("slack");
+    expect(problemIn(asHarness("slack"))).toContain("think");
   });
 });
 

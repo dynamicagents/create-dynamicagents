@@ -6,6 +6,11 @@ import { jsonSchemaOf } from "./schema";
 import { starterBlueprint } from "./starter";
 import { PLACEHOLDER } from "@/shared/blueprint/fields";
 import { schemaUrl, starterFile } from "@/shared/blueprint/starter";
+import {
+  commentsIn,
+  descriptionOf,
+  fieldsOf
+} from "@/shared/testing/blueprint";
 import { version } from "../../../package.json";
 
 /**
@@ -34,16 +39,6 @@ function filled(harness: Harness): string {
   set(["definition", "soul"], "You answer product questions.");
   return text;
 }
-
-/** A comment's words, however it was wrapped. */
-const commentText = (text: string): string =>
-  text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.startsWith("//"))
-    .map((line) => line.replace(/^\/\/\s*/, ""))
-    .join(" ")
-    .replace(/\s+/g, " ");
 
 describe.each(HARNESSES)("the %s starter", (harness) => {
   const starter = starterBlueprint(harness, version);
@@ -88,23 +83,10 @@ describe.each(HARNESSES)("the %s starter", (harness) => {
   it("says above each field what the schema says of it", () => {
     // The comments are the schema's descriptions, so a person or an agent
     // reading only the file learns what an editor would show them.
-    const comments = commentText(starter);
-    const missing: string[] = [];
-    const walk = (schema: Record<string, unknown>, at: string): void => {
-      const properties = schema.properties as
-        Record<string, Record<string, unknown>> | undefined;
-      for (const [key, property] of Object.entries(properties ?? {})) {
-        const description = (property.description as string).replace(
-          /\s+/g,
-          " "
-        );
-        if (!comments.includes(description)) missing.push(`${at}${key}`);
-        walk(property, `${at}${key}.`);
-        const items = property.items as Record<string, unknown> | undefined;
-        if (items !== undefined) walk(items, `${at}${key}[].`);
-      }
-    };
-    walk(jsonSchemaOf(harness), "");
+    const comments = commentsIn(starter);
+    const missing = fieldsOf(jsonSchemaOf(harness))
+      .filter(([, field]) => !comments.includes(descriptionOf(field)!))
+      .map(([path]) => path);
     expect(missing).toEqual([]);
   });
 
@@ -112,7 +94,7 @@ describe.each(HARNESSES)("the %s starter", (harness) => {
     const read = readBlueprint(filled(harness), harness);
     expect(read.ok && "compaction" in read.blueprint).toBe(false);
     if (harness === "think") {
-      expect(commentText(starter)).toContain(
+      expect(commentsIn(starter)).toContain(
         "compaction (optional): When an A2A context's history compacts."
       );
     }

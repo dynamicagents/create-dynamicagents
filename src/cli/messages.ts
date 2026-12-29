@@ -1,15 +1,43 @@
 /** What `npm create dynamicagents` prints. Pure, so the spec needs no process. */
 import path from "node:path";
-import { HARNESS_OFFERS } from "@/agent/offer/harnesses";
 import { SKILLS_DIR } from "@/agent/skills";
-import type { Harness } from "@/agent/spec";
+import type { BlueprintKind } from "@/shared/blueprint/kinds";
 import { formatProblem, type Problem } from "@/shared/blueprint/read";
 import { starterFile } from "@/shared/blueprint/starter";
 import type { ProjectFile } from "@/shared/project";
 // Types only: what this knows about a flag is what it says about one, and the
 // keys it has to say it about.
 import type { OPTIONS, Trouble } from "./args";
-import { KINDS, type Kind } from "./kinds";
+import {
+  KINDS,
+  READY,
+  type Offer,
+  type PlannedKind,
+  type ReadyKind
+} from "./kinds";
+
+/** What a run creates, as its command names it: the kind, and what it runs on. */
+export interface Creates {
+  kind: BlueprintKind;
+  on: string;
+}
+
+/** What each kind runs on, in the words of a sentence. */
+const RUNS_ON: Record<
+  BlueprintKind,
+  { heading: string; question: string; oneOf: string }
+> = {
+  agent: {
+    heading: "Harnesses, for an agent",
+    question: "Which harness should it run on?",
+    oneOf: "a harness an agent runs on"
+  },
+  gate: {
+    heading: "Adapters, for a gate",
+    question: "Which adapter should it have?",
+    oneOf: "an adapter a gate has"
+  }
+};
 
 export const WEBSITE = "https://dynamicagents.dev";
 
@@ -18,10 +46,11 @@ export const title = (version: string): string =>
 
 export const question = "What would you like to build?";
 
-/** The second question, once `agent` is the answer. */
-export const whichHarness = "Which harness should it run on?";
+/** The second question, once the kind is answered. */
+export const whichOffer = (kind: BlueprintKind): string =>
+  RUNS_ON[kind].question;
 
-export const workInProgress = (kind: Kind): string =>
+export const workInProgress = (kind: PlannedKind): string =>
   `${kind.label} scaffolding is a work in progress. Follow updates at ${WEBSITE}`;
 
 export const nothingBuilt = "Nothing was built.";
@@ -70,7 +99,7 @@ export const FLAGS: readonly Flag[] = [
   {
     key: "blueprint",
     spelled: "--blueprint <file>",
-    answers: "the blueprint to create the agent from"
+    answers: "the blueprint to create it from"
   },
   {
     key: "dir",
@@ -99,19 +128,24 @@ const listed = (): string =>
     (flag) => `  ${flag.spelled.padEnd(flagColumn)}  ${flag.answers}`
   ).join("\n");
 
-const harnessWidth = Math.max(
-  ...HARNESS_OFFERS.map((offer) => offer.value.length)
-);
+/** A kind's offers, one per line, as the help and the refusals list them. */
+const offered = (offers: readonly Offer[]): string => {
+  const column = Math.max(...offers.map((offer) => offer.value.length));
+  return offers
+    .map((offer) => `  ${offer.value.padEnd(column)}  ${offer.hint}`)
+    .join("\n");
+};
 
-/** The harnesses, one per line, as the help and the refusals list them. */
-const harnesses = (): string =>
-  HARNESS_OFFERS.map(
-    (offer) => `  ${offer.value.padEnd(harnessWidth)}  ${offer.hint}`
-  ).join("\n");
+/** What every kind runs on, each list under its heading. */
+const everyOffer = (): string =>
+  READY.map((kind) =>
+    [RUNS_ON[kind.value].heading, offered(kind.offers)].join("\n")
+  ).join("\n\n");
 
 /**
  * The three commands of the process, generate, fill, create, with every answer
- * on them. Each fits on one line inside the print width.
+ * on them: an agent's, which a gate's differ from in two words. Each fits on one
+ * line inside the print width.
  */
 const generateFillCreate = (indent: string): string =>
   [
@@ -137,18 +171,18 @@ export const help = (version: string): string =>
     "",
     "Usage",
     `  ${COMMAND}`,
-    "      Ask what to build, on which harness, and for its blueprint.",
+    "      Ask what to build, what it runs on, and for its blueprint.",
     "",
     generateFillCreate("  "),
     "      An agent is created from a blueprint: a .jsonc file saying what",
     "      it is. Write a starter, fill it in, then create from it. Add",
     "      --dry-run to check a blueprint without writing anything.",
+    "      A gate is created the same way, with `gate <adapter>`.",
     "",
     "What it can build",
     choices(),
     "",
-    "Harnesses",
-    harnesses(),
+    everyOffer(),
     "",
     "Flags",
     listed(),
@@ -159,13 +193,16 @@ export const help = (version: string): string =>
 /** Without a TTY there is no menu, so every answer has to be an argument. */
 export const noTerminal = (): string =>
   [
-    "No terminal to ask in, so name what to build, its harness and its blueprint:",
+    "No terminal to ask in, so name what to build, what it runs on and its",
+    "blueprint:",
     "",
     choices(),
     "",
-    harnesses(),
+    everyOffer(),
     "",
     generateFillCreate(""),
+    "",
+    "A gate is created the same way, with `gate <adapter>`.",
     "",
     "Flags",
     listed(),
@@ -195,7 +232,7 @@ export const badArgument = (trouble: Trouble): string =>
   ].join("\n");
 
 const notBesideInit = (flags: readonly string[]): string =>
-  `\`--init-blueprint\` writes a starter and stops, so it takes no ${flags.map((flag) => `\`${flag}\``).join(" or ")}. Write the starter, fill it in, then create the agent from it with \`--blueprint\`.`;
+  `\`--init-blueprint\` writes a starter and stops, so it takes no ${flags.map((flag) => `\`${flag}\``).join(" or ")}. Write the starter, fill it in, then create from it with \`--blueprint\`.`;
 
 const unknownFlags = (flags: readonly string[]): string => {
   const quoted = flags.map((flag) => `\`${flag}\``).join(", ");
@@ -209,11 +246,11 @@ export const unknownKind = (arg: string): string =>
     "\n"
   );
 
-export const unknownHarness = (arg: string): string =>
+export const unknownOffer = (kind: ReadyKind, arg: string): string =>
   [
-    `"${arg}" is not a harness an agent runs on. Name one of:`,
+    `"${arg}" is not ${RUNS_ON[kind.value].oneOf}. Name one of:`,
     "",
-    harnesses()
+    offered(kind.offers)
   ].join("\n");
 
 // --- the questions ----------------------------------------------------------
@@ -222,22 +259,32 @@ export const askBlueprint = "Where is its blueprint?";
 
 export const blueprintPlaceholder = "empty writes a starter here";
 
+/** What a blueprint is, per kind, with room left on the last line. */
+const BLUEPRINT_IS: Record<BlueprintKind, string> = {
+  agent:
+    "A blueprint is a .jsonc file saying what the agent is: its name, its card,\n" +
+    "its soul, its model.",
+  gate:
+    "A blueprint is a .jsonc file saying what the gate is: its name, its address,\n" +
+    "its Slack app."
+};
+
 /**
  * Above the blueprint question, in lines rather than one sentence, because
  * what prints it prefixes each line with clack's guide and wraps nothing.
  */
-export const blueprintHelp = [
-  "A blueprint is a .jsonc file saying what the agent is: its name, its card,",
-  "its soul, its model. Leave this empty and a starter is written here, with",
-  "every field explained, for you or an agent to fill in."
-].join("\n");
+export const blueprintHelp = (kind: BlueprintKind): string =>
+  [
+    `${BLUEPRINT_IS[kind]} Leave this empty and a starter is written here, with`,
+    "every field explained, for you or an agent to fill in."
+  ].join("\n");
 
 /** The same, in a dry run, which writes nothing: a starter included. */
-export const blueprintHelpDryRun = [
-  "A blueprint is a .jsonc file saying what the agent is: its name, its card,",
-  "its soul, its model. A dry run writes nothing, so name one for it to check.",
-  "Without `--dry-run`, an empty answer writes a starter to fill in."
-].join("\n");
+export const blueprintHelpDryRun = (kind: BlueprintKind): string =>
+  [
+    `${BLUEPRINT_IS[kind]} A dry run writes nothing, so name one for it to check.`,
+    "Without `--dry-run`, an empty answer writes a starter to fill in."
+  ].join("\n");
 
 export const dryRunNeedsBlueprint =
   "A dry run writes nothing, so it needs a blueprint to check.";
@@ -265,31 +312,32 @@ export const shellWord = (
  * The create command for a blueprint at `file`, as the next step says it: two
  * lines a shell takes as one, since a note box wraps a long line mid-argument.
  */
-const createFrom = (harness: Harness, file: string, indent = "  "): string =>
-  [
-    `${indent}${COMMAND} agent ${harness} -- \\`,
-    `${indent}  --blueprint ${file}`
-  ].join("\n");
+const createFrom = ({ kind, on }: Creates, file: string): string =>
+  [`  ${COMMAND} ${kind} ${on} -- \\`, `    --blueprint ${file}`].join("\n");
+
+/** The command that writes a starter to fill in. */
+const writeStarter = ({ kind, on }: Creates): string =>
+  `  ${COMMAND} ${kind} ${on} -- --init-blueprint`;
 
 /** No blueprint, and nobody to ask for one. */
-export const noBlueprint = (harness: Harness): string =>
+export const noBlueprint = (creates: Creates): string =>
   [
-    "Name the blueprint to create the agent from:",
+    `Name the blueprint to create the ${creates.kind} from:`,
     "",
-    createFrom(harness, "<file>"),
+    createFrom(creates, "<file>"),
     "",
     "or write a starter to fill in first:",
     "",
-    `  ${COMMAND} agent ${harness} -- --init-blueprint`,
+    writeStarter(creates),
     "",
     DASH_NOTE
   ].join("\n");
 
-export const blueprintNotFound = (file: string, harness: Harness): string =>
+export const blueprintNotFound = (file: string, creates: Creates): string =>
   [
     `\`${file}\` does not exist. Write a starter, fill it in, and run this again:`,
     "",
-    `  ${COMMAND} agent ${harness} -- --init-blueprint`
+    writeStarter(creates)
   ].join("\n");
 
 export const cannotReadBlueprint = (file: string, problem: string): string =>
@@ -380,14 +428,14 @@ export const skillRefused = (name: string, problem: string): string =>
   `\`${name}\` would not start: ${problem}`;
 
 /** The starter was written: what to do with it. */
-export const starterWritten = (file: string, harness: Harness): string =>
+export const starterWritten = (file: string, creates: Creates): string =>
   [
     `Wrote a starter blueprint to \`${file}\`.`,
     "",
     'Replace every "TODO:" in it, by hand or with a coding agent: the comment',
-    "above each field says what it takes. Then create the agent from it:",
+    `above each field says what it takes. Then create the ${creates.kind} from it:`,
     "",
-    createFrom(harness, shellWord(file))
+    createFrom(creates, shellWord(file))
   ].join("\n");
 
 /** The last line once a starter is written: the project comes later. */
@@ -401,9 +449,9 @@ export const cannotWriteStarter = (file: string, problem: string): string =>
 export const starterExists = (file: string): string =>
   `\`${file}\` already exists, and a starter never overwrites one. Fill that one in, or name another folder.`;
 
-/** Where a starter for `harness` goes in `dir`. */
-export const starterPath = (dir: string, harness: Harness): string =>
-  path.join(dir, starterFile("agent", harness));
+/** Where a starter goes in `dir`. */
+export const starterPath = (dir: string, { kind, on }: Creates): string =>
+  path.join(dir, starterFile(kind, on));
 
 // --- what it would write ----------------------------------------------------
 
@@ -443,8 +491,8 @@ function skillFolder(path: string): string | undefined {
   return end === -1 ? undefined : path.slice(0, end);
 }
 
-/** What to do once it is written, in the order the project's own checks need. */
-export function nextSteps(
+/** What to do once an agent is written, in the order its own checks need. */
+export function agentNextSteps(
   dir: string,
   tenant: string,
   container: boolean
@@ -465,14 +513,34 @@ export function nextSteps(
   ].join("\n");
 }
 
+/**
+ * The same for a gate, whose README is the order to go in: its Slack app comes
+ * first, and it is only finished once there is a deploy to point it at.
+ */
+export const gateNextSteps = (dir: string): string =>
+  [
+    `cd ${shellWord(dir)}`,
+    "npm run check             # types, format, lint, typecheck",
+    "npm test                  # a Slack message in, a reply out",
+    "",
+    "Then follow README.md, from its first step to the first message:",
+    "create the Slack app from slack-app-manifest.json, fill in .env with",
+    "`npm run keygen`, deploy, and finish in Slack.",
+    "",
+    "AGENTS.md has the rules."
+  ].join("\n");
+
 export const installing = "Installing";
 
 export const installed = "Installed";
 
 export const wrote = (dir: string): string => `Wrote ${dir}`;
 
-export const outroLine = (name: string): string =>
+export const agentOutro = (name: string): string =>
   `${name} is ready. Deploy it, then register it with your gate.`;
+
+export const gateOutro = (name: string): string =>
+  `${name} is ready. README.md takes it to its first message.`;
 
 export const dryRun = "Nothing was written: this was a dry run.";
 
@@ -508,7 +576,7 @@ export const finishByHand = (dir: string, problem: string): string =>
   ].join("\n");
 
 /**
- * The last line after an install that failed, in place of {@link outroLine}.
+ * The last line after an install that failed, in place of a project's own.
  *
  * Not "ready": every next step needs the dependencies that did not arrive, and
  * a success outro under a failure is how somebody deploys a project that never

@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
-import * as prettier from "prettier";
 import { projectFiles } from "./files";
 import { maximalBlueprint, specFrom, specs, variants } from "./fixtures";
 import { TENANT_MAX, TENANT_MIN } from "./names";
 import { readBlueprint } from "./blueprint/read";
 import { specOf } from "./blueprint/to-spec";
 import { HARNESSES, type AgentSpec, type Harness } from "./spec";
+import { withValue } from "@/shared/testing/blueprint";
+import {
+  SWEEP,
+  TEXTS,
+  namesOf,
+  unformatted as unformattedIn
+} from "@/shared/testing/formatted";
 
 /**
  * Everything this CLI writes is already formatted.
@@ -25,38 +31,6 @@ import { HARNESSES, type AgentSpec, type Harness } from "./spec";
  * happened to pick.
  */
 
-const options = { trailingComma: "none" } as const;
-
-/**
- * A sweep formats a few thousand files and takes seconds, where vitest's
- * default is for a unit test.
- */
-const SWEEP = 60_000;
-
-/**
- * Prettier's verdict on one file, by path and contents. A sweep changes one
- * value, which reaches a few files, so the rest are answered from here.
- */
-const verdicts = new Map<string, Promise<boolean>>();
-
-function isFormatted(path: string, contents: string): Promise<boolean> {
-  const key = `${path}\0${contents}`;
-  let verdict = verdicts.get(key);
-  if (verdict === undefined) {
-    verdict = (async () => {
-      const { inferredParser } = await prettier.getFileInfo(path);
-      if (inferredParser === null) return true;
-      const output = await prettier.format(contents, {
-        ...options,
-        filepath: path
-      });
-      return output === contents;
-    })();
-    verdicts.set(key, verdict);
-  }
-  return verdict;
-}
-
 /**
  * What the project's `.prettierignore` leaves to its writer: an agent's
  * `skills.ts`, which `JSON.stringify` lays out (`./skills.ts`). The other
@@ -66,16 +40,11 @@ const leftAlone = (path: string): boolean =>
   /^src\/agents\/[^/]+\/skills\.ts$/.test(path);
 
 /** The files of `spec`'s project that prettier would change, labelled. */
-async function unformatted(spec: AgentSpec, label: string): Promise<string[]> {
-  const offenders: string[] = [];
-  for (const file of projectFiles(spec)) {
-    if (leftAlone(file.path)) continue;
-    if (!(await isFormatted(file.path, file.contents))) {
-      offenders.push(`${label}: ${file.path}`);
-    }
-  }
-  return offenders;
-}
+const unformatted = (spec: AgentSpec, label: string): Promise<string[]> =>
+  unformattedIn(
+    projectFiles(spec).filter((file) => !leftAlone(file.path)),
+    label
+  );
 
 describe.each(variants())("$label", ({ spec, label }) => {
   it("writes every file already formatted", async () => {
@@ -89,21 +58,13 @@ describe.each(variants())("$label", ({ spec, label }) => {
  */
 const TENANT_SHAPES = [specs.thinkFull, specs.claudeFull, specs.codexFull];
 
-/** `length` characters of tenant id, as one word and as words of two. */
-const tenantsOf = (length: number): string[] => [
-  `a${"b".repeat(length - 1)}`,
-  Array.from({ length }, (_, i) =>
-    i % 3 === 2 && i < length - 1 ? "-" : "a"
-  ).join("")
-];
-
 describe("across the print width", () => {
   it(
     "stays formatted at every tenant id length",
     async () => {
       const offenders: string[] = [];
       for (let length = TENANT_MIN; length <= TENANT_MAX; length++) {
-        for (const tenant of tenantsOf(length)) {
+        for (const tenant of namesOf(length)) {
           for (const shape of TENANT_SHAPES) {
             offenders.push(
               ...(await unformatted(
@@ -139,21 +100,6 @@ describe("across the print width", () => {
     SWEEP
   );
 });
-
-/** Set one field of a blueprint, deep: `["card", "skills", 0, "name"]`. */
-function withValue(
-  blueprint: Record<string, unknown>,
-  path: readonly (string | number)[],
-  value: unknown
-): Record<string, unknown> {
-  const copy = structuredClone(blueprint);
-  let at: Record<string | number, unknown> = copy;
-  for (const key of path.slice(0, -1)) {
-    at = at[key] as Record<string | number, unknown>;
-  }
-  at[path.at(-1)!] = value;
-  return copy;
-}
 
 /**
  * Every field a blueprint writes as text, with how a value is put into it: a
@@ -202,28 +148,6 @@ const FIELDS: {
     path: ["definition", "mcpServers", 0, "url"],
     value: (t) => `https://handbook.example.com/${t}`
   }
-];
-
-/**
- * What a field is swept with: a narrow character and a wide one, at every
- * count from well inside the width to past it, and the texts that pick a
- * quote, need an escape or mean something to markdown. Every other kind of
- * character is a width `./templates/text.spec.ts` holds to prettier's.
- */
-const TEXTS = [
-  ...Array.from({ length: 71 }, (_, i) => "a".repeat(i + 20)),
-  ...Array.from({ length: 36 }, (_, i) => "日".repeat(i + 10)),
-  `It's "S"`,
-  `Answers "how do I" questions; it's fast.`,
-  `'''""`,
-  `""''`,
-  "back\\slash and `tick` and ${dollar}",
-  "*x* and __y__ and [link](u) and <b>",
-  "+ plus",
-  "1) one",
-  "a  double  space",
-  "carriage\r\nreturn",
-  "tab\there"
 ];
 
 describe("with any text a blueprint accepts", () => {

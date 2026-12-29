@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { projectFiles } from "@/agent/files";
 import { specs } from "@/agent/fixtures";
 import { IGNORABLE, blocking, ignorable } from "./existing";
-import { stateOf } from "./plan";
+import { stateOf } from "./target";
 
 /**
  * What a directory's entries make of it.

@@ -1,45 +1,71 @@
 /** What `npm create dynamicagents` builds. Pure, so the spec needs no process. */
-export interface Kind {
-  /** What a user types: `npm create dynamicagents@latest <value>`. */
-  value: string;
+import { HARNESS_OFFERS } from "@/agent/offer/harnesses";
+import { ADAPTER_OFFERS } from "@/gate/offer/adapters";
+import type { BlueprintKind } from "@/shared/blueprint/kinds";
+
+interface Named {
   label: string;
   /** Shown beside the option the menu has focused. */
   hint: string;
-  /** Shown once it is picked. */
-  about: string;
-  /**
-   * Whether this CLI can build one yet. A kind that cannot says so and exits;
-   * `src/cli/messages.ts` has the words.
-   */
-  ready: boolean;
 }
 
-export const KINDS: readonly Kind[] = [
-  {
-    value: "gate",
-    label: "Gate",
-    hint: "where people and APIs reach your agents",
-    about:
-      "Gates are the interfaces humans or APIs interact with, like a Slack, WhatsApp or API gate.",
-    ready: false
-  },
-  {
-    value: "leader",
-    label: "Leader",
-    hint: "creates, edits and evaluates a group of agents",
-    about:
-      "A leader is a powerful agent that can create, edit and evaluate a group of agents.",
-    ready: false
-  },
-  {
-    value: "agent",
-    label: "Agent",
-    hint: "one agent, in a Worker of its own",
-    about:
-      "An agent in a deployable Cloudflare Worker of its own: its own wrangler config, its own bindings, its own signing key, reached over A2A as its own tenant. Nothing it does can affect another agent, and several can be brought into one Worker later.",
-    ready: true
-  }
-];
+/** One answer to the second question: a harness, or an adapter. */
+export interface Offer extends Named {
+  /** What a user types: `npm create dynamicagents@latest <kind> <value>`. */
+  value: string;
+}
+
+/** A kind this CLI builds, from a blueprint of the same name. */
+export interface ReadyKind extends Named {
+  /** What a user types: `npm create dynamicagents@latest <value>`. */
+  value: BlueprintKind;
+  ready: true;
+  /** What one can run on, which is the second question. */
+  offers: readonly Offer[];
+}
+
+/**
+ * A kind it does not build yet: picking one says so and exits, and
+ * `src/cli/messages.ts` has the words.
+ */
+export interface PlannedKind extends Named {
+  value: string;
+  ready: false;
+  /** What it is, shown once it is picked. */
+  about: string;
+}
+
+export type Kind = ReadyKind | PlannedKind;
+
+const GATE: ReadyKind = {
+  value: "gate",
+  label: "Gate",
+  hint: "where people and APIs reach your agents",
+  ready: true,
+  offers: ADAPTER_OFFERS
+};
+
+const LEADER: PlannedKind = {
+  value: "leader",
+  label: "Leader",
+  hint: "creates, edits and evaluates a group of agents",
+  ready: false,
+  about:
+    "A leader is a powerful agent that can create, edit and evaluate a group of agents."
+};
+
+const AGENT: ReadyKind = {
+  value: "agent",
+  label: "Agent",
+  hint: "one agent, in a Worker of its own",
+  ready: true,
+  offers: HARNESS_OFFERS
+};
+
+export const KINDS: readonly Kind[] = [GATE, LEADER, AGENT];
+
+/** The kinds that can be built, which are the ones a blueprint describes. */
+export const READY: readonly ReadyKind[] = [GATE, AGENT];
 
 /** The kind a command-line argument names, in any case. */
 export const kindOf = (arg: string): Kind | undefined =>
