@@ -24,8 +24,9 @@ const gate = createGate<Env>({
   options: {
     publicOrigin: env.PUBLIC_ORIGIN,
     adminChannelId: env.ADMIN_CHANNEL_ID
-    // How long questions and tasks wait, and what one session covers, have defaults.
-    // To change one, add it here: https://github.com/dynamicagents/gates-core#defaults
+    // How long questions and tasks wait, how long a task is kept, and what one
+    // session covers have defaults. To change one, add it here:
+    // https://github.com/dynamicagents/gates-core#defaults
   }
 });
 
