@@ -9,12 +9,13 @@ nothing here is framework:
 - [`@dynamicagents/gates-builtins`][builtins] is the gate's own two agents, Agents
   Admin and onboarding.
 
-What lives here is what those can't know: which workspace, which address, which
-models, and how long things wait.
+What lives here is what those can't know: which workspace, which address and which
+models.
 
 [core]: https://github.com/dynamicagents/gates-core
 [adapters]: https://github.com/dynamicagents/gates-adapters
 [builtins]: https://github.com/dynamicagents/gates-builtins
+[defaults]: https://github.com/dynamicagents/gates-core#defaults
 
 **A paid Cloudflare Workers plan is a requirement**, not a recommendation. There
 is no free-tier path in this project.
@@ -23,16 +24,16 @@ is no free-tier path in this project.
 
 ## Where a thing goes
 
-| You are changing…                                                | It goes in                                        |
-| ---------------------------------------------------------------- | ------------------------------------------------- |
-| a built-in agent's model, or what is added to its soul           | `BUILTINS` in `src/config.ts`                     |
-| how long a task or a question waits, and what one session covers | `GATE_POLICY` in `src/config.ts`                  |
-| the address, the workspace, the admin channel                    | `vars` in `wrangler.jsonc`                        |
-| the Slack app's name, permissions or events                      | `slack-app-manifest.json`, and the app's settings |
-| which agents there are, and where                                | nothing here: tell Agents Admin, in Slack         |
-| how the gate routes, waits, stops or asks                        | **`@dynamicagents/gates-core`**, not here         |
-| how a message or a form looks in Slack                           | **`@dynamicagents/gates-adapters`**, not here     |
-| what Agents Admin or onboarding can do                           | **`@dynamicagents/gates-builtins`**, not here     |
+| You are changing…                                                | It goes in                                                 |
+| ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| a built-in agent's model, or what is added to its soul           | `BUILTINS` in `src/config.ts`                              |
+| how long a task or a question waits, and what one session covers | `options` in `src/index.ts`, over [the defaults][defaults] |
+| the address, the workspace, the admin channel                    | `vars` in `wrangler.jsonc`                                 |
+| the Slack app's name, permissions or events                      | `slack-app-manifest.json`, and the app's settings          |
+| which agents there are, and where                                | nothing here: tell Agents Admin, in Slack                  |
+| how the gate routes, waits, stops or asks                        | **`@dynamicagents/gates-core`**, not here                  |
+| how a message or a form looks in Slack                           | **`@dynamicagents/gates-adapters`**, not here              |
+| what Agents Admin or onboarding can do                           | **`@dynamicagents/gates-builtins`**, not here              |
 
 If you find yourself handling a Slack event or writing to the registry here, that is
 the signal it belongs in one of the packages instead.

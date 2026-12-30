@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { slackAdapter } from "@dynamicagents/gates-adapters/slack";
 import { slackBuiltins } from "@dynamicagents/gates-builtins/slack";
 import { createGate } from "@dynamicagents/gates-core/worker";
-import { BUILTINS, GATE_POLICY } from "@/config";
+import { BUILTINS } from "@/config";
 
 /**
  * The gate: gates-core, on Slack, with the two agents of gates-builtins.
@@ -23,8 +23,9 @@ const gate = createGate<Env>({
   builtins: slackBuiltins(BUILTINS),
   options: {
     publicOrigin: env.PUBLIC_ORIGIN,
-    adminChannelId: env.ADMIN_CHANNEL_ID,
-    ...GATE_POLICY
+    adminChannelId: env.ADMIN_CHANNEL_ID
+    // How long questions and tasks wait, and what one session covers, have defaults.
+    // To change one, add it here: https://github.com/dynamicagents/gates-core#defaults
   }
 });
 

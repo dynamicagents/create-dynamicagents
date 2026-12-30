@@ -6,8 +6,8 @@
  *
  * It asks for what nobody can guess: the gate's name and address, its Slack app,
  * and what each of its own agents runs on. How long a prompt or a task waits, and
- * how long a task is kept, are in the project's `src/config.ts`, at the values
- * most gates want.
+ * how long a task is kept, have defaults in gates-core, which the project's
+ * `src/index.ts` says how to change.
  */
 import * as z from "zod";
 import { ADDRESS_RE, addressProblem, nameMismatch } from "@/gate/address";
