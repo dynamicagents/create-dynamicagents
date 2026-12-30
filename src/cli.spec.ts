@@ -228,6 +228,68 @@ describe("a run with no terminal to ask in", () => {
   });
 });
 
+describe("a blueprint, and nothing said of what it is", () => {
+  it.each(["think", "claude-code", "codex"] as const)(
+    "creates an agent on the harness it names, %s",
+    async (harness) => {
+      const file = await blueprintFile(`says-${harness}`, harness);
+      const short = await bin("--blueprint", file, "--dry-run");
+      expect(short.status).toBe(0);
+      expect(short.said).toContain("src/agents/demo/");
+      // The same run as the one that names both, to the last line.
+      const long = await bin(
+        "agent",
+        harness,
+        "--blueprint",
+        file,
+        "--dry-run"
+      );
+      expect(short.said).toBe(long.said);
+      // And as the one that leaves only the harness to it.
+      const kindOnly = await bin("agent", "--blueprint", file, "--dry-run");
+      expect(kindOnly.said).toBe(long.said);
+    }
+  );
+
+  it("creates a gate, in the folder `--dir` names", async () => {
+    const file = path.join(workspace, "says-gate.jsonc");
+    await writeFile(file, JSON.stringify(gateBlueprint("slack"), null, 2));
+    const run = await bin("--blueprint", file, "--dir", "hub", "--dry-run");
+    expect(run.status).toBe(0);
+    expect(run.said).toContain("hub/");
+    expect(run.said).toContain("slack-app-manifest.json");
+  });
+
+  it("refuses a file that does not say either, at its place in it", async () => {
+    const file = await blueprintFile("no-kind", "think", (b) => ({
+      ...b,
+      kind: undefined
+    }));
+    const run = await bin("--blueprint", file, "--dry-run");
+    expect(run.status).toBe(1);
+    expect(run.said).toMatch(/no-kind\.jsonc:2:1 kind: Missing/);
+    // What is missing is in the file, and no terminal would have helped.
+    expect(run.said).not.toMatch(/no terminal/i);
+  });
+
+  it("refuses a file of another kind than the one it was given", async () => {
+    const file = await blueprintFile("not-a-gate", "think");
+    const run = await bin("gate", "--blueprint", file);
+    expect(run.status).toBe(1);
+    expect(run.said).toContain("creates an `agent`");
+  });
+
+  it("says how to write either kind where the file is not there", async () => {
+    const run = await bin("--blueprint", "nowhere.jsonc");
+    expect(run.status).toBe(1);
+    expect(run.said).toContain(
+      say.blueprintNotFound("nowhere.jsonc", {}).split("\n")[0]
+    );
+    expect(run.said).toContain("gate <adapter> -- --init-blueprint");
+    expect(run.said).toContain("agent <harness> -- --init-blueprint");
+  });
+});
+
 describe("--init-blueprint", () => {
   it("writes a starter into the current directory, and never overwrites it", async () => {
     const starter = path.join(workspace, "agent.think.blueprint.jsonc");
@@ -338,9 +400,9 @@ describe("a gate", () => {
     expect(wrote.status).toBe(0);
     const starter = path.join("gates", "gate.slack.blueprint.jsonc");
     expect(existsSync(path.join(workspace, starter))).toBe(true);
-    expect(wrote.said).toContain("gate slack -- ");
+    expect(wrote.said).toContain(`--blueprint ${starter}`);
 
-    const run = await bin("gate", "slack", "--blueprint", starter, "--dry-run");
+    const run = await bin("--blueprint", starter, "--dry-run");
     expect(run.status).toBe(1);
     // All of them at once, each with its place.
     for (const field of ["name", "address", "slack.teamId"]) {

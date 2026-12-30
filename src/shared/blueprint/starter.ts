@@ -60,7 +60,7 @@ export function printStarter(starter: Starter): string {
     `Replace every "${PLACEHOLDER}" below, and change anything else you want to.`,
     "Then create the project from it:",
     "",
-    `  npm create dynamicagents@latest ${kind} ${on} -- --blueprint ${starterFile(kind, on)}`,
+    `  npm create dynamicagents@latest -- --blueprint ${starterFile(kind, on)}`,
     "",
     "Add --dry-run to check it without writing anything: every problem is",
     "listed with its line and column. The comment above each field says what",

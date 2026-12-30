@@ -415,7 +415,8 @@ describe("unknownOffer", () => {
 describe("the blueprint", () => {
   it("is asked for by command where nobody can be asked", () => {
     const text = noBlueprint(CODEX);
-    expect(text).toContain("agent codex -- \\\n    --blueprint <file>");
+    // The file says what it creates, so this command does not.
+    expect(text).toContain("@latest -- \\\n    --blueprint <file>");
     expect(text).toContain("agent codex -- --init-blueprint");
     expect(noBlueprint(SLACK)).toContain("gate slack -- --init-blueprint");
   });
@@ -424,6 +425,17 @@ describe("the blueprint", () => {
     const text = blueprintNotFound("bp.jsonc", THINK);
     expect(text).toContain("`bp.jsonc`");
     expect(text).toContain("--init-blueprint");
+  });
+
+  it("leaves open what nobody has said, where the file is not there", () => {
+    const starters = (known: Partial<Creates>): string[] =>
+      blueprintNotFound("bp.jsonc", known)
+        .split("\n")
+        .filter((line) => line.includes("--init-blueprint"))
+        .map((line) => line.replace(/^.*@latest (.*) -- .*$/, "$1"));
+    expect(starters(CODEX)).toEqual(["agent codex"]);
+    expect(starters({ kind: "agent" })).toEqual(["agent <harness>"]);
+    expect(starters({})).toEqual(["gate <adapter>", "agent <harness>"]);
   });
 
   it("lists every problem with its place, and how to check again", () => {

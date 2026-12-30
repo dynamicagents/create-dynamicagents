@@ -57,14 +57,18 @@ npm create dynamicagents@latest agent claude-code -- --init-blueprint
 # 2. Fill it in, by hand or with a coding agent.
 
 # 3. Check it, then create the project from it.
-npm create dynamicagents@latest agent claude-code -- \
+npm create dynamicagents@latest -- \
   --blueprint agent.claude-code.blueprint.jsonc --dry-run
-npm create dynamicagents@latest agent claude-code -- \
+npm create dynamicagents@latest -- \
   --blueprint agent.claude-code.blueprint.jsonc --yes
 ```
 
-A gate is the same three steps with `gate slack`, from
-`gate.slack.blueprint.jsonc`.
+A gate is the same three steps, with `gate slack` in the first and
+`gate.slack.blueprint.jsonc` after it.
+
+A blueprint says its own kind, and its harness or adapter, so the last step
+doesn't have to. Say them there too, `agent claude-code -- --blueprint <file>`,
+and a blueprint for anything else is refused.
 
 The starter is written to be filled in by a person or by an agent: every field
 is in it, with a comment saying what it takes, the recommended models among
@@ -82,7 +86,7 @@ The `--` is npm's, not ours: without it, npm keeps the flags for itself.
 | flag               | what it answers                                                                                    |
 | ------------------ | -------------------------------------------------------------------------------------------------- |
 | `--init-blueprint` | Write a starter blueprint into `--dir`, or the current folder, and stop.                           |
-| `--blueprint`      | The blueprint to create it from.                                                                   |
+| `--blueprint`      | The blueprint to create from, which says what to build.                                            |
 | `--dir`            | The folder to write in, or name it third: `agent think support`. Defaults to the blueprint's name. |
 | `--yes`            | Do not ask for confirmation.                                                                       |
 | `--dry-run`        | Check the blueprint, print what would be written, and write nothing.                               |
