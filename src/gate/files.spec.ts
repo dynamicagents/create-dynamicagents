@@ -279,6 +279,21 @@ describe("the guides", () => {
     expect(maximal).toContain(`GATE_ORIGINS=["${specs.maximalSlack.address}"]`);
   });
 
+  it("give a local gate every value that is the deployed one's own", () => {
+    const local = starter.split("## Running it locally")[1]!;
+    const { vars } = jsonAt<Wrangler>(
+      projectFiles(specs.slack),
+      "wrangler.jsonc"
+    );
+    for (const name of [
+      ...Object.keys(vars),
+      "SLACK_BOT_TOKEN",
+      "SLACK_SIGNING_SECRET"
+    ]) {
+      expect(local).toMatch(new RegExp(`^ +${name}=`, "m"));
+    }
+  });
+
   it("move a gate from the address it has", () => {
     expect(starter).toContain("## Moving to your own domain");
     expect(maximal).toContain("## Moving to another domain");

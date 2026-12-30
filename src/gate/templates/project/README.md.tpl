@@ -77,12 +77,15 @@ or on another harness, and follow its README. It has to accept this gate, so its
 GATE_ORIGINS=["$ADDRESS"]
 ```
 
-Once it is deployed, paste this in the admin channel, with the agent's own name and
-address:
+Once it is deployed, paste this in the admin channel, with a name for it, and with
+the address and the tenant id its own README gives:
 
 ```text
 $REGISTRATION_MESSAGE
 ```
+
+People write that name to call it, so no two agents here share one, and `admin` and
+`onboarding` are taken.
 
 Type the channel's `#` yourself and pick it from the list: Agents Admin needs the
 link that makes, not the name. Then `/invite` the app to that channel too, and
@@ -157,11 +160,35 @@ are easy to get wrong.
 
 ## Running it locally
 
-Slack can't reach your machine, so `npm run dev` needs a tunnel, and a second Slack
-app and admin channel to develop with. Put that gate's values in `.env.local`, which
-no deploy uploads: the three variables of `wrangler.jsonc`, with the tunnel's address
-as `PUBLIC_ORIGIN`, and that app's two secrets. In the running dev server, `t` opens a
-tunnel with a new address each time.
+Slack can't reach your machine, so a gate you develop on needs a tunnel, and a Slack
+app and an admin channel of its own.
+
+1. In a terminal of its own, run the tunnel, and leave it running. It prints its
+   address.
+
+   ```bash
+   npx wrangler tunnel quick-start http://localhost:8787
+   ```
+
+2. Create a second Slack app as in [step 1](#1-create-the-slack-app), with the host of
+   both request URLs changed to the tunnel's in what you paste. As the manifest has
+   them, that app would send its messages to the deployed gate.
+3. Put this gate's values in `.env.local`, which no deploy uploads:
+
+   ```bash
+   PUBLIC_ORIGIN=https://<the-tunnel>.trycloudflare.com
+   SLACK_TEAM_ID=T…
+   ADMIN_CHANNEL_ID=C…
+   SLACK_BOT_TOKEN=xoxb-…
+   SLACK_SIGNING_SECRET=…
+   ```
+
+4. Run `npm run dev`, then do [step 4](#4-finish-in-slack) for that app.
+
+**Another tunnel is another address.** Put it in `PUBLIC_ORIGIN` and restart the dev
+server, which reads `.env.local` only when it starts. Then change the host of both
+request URLs in that app's settings, under **Event Subscriptions** and
+**Interactivity & Shortcuts**, have Slack verify the first again, and save each.
 
 ## License
 
