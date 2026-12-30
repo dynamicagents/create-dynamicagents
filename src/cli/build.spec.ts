@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { MAXIMAL_SKILLS, blueprintFor } from "@/agent/fixtures";
+import { blueprintFor } from "@/agent/fixtures";
 import { blueprintFor as gateBlueprint } from "@/gate/fixtures";
 import { withValue } from "@/shared/testing/blueprint";
-import { buildOf, type Project } from "./build";
+import { buildOf, type Fetching, type Project } from "./build";
 import { READY } from "./kinds";
 
 /**
@@ -11,16 +11,17 @@ import { READY } from "./kinds";
  * to something that can be built.
  */
 
+const NOWHERE = "/nowhere";
+/** What a blueprint that names no skill never gets to. */
+const noFetch: Fetching = () => Promise.reject(new Error("nothing to fetch"));
+
 const projectFrom = async (
   build: ReturnType<typeof buildOf>,
   blueprint: Record<string, unknown>
 ): Promise<Project> => {
-  const read = build.read(JSON.stringify(blueprint));
-  if (!read.ok) throw new Error(JSON.stringify(read.problems));
-  expect(read.draft.skills).toBe(0);
-  const finished = await read.draft.finish("/nowhere");
-  if (!finished.ok) throw new Error(JSON.stringify(finished.problems));
-  return finished.project;
+  const made = await build.create(JSON.stringify(blueprint), NOWHERE, noFetch);
+  if (!made.ok) throw new Error(JSON.stringify(made.problems));
+  return made.project;
 };
 
 const pathsOf = (project: Project) => project.files.map((file) => file.path);
@@ -32,12 +33,12 @@ describe("buildOf", () => {
     )
   )(
     "starts a %s on %s with a blueprint it reads, down to its placeholders",
-    (kind, on) => {
+    async (kind, on) => {
       const build = buildOf(kind, on);
-      const read = build.read(build.starter("1.2.3"));
-      if (read.ok) throw new Error("expected a starter to be refused");
-      expect(read.problems.length).toBeGreaterThan(0);
-      for (const problem of read.problems) {
+      const made = await build.create(build.starter("1.2.3"), NOWHERE, noFetch);
+      if (made.ok) throw new Error("expected a starter to be refused");
+      expect(made.problems.length).toBeGreaterThan(0);
+      for (const problem of made.problems) {
         expect(problem.message, problem.path).toContain("placeholder");
       }
     }
@@ -66,19 +67,29 @@ describe("buildOf", () => {
     expect(project.outro).toContain("Acme Agents");
   });
 
-  it("says how many skills an agent has to fetch, before it does", () => {
-    const skills = MAXIMAL_SKILLS.skills.map(({ name }) => ({
-      source: `./skills/${name}`
-    }));
-    const read = buildOf("agent", "think").read(
+  it("says how many skills it is fetching, and places one that fails", async () => {
+    const skills = [{ source: "./skills/a" }, { source: "./skills/b" }];
+    let count = 0;
+    const made = await buildOf("agent", "think").create(
       JSON.stringify(
         withValue(
           blueprintFor("think", "support", false),
           ["definition", "skills"],
           skills
         )
-      )
+      ),
+      NOWHERE,
+      async (asked) => {
+        count = asked;
+        return {
+          ok: false,
+          problems: [{ path: ["definition", "skills", 1], message: "No." }]
+        };
+      }
     );
-    expect(read.ok && read.draft.skills).toBe(skills.length);
+    expect(count).toBe(skills.length);
+    expect(made.ok ? [] : made.problems).toMatchObject([
+      { path: "definition.skills[1]", message: "No." }
+    ]);
   });
 });

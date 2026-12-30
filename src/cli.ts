@@ -304,34 +304,27 @@ try {
   stop(say.cannotReadBlueprint(blueprintFile, (err as Error).message));
 }
 
-const blueprint = build.read(source);
-if (!blueprint.ok) {
-  stop(say.blueprintProblems(blueprintFile, blueprint.problems));
-}
-const { draft } = blueprint;
-
 // Its skills are fetched before anything is asked or written, and on a dry run
 // too: one that cannot be fetched, or that core would refuse, is a problem with
 // the blueprint, said where it is in the file like every other one.
-const folder = path.dirname(path.resolve(process.cwd(), blueprintFile));
-const finish = async () => {
-  if (draft.skills === 0) return draft.finish(folder);
-  const fetching = spinner();
-  fetching.start(say.fetchingSkills(draft.skills));
-  let done = say.fetchingSkills(draft.skills);
-  try {
-    const finished = await draft.finish(folder);
-    if (finished.ok) done = say.fetchedSkills(draft.skills);
-    return finished;
-  } finally {
-    fetching.stop(done);
+const created = await build.create(
+  source,
+  path.dirname(path.resolve(process.cwd(), blueprintFile)),
+  async (count, fetch) => {
+    const fetching = spinner();
+    fetching.start(say.fetchingSkills(count));
+    let done = say.fetchingSkills(count);
+    try {
+      const fetched = await fetch();
+      if (fetched.ok) done = say.fetchedSkills(count);
+      return fetched;
+    } finally {
+      fetching.stop(done);
+    }
   }
-};
-const finished = await finish();
-if (!finished.ok) {
-  stop(say.blueprintProblems(blueprintFile, finished.problems));
-}
-const { project } = finished;
+);
+if (!created.ok) stop(say.blueprintProblems(blueprintFile, created.problems));
+const { project } = created;
 
 const target = judgedDir ?? (await targetAt(project.dir));
 

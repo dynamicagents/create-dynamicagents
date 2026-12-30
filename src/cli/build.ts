@@ -18,7 +18,7 @@ import type { BlueprintKind } from "@/shared/blueprint/kinds";
 import { problemsAt, type Problem } from "@/shared/blueprint/read";
 import type { ProjectFile } from "@/shared/project";
 import * as say from "./messages";
-import { fetchSkills } from "./skills";
+import { fetchSkills, type Fetched } from "./skills";
 
 /** Everything a run writes, and says of what it wrote. */
 export interface Project {
@@ -33,59 +33,54 @@ export interface Project {
   outro: string;
 }
 
-type Outcome<T> = ({ ok: true } & T) | { ok: false; problems: Problem[] };
+/** The project, or everything wrong with the blueprint it was to come from. */
+export type Created =
+  { ok: true; project: Project } | { ok: false; problems: Problem[] };
 
-/** A blueprint with nothing wrong in it, and what it still has to fetch. */
-export interface Draft {
-  /** How many skills it names, each fetched before anything is written. */
-  skills: number;
-  /** The project, once they are. `folder` is the blueprint's own. */
-  finish: (folder: string) => Promise<Outcome<{ project: Project }>>;
-}
+/** Runs a fetch of `count` skills with whoever is waiting told so. */
+export type Fetching = (
+  count: number,
+  fetch: () => Promise<Fetched>
+) => Promise<Fetched>;
 
 /** What a kind does, once it is known what it runs on. */
 export interface Build {
   /** The starter blueprint, as the text of its file. */
   starter: (version: string) => string;
-  /** A blueprint file's text, read, or every problem it has. */
-  read: (source: string) => Outcome<{ draft: Draft }>;
+  /** The project a blueprint file's text describes. `folder` is the file's own. */
+  create: (
+    source: string,
+    folder: string,
+    fetching: Fetching
+  ) => Promise<Created>;
 }
 
 const agentOn = (harness: Harness): Build => ({
   starter: (version) => agentStarter(harness, version),
-  read: (source) => {
+  create: async (source, folder, fetching) => {
     const read = readAgent(source, harness);
     if (!read.ok) return read;
     const { definition } = read.blueprint;
+    const { skills } = definition;
+    const fetched: Fetched =
+      skills.length === 0
+        ? { ok: true, skills: [] }
+        : await fetching(skills.length, () =>
+            fetchSkills(skills, folder, definition)
+          );
+    // Said where it is in the file, like any other problem it has.
+    if (!fetched.ok) {
+      return { ok: false, problems: problemsAt(source, fetched.problems) };
+    }
+    const spec = agentSpec(read.blueprint, fetched);
     return {
       ok: true,
-      draft: {
-        skills: definition.skills.length,
-        finish: async (folder) => {
-          const fetched =
-            definition.skills.length === 0
-              ? { ok: true as const, skills: [] }
-              : await fetchSkills(definition.skills, folder, definition);
-          // Said where it is in the file, like any other problem it has.
-          if (!fetched.ok) {
-            return {
-              ok: false,
-              problems: problemsAt(source, fetched.problems)
-            };
-          }
-          const spec = agentSpec(read.blueprint, fetched);
-          return {
-            ok: true,
-            project: {
-              name: spec.name,
-              dir: spec.tenant,
-              files: [...agentFiles(spec), ...copiedFiles(spec)],
-              next: (named) =>
-                say.agentNextSteps(named, spec.tenant, isCli(harness)),
-              outro: say.agentOutro(spec.name)
-            }
-          };
-        }
+      project: {
+        name: spec.name,
+        dir: spec.tenant,
+        files: [...agentFiles(spec), ...copiedFiles(spec)],
+        next: (named) => say.agentNextSteps(named, spec.tenant, isCli(harness)),
+        outro: say.agentOutro(spec.name)
       }
     };
   }
@@ -93,25 +88,19 @@ const agentOn = (harness: Harness): Build => ({
 
 const gateOn = (adapter: Adapter): Build => ({
   starter: (version) => gateStarter(adapter, version),
-  read: (source) => {
+  create: async (source) => {
     const read = readGate(source, adapter);
     if (!read.ok) return read;
     const spec = gateSpec(read.blueprint);
     const { appName } = spec.slack;
     return {
       ok: true,
-      draft: {
-        skills: 0,
-        finish: async () => ({
-          ok: true,
-          project: {
-            name: appName,
-            dir: spec.name,
-            files: gateFiles(spec),
-            next: say.gateNextSteps,
-            outro: say.gateOutro(appName)
-          }
-        })
+      project: {
+        name: appName,
+        dir: spec.name,
+        files: gateFiles(spec),
+        next: say.gateNextSteps,
+        outro: say.gateOutro(appName)
       }
     };
   }

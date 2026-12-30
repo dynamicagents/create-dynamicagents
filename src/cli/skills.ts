@@ -235,7 +235,6 @@ export async function fetchSkills(
   from: string,
   beside: Beside
 ): Promise<Fetched> {
-  if (entries.length === 0) return { ok: true, skills: [] };
   const staging = await mkdtemp(
     path.join(os.tmpdir(), "dynamicagents-skills-")
   );
