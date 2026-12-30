@@ -22,8 +22,13 @@ export interface ReadyKind extends Named {
   ready: true;
   /** What one can run on, which is the second question. */
   offers: readonly Offer[];
-  /** What it runs on, in the words of a sentence. */
-  runsOn: { heading: string; question: string; oneOf: string };
+  /** What it runs on: the key its blueprint says it under, and in sentences. */
+  runsOn: {
+    key: "harness" | "adapter";
+    heading: string;
+    question: string;
+    oneOf: string;
+  };
   /** What its blueprint is, with room left on the last line. */
   blueprint: string;
 }
@@ -77,6 +82,7 @@ export const KINDS: readonly Kind[] = [
     ready: true,
     offers: offers(ADAPTERS, ADAPTER),
     runsOn: {
+      key: "adapter",
       heading: "Adapters, for a gate",
       question: "Which adapter should it have?",
       oneOf: "an adapter a gate has"
@@ -100,6 +106,7 @@ export const KINDS: readonly Kind[] = [
     ready: true,
     offers: offers(HARNESSES, HARNESS),
     runsOn: {
+      key: "harness",
       heading: "Harnesses, for an agent",
       question: "Which harness should it run on?",
       oneOf: "a harness an agent runs on"

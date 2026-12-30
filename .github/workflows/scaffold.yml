@@ -108,8 +108,7 @@ jobs:
           run() { npm exec --yes --package="$tarball" -- create-dynamicagents "$@"; }
           run ${{ matrix.kind }} ${{ matrix.runs_on }} --init-blueprint
           node "$fill" "$blueprint" ${{ matrix.name }} ${{ matrix.fill }}
-          run ${{ matrix.kind }} ${{ matrix.runs_on }} project \
-            --blueprint "$blueprint" --yes
+          run --blueprint "$blueprint" --dir project --yes
 
       # The train's own default branches, in place of every one of its packages
       # the project depends on: core always, plugins with a capability, and the

@@ -78,7 +78,7 @@ export const FLAGS: readonly Flag[] = [
   {
     key: "blueprint",
     spelled: "--blueprint <file>",
-    answers: "the blueprint to create it from"
+    answers: "the blueprint to create from, which says what to build"
   },
   {
     key: "dir",
@@ -123,14 +123,14 @@ const everyOffer = (): string =>
 
 /**
  * The three commands of the process, generate, fill, create, with every answer
- * on them: an agent's, which a gate's differ from in two words. Each fits on one
- * line inside the print width.
+ * on them: an agent's, which a gate's differ from in the first one's two words.
+ * Each line fits inside the print width.
  */
 const generateFillCreate = (indent: string): string =>
   [
     `${indent}${COMMAND} agent <harness> -- --init-blueprint`,
     `${indent}  # fill in agent.<harness>.blueprint.jsonc, by hand or with an agent`,
-    `${indent}${COMMAND} agent <harness> -- \\`,
+    `${indent}${COMMAND} -- \\`,
     `${indent}  --blueprint agent.<harness>.blueprint.jsonc --yes`
   ].join("\n");
 
@@ -156,7 +156,7 @@ export const help = (version: string): string =>
     "      An agent is created from a blueprint: a .jsonc file saying what",
     "      it is. Write a starter, fill it in, then create from it. Add",
     "      --dry-run to check a blueprint without writing anything.",
-    "      A gate is created the same way, with `gate <adapter>`.",
+    "      A gate is created the same way, from `gate <adapter>`.",
     "",
     "What it can build",
     choices(),
@@ -172,8 +172,8 @@ export const help = (version: string): string =>
 /** Without a TTY there is no menu, so every answer has to be an argument. */
 export const noTerminal = (): string =>
   [
-    "No terminal to ask in, so name what to build, what it runs on and its",
-    "blueprint:",
+    "No terminal to ask in, so name the blueprint to create from. To write a",
+    "starter for one, name what to build and what it runs on:",
     "",
     choices(),
     "",
@@ -181,7 +181,7 @@ export const noTerminal = (): string =>
     "",
     generateFillCreate(""),
     "",
-    "A gate is created the same way, with `gate <adapter>`.",
+    "A gate is created the same way, from `gate <adapter>`.",
     "",
     "Flags",
     listed(),
@@ -278,22 +278,32 @@ export const shellWord = (
 };
 
 /**
- * The create command for a blueprint at `file`, as the next step says it: two
- * lines a shell takes as one, since a note box wraps a long line mid-argument.
+ * The create command for a blueprint at `file`, as the next step says it: the
+ * file says what it creates, so the command does not. Two lines a shell takes
+ * as one, since a note box wraps a long line mid-argument.
  */
-const createFrom = ({ kind, on }: Creates, file: string): string =>
-  [`  ${COMMAND} ${kind} ${on} -- \\`, `    --blueprint ${file}`].join("\n");
+const createFrom = (file: string): string =>
+  [`  ${COMMAND} -- \\`, `    --blueprint ${file}`].join("\n");
 
-/** The command that writes a starter to fill in. */
-const writeStarter = ({ kind, on }: Creates): string =>
-  `  ${COMMAND} ${kind} ${on} -- --init-blueprint`;
+/**
+ * The command that writes a starter to fill in. What it runs on is left open
+ * where nobody has said it yet, and there is one for each kind where nobody has
+ * said that.
+ */
+const writeStarter = ({ kind, on }: Partial<Creates>): string =>
+  READY.filter(({ value }) => kind === undefined || value === kind)
+    .map(
+      ({ value, runsOn }) =>
+        `  ${COMMAND} ${value} ${on ?? `<${runsOn.key}>`} -- --init-blueprint`
+    )
+    .join("\n");
 
 /** No blueprint, and nobody to ask for one. */
 export const noBlueprint = (creates: Creates): string =>
   [
     `Name the blueprint to create the ${creates.kind} from:`,
     "",
-    createFrom(creates, "<file>"),
+    createFrom("<file>"),
     "",
     "or write a starter to fill in first:",
     "",
@@ -302,12 +312,33 @@ export const noBlueprint = (creates: Creates): string =>
     DASH_NOTE
   ].join("\n");
 
-export const blueprintNotFound = (file: string, creates: Creates): string =>
+/** `known` is what the command said it creates, before the file could. */
+export const blueprintNotFound = (
+  file: string,
+  known: Partial<Creates>
+): string =>
   [
     `\`${file}\` does not exist. Write a starter, fill it in, and run this again:`,
     "",
-    writeStarter(creates)
+    writeStarter(known)
   ].join("\n");
+
+/**
+ * A blueprint that does not say its kind, or what it runs on, where the command
+ * left that to it. `value` is what the file has there.
+ */
+export const notNamed = (
+  value: unknown,
+  what: string,
+  values: readonly string[]
+): string => {
+  const named = typeof value === "string" ? value : JSON.stringify(value);
+  const problem =
+    value === undefined
+      ? "Missing, and the command does not say it either."
+      : `\`${named}\` is not ${what}.`;
+  return `${problem} Name one of: ${values.map((one) => `\`${one}\``).join(", ")}.`;
+};
 
 export const cannotReadBlueprint = (file: string, problem: string): string =>
   [`\`${file}\` cannot be read:`, "", `  ${problem}`].join("\n");
@@ -404,7 +435,7 @@ export const starterWritten = (file: string, creates: Creates): string =>
     'Replace every "TODO:" in it, by hand or with a coding agent: the comment',
     `above each field says what it takes. Then create the ${creates.kind} from it:`,
     "",
-    createFrom(creates, shellWord(file))
+    createFrom(shellWord(file))
   ].join("\n");
 
 /** The last line once a starter is written: the project comes later. */

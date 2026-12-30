@@ -20,8 +20,9 @@ import { read } from "./cli/args";
 import { buildOf } from "./cli/build";
 import { blockingAt } from "./cli/existing";
 import { installProject } from "./cli/install";
-import { KINDS, type Kind } from "./cli/kinds";
+import { KINDS, type Kind, type ReadyKind } from "./cli/kinds";
 import * as say from "./cli/messages";
+import { namedIn } from "./cli/named";
 import { TargetChanged, writeProject } from "./cli/write";
 
 /**
@@ -165,19 +166,54 @@ async function targetAt(named: string, blueprint?: string): Promise<Target> {
   return { named, dir };
 }
 
-const kind = await settle(replyTo(positionals[0], asKind, interactive), () =>
-  select({
-    message: say.question,
-    // Said outright: clack types an option of a union as one or the other.
-    options: KINDS.map(
-      (entry) =>
-        ({
-          value: entry,
-          label: entry.label,
-          hint: entry.hint
-        }) as Option<Kind>
-    )
-  })
+/** The blueprint's text, once it is read: a pipe has nothing to give twice. */
+let source: string | undefined;
+
+/** `known` is what the run creates, as far as it is known without the file. */
+async function sourceOf(
+  file: string,
+  known: Partial<say.Creates>
+): Promise<string> {
+  try {
+    source ??= await readFile(file, "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+      stop(say.blueprintNotFound(file, known));
+    }
+    stop(say.cannotReadBlueprint(file, (err as Error).message));
+  }
+  return source;
+}
+
+/**
+ * What the blueprint says of an answer the command line left out, or nothing
+ * where it names no blueprint, which leaves the question to ask.
+ */
+async function inBlueprint(
+  given?: ReadyKind
+): Promise<say.Creates | undefined> {
+  if (flags.blueprint === undefined) return undefined;
+  const text = await sourceOf(flags.blueprint, { kind: given?.value });
+  const named = namedIn(text, given);
+  if (!named.ok) stop(say.blueprintProblems(flags.blueprint, named.problems));
+  return named.creates;
+}
+
+const kind = await settle(
+  replyTo(positionals[0] ?? (await inBlueprint())?.kind, asKind, interactive),
+  () =>
+    select({
+      message: say.question,
+      // Said outright: clack types an option of a union as one or the other.
+      options: KINDS.map(
+        (entry) =>
+          ({
+            value: entry,
+            label: entry.label,
+            hint: entry.hint
+          }) as Option<Kind>
+      )
+    })
 );
 
 if (!kind.ready) {
@@ -202,7 +238,11 @@ const judgedDir =
     : await targetAt(namedDir, flags.blueprint);
 
 const { value: on } = await settle(
-  replyTo(positionals[1], asOffer(kind), interactive),
+  replyTo(
+    positionals[1] ?? (await inBlueprint(kind))?.on,
+    asOffer(kind),
+    interactive
+  ),
   () =>
     select({
       message: kind.runsOn.question,
@@ -278,21 +318,11 @@ const blueprintPath = async (): Promise<string> => {
 
 const blueprintFile = await blueprintPath();
 
-let source: string;
-try {
-  source = await readFile(blueprintFile, "utf8");
-} catch (err) {
-  if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-    stop(say.blueprintNotFound(blueprintFile, creates));
-  }
-  stop(say.cannotReadBlueprint(blueprintFile, (err as Error).message));
-}
-
 // Its skills are fetched before anything is asked or written, and on a dry run
 // too: one that cannot be fetched, or that core would refuse, is a problem with
 // the blueprint, said where it is in the file like every other one.
 const created = await build.create(
-  source,
+  await sourceOf(blueprintFile, creates),
   path.dirname(path.resolve(process.cwd(), blueprintFile)),
   async (count, fetch) => {
     const fetching = spinner();

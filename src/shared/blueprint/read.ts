@@ -37,7 +37,7 @@ export interface Problem {
 export type BlueprintRead<T> =
   { ok: true; blueprint: T } | { ok: false; problems: Problem[] };
 
-/** A key of the file that says it was written for another command. */
+/** A key of the file that does not say what the command needs it to. */
 export interface Mismatch {
   key: string;
   message: string;
@@ -58,11 +58,20 @@ export interface Expected<T> {
 export const formatProblem = (file: string, problem: Problem): string =>
   `${file}:${problem.line}:${problem.column} ${problem.path === "" ? "" : `${problem.path}: `}${problem.message}`;
 
-/** Read `file` as a blueprint for what `expected` names. */
-export function readAs<T>(
-  file: string,
-  expected: Expected<T>
-): BlueprintRead<T> {
+/** A blueprint's text, parsed, and held to nothing yet but being an object. */
+interface Opened {
+  ok: true;
+  record: Readonly<Record<string, unknown>>;
+  tree: Node;
+  place: Place;
+  /** A key's problem, at its value, or at the object that should hold it. */
+  at: (mismatch: Mismatch) => Problem;
+}
+
+/** Parse `file`, or say everywhere it is not JSONC. */
+export function openBlueprint(
+  file: string
+): Opened | { ok: false; problems: Problem[] } {
   // A byte order mark, which some Windows editors write first, is no part of
   // the JSON, and an editor counts no column for it.
   const text = file.startsWith("\uFEFF") ? file.slice(1) : file;
@@ -101,20 +110,32 @@ export function readAs<T>(
     };
   }
 
-  const record = value as Record<string, unknown>;
+  return {
+    ok: true,
+    record: value as Record<string, unknown>,
+    tree,
+    place,
+    at: ({ key, message }) => ({
+      path: key,
+      ...place((findNodeAtLocation(tree, [key]) ?? tree).offset),
+      message
+    })
+  };
+}
+
+/** Read `file` as a blueprint for what `expected` names. */
+export function readAs<T>(
+  file: string,
+  expected: Expected<T>
+): BlueprintRead<T> {
+  const opened = openBlueprint(file);
+  if (!opened.ok) return opened;
+  const { record, tree, place, at } = opened;
   // Said as that rather than as a schema's complaint about a literal: the fix
   // is a different command or a different starter, not an edit.
   const mismatch =
     kindMismatch(record, expected.kind) ?? expected.mismatch(record);
-  if (mismatch !== undefined) {
-    const node = findNodeAtLocation(tree, [mismatch.key]) ?? tree;
-    return {
-      ok: false,
-      problems: [
-        { path: mismatch.key, ...place(node.offset), message: mismatch.message }
-      ]
-    };
-  }
+  if (mismatch !== undefined) return { ok: false, problems: [at(mismatch)] };
 
   // `reportInput` so a missing key can be told from a wrong one.
   const parsed = expected.schema.safeParse(record, { reportInput: true });
@@ -199,7 +220,7 @@ const one = (kind: string): string =>
   `${kind === "agent" ? "an" : "a"} \`${kind}\``;
 
 /** A file written for another kind. */
-function kindMismatch(
+export function kindMismatch(
   { kind }: Readonly<Record<string, unknown>>,
   expected: BlueprintKind
 ): Mismatch | undefined {

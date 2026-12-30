@@ -161,7 +161,7 @@ describe.each(BLUEPRINTS)("$kind on $on", (blueprint) => {
     it("names its schema, at this version, and how to create from it", () => {
       expect(starter).toContain(`"$schema": "${schemaUrl(version, kind, on)}"`);
       expect(starter).toContain(
-        `npm create dynamicagents@latest ${kind} ${on} -- --blueprint ${starterFile(kind, on)}`
+        `npm create dynamicagents@latest -- --blueprint ${starterFile(kind, on)}`
       );
       expect(starter).toContain("--dry-run");
     });

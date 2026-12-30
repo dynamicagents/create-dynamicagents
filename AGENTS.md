@@ -140,7 +140,11 @@ else is true of any project.
 
 A project is created from a blueprint file, JSONC, and nothing about it is asked
 one question at a time: the CLI asks the kind, the harness or adapter and the
-file's path, and everything else is in the file. Each kind's
+file's path, and everything else is in the file. So are the first
+two: where a command gives `--blueprint` without them, `src/cli/named.ts` reads
+them from the file. A file that doesn't say one is refused there rather than
+asked about, since the answer would still be missing from the blueprint. Each
+kind's
 `blueprint/schema.ts` declares it once, per harness or adapter, in zod, and
 three readers take it from there: `z.toJSONSchema()` writes the published
 `schemas/*.schema.json` that a blueprint's `$schema` names (`npm run schemas`,
@@ -346,8 +350,7 @@ a template, once per harness or adapter it touches:
 ```bash
 cd /tmp && node <repo>/dist/cli.js agent claude-code --init-blueprint
 node <repo>/scripts/fill-blueprint.mjs agent.claude-code.blueprint.jsonc demo --github
-node <repo>/dist/cli.js agent claude-code demo \
-  --blueprint agent.claude-code.blueprint.jsonc --yes
+node <repo>/dist/cli.js --blueprint agent.claude-code.blueprint.jsonc --yes
 cd /tmp/demo && npm run check && npm test
 npx wrangler deploy --dry-run --outdir dist   # builds the image: Docker
 ```
