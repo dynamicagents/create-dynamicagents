@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -8,7 +8,8 @@ import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { blueprintFor } from "./agent/fixtures";
 import type { Harness } from "./agent/spec";
-import { needsShell } from "./cli/install";
+import { blueprintFor as gateBlueprint } from "./gate/fixtures";
+import { READY } from "./cli/kinds";
 import * as say from "./cli/messages";
 
 /**
@@ -53,53 +54,14 @@ const { version } = JSON.parse(
 /** An escape sequence, which is the one thing `--help` must not carry. */
 const ESCAPE = String.fromCharCode(27);
 
-/**
- * The newest thing the build reads, so that a `dist/` behind it is rebuilt.
- *
- * `scripts/build.mjs` is one of them: it *is* the build, and esbuild reads
- * `tsconfig.json` and the `engines` in `package.json` on the way through.
- */
-function newestInput(): number {
-  const inputs = [
-    path.join(ROOT, "package.json"),
-    path.join(ROOT, "tsconfig.json"),
-    path.join(ROOT, "scripts", "build.mjs")
-  ];
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      // A spec is not built, so editing one is not a reason to build. A `.tpl`
-      // is: a `templates/` folder holds every generated file as text that
-      // esbuild compiles in, so editing one changes the bin without touching a
-      // single `.ts` — and `soul.spec.ts.tpl` is a *generated* project's spec,
-      // not one of ours, which is why the `.tpl` test comes first.
-      else if (entry.name.endsWith(".tpl")) inputs.push(full);
-      else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".spec.ts")) {
-        inputs.push(full);
-      }
-    }
-  };
-  walk(path.join(ROOT, "src"));
-  return Math.max(...inputs.map((file) => statSync(file).mtimeMs));
-}
-
 /** Where every run below is spawned, so no case can touch the repository. */
 let workspace: string;
 
 beforeAll(async () => {
   workspace = await mkdtemp(path.join(tmpdir(), "create-dynamicagents-"));
-  // `npm test` does not build, and this spec is about the build — so it builds
-  // when `dist/` is missing or older than what it is built from, and costs
-  // nothing when it is not. In CI `npm run check` has already built by here.
-  if (existsSync(BIN) && statSync(BIN).mtimeMs >= newestInput()) return;
-  await exec("npm", ["run", "build"], {
-    cwd: ROOT,
-    // The one platform rule this repository has, reused rather than copied: npm
-    // is a batch script on Windows and will not spawn without a shell.
-    shell: needsShell(process.platform)
-  });
-}, 300_000);
+  // Always, rather than when `dist/` looks stale: it is one esbuild call.
+  await exec(process.execPath, [path.join(ROOT, "scripts", "build.mjs")]);
+}, 60_000);
 
 afterAll(async () => {
   await rm(workspace, { recursive: true, force: true });
@@ -281,14 +243,33 @@ describe("--init-blueprint", () => {
     expect(readFileSync(starter, "utf8")).toBe("// mine\n{}\n");
   });
 
-  it("writes into the folder named, making it, under the same name", async () => {
-    const run = await bin("agent", "codex", "--init-blueprint", "blueprints");
+  it.each([
+    ["before the flag", ["named", "--init-blueprint"], "named"],
+    ["after it", ["--init-blueprint", "blueprints"], "blueprints"],
+    ["with --dir", ["--init-blueprint", "--dir", "elsewhere"], "elsewhere"]
+  ])(
+    "writes into a folder named %s, making it, and nowhere else",
+    async (_, args, folder) => {
+      const file = path.join(folder, "agent.codex.blueprint.jsonc");
+      const run = await bin("agent", "codex", ...args);
+      expect(run.status).toBe(0);
+      expect(run.said).toContain(`--blueprint ${file}`);
+      expect(existsSync(path.join(workspace, file))).toBe(true);
+      expect(
+        existsSync(path.join(workspace, "agent.codex.blueprint.jsonc"))
+      ).toBe(false);
+    }
+  );
+
+  it("writes beside what its folder already holds", async () => {
+    const folder = path.join(workspace, "notes");
+    await mkdir(folder);
+    await writeFile(path.join(folder, "notes.md"), "mine\n", "utf8");
+    const run = await bin("agent", "codex", "notes", "--init-blueprint");
     expect(run.status).toBe(0);
-    expect(
-      existsSync(
-        path.join(workspace, "blueprints", "agent.codex.blueprint.jsonc")
-      )
-    ).toBe(true);
+    expect(existsSync(path.join(folder, "agent.codex.blueprint.jsonc"))).toBe(
+      true
+    );
   });
 
   it("reads an empty folder as the current directory", async () => {
@@ -297,6 +278,23 @@ describe("--init-blueprint", () => {
     expect(
       existsSync(path.join(workspace, "agent.codex.blueprint.jsonc"))
     ).toBe(true);
+  });
+
+  it("says so when the project would go in its blueprint's own folder", async () => {
+    // What `agent think demo --init-blueprint` leads to, for an agent called
+    // `demo`: the starter is what makes the project's folder not empty.
+    const file = path.join("demo", "agent.think.blueprint.jsonc");
+    await mkdir(path.join(workspace, "demo"));
+    await writeFile(
+      path.join(workspace, file),
+      JSON.stringify(blueprintFor("think", "demo", false))
+    );
+    for (const named of [[], ["demo"]]) {
+      const run = await bin("agent", "think", ...named, "--blueprint", file);
+      expect(run.status).toBe(1);
+      expect(run.said).toContain(say.holdsBlueprint("demo"));
+    }
+    await rm(path.join(workspace, "demo"), { recursive: true });
   });
 
   it("says why a folder cannot be written to, without a stack", async () => {
@@ -331,6 +329,54 @@ describe("--init-blueprint", () => {
     );
     expect(run.status).toBe(1);
     expect(run.said).toMatch(/placeholder/);
+  });
+});
+
+describe("a gate", () => {
+  it("starts from a starter of its own, refused until it is filled in", async () => {
+    const wrote = await bin("gate", "slack", "--init-blueprint", "gates");
+    expect(wrote.status).toBe(0);
+    const starter = path.join("gates", "gate.slack.blueprint.jsonc");
+    expect(existsSync(path.join(workspace, starter))).toBe(true);
+    expect(wrote.said).toContain("gate slack -- ");
+
+    const run = await bin("gate", "slack", "--blueprint", starter, "--dry-run");
+    expect(run.status).toBe(1);
+    // All of them at once, each with its place.
+    for (const field of ["name", "address", "slack.teamId"]) {
+      expect(run.said).toMatch(
+        new RegExp(String.raw`gate\.slack\.blueprint\.jsonc:\d+:\d+ ${field}: `)
+      );
+    }
+  });
+
+  it("is refused the one address that is everybody's", async () => {
+    const file = path.join(workspace, "root-gate.jsonc");
+    await writeFile(
+      file,
+      JSON.stringify({
+        ...gateBlueprint("slack"),
+        address: "https://workers.dev"
+      })
+    );
+    const run = await bin("gate", "slack", "--blueprint", file, "--dry-run");
+    expect(run.status).toBe(1);
+    expect(run.said).toContain("is everybody's");
+  });
+
+  it("runs on an adapter, and not on a harness", async () => {
+    const run = await bin("gate", "think");
+    expect(run.status).toBe(1);
+    expect(run.said).toContain("is not an adapter a gate has");
+    expect(run.said).toContain("slack");
+  });
+});
+
+describe("a leader", () => {
+  it("is a work in progress, and says where to follow it", async () => {
+    const run = await bin("leader");
+    expect(run.status).toBe(0);
+    expect(run.said).toContain("work in progress");
   });
 });
 
@@ -393,7 +439,9 @@ describe("--dry-run", () => {
       // A run that named its blueprint was asked nothing, so it is told
       // nothing of what a blueprint is. A line at a time, because clack
       // prefixes every line it prints after the first with its guide.
-      for (const line of say.blueprintHelp.split("\n")) {
+      for (const line of READY.flatMap((kind) => say.blueprintHelp(kind))
+        .join("\n")
+        .split("\n")) {
         expect(run.said, line).not.toContain(line);
       }
       // The promise `--dry-run` makes is about the filesystem, which is the one
@@ -401,6 +449,19 @@ describe("--dry-run", () => {
       expect(existsSync(dir)).toBe(false);
     }
   );
+
+  it("prints what it would write for a gate, and writes nothing", async () => {
+    const file = path.join(workspace, "dry-gate.jsonc");
+    await writeFile(file, JSON.stringify(gateBlueprint("slack"), null, 2));
+    const run = await bin("gate", "slack", "--blueprint", file, "--dry-run");
+    expect(run.status).toBe(0);
+    expect(run.said).toContain("Acme Agents");
+    // Named for the gate, where no directory was.
+    expect(run.said).toContain("acme-gate/");
+    expect(run.said).toContain("slack-app-manifest.json");
+    expect(run.said).toContain(say.dryRun);
+    expect(existsSync(path.join(workspace, "acme-gate"))).toBe(false);
+  });
 
   it("fetches its skills, shows each as one entry, and writes nothing", async () => {
     // A folder beside the blueprint: no network, and read from the blueprint's

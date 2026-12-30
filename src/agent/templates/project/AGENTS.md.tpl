@@ -82,7 +82,9 @@ npm run deploy   # and register the tenant with your gate
 `npm test` alone will not catch a type error — vitest transpiles specs without
 typechecking them — so run `check` before you push. `check` starts with
 `wrangler types --check`, which fails on a stale `worker-configuration.d.ts`:
-run `npm run types` after any change to `wrangler.jsonc`.
+run `npm run types` after adding, renaming or removing a binding or a variable
+in `wrangler.jsonc`. A variable's value isn't in those types, so changing one
+needs nothing.
 
 ### The tests, and what each is for
 

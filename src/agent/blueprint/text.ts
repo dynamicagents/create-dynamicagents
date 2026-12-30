@@ -10,7 +10,7 @@ export const DESCRIPTION_MAX = 200;
 
 /** Why `value` is not one line, or `undefined` when it is. */
 export function lineBreakProblem(value: string): string | undefined {
-  return ONE_LINE.test(value.trim())
+  return ONE_LINE.test(value)
     ? undefined
     : "One line, with no line breaks: it goes on the agent's card and into its source.";
 }
@@ -19,7 +19,7 @@ export function lineBreakProblem(value: string): string | undefined {
 export function oneLineProblem(value: string): string | undefined {
   const problem = lineBreakProblem(value);
   if (problem !== undefined) return problem;
-  if (value.trim().length > DESCRIPTION_MAX) {
+  if (value.length > DESCRIPTION_MAX) {
     return `At most ${DESCRIPTION_MAX} characters: it goes on the agent's card. Say the rest in its soul.`;
   }
   return undefined;

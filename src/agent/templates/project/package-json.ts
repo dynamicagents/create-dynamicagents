@@ -4,6 +4,7 @@ import {
   devDependenciesFor
 } from "@/agent/templates/dependencies";
 import { isCli, type AgentSpec } from "@/agent/spec";
+import { WRANGLER_TYPES } from "@/shared/templates/project/dotfiles";
 import { jsonFile } from "@/shared/templates/text";
 
 /**
@@ -31,7 +32,7 @@ export const packageJson = (spec: AgentSpec): string =>
     scripts: {
       dev: "wrangler dev",
       deploy: "wrangler deploy",
-      types: "wrangler types",
+      types: WRANGLER_TYPES,
       skills: "node scripts/skills.mjs",
       keygen: "devkit-keygen --secret A2A_SIGNING_KEY",
       format: "prettier --write .",

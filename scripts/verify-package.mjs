@@ -67,7 +67,7 @@ const BUNDLED = [
   // and shares `yaml` with `agents/skills`.
   "skills",
   // A blueprint's schema, its validator and the starter's comments, from one
-  // declaration (`src/agent/blueprint/schema.ts`).
+  // declaration (`blueprint/schema.ts` in `src/agent/` and `src/gate/`).
   "zod"
 ];
 
@@ -170,12 +170,17 @@ for (const name of BUNDLED) {
 // --- 2. what the shipped source imports -------------------------------------
 
 /**
- * `*.spec.ts` and the fixtures only a spec reads. Nothing a bundle rooted at
- * the bin can reach, so what they import — vitest, prettier, typescript — is
- * not shipped and not this gate's business.
+ * `*.spec.ts`, and what only a spec reads: each kind's fixtures and the checks
+ * they share. Nothing a bundle rooted at the bin can reach, so what they import
+ * — vitest, prettier, typescript — is not shipped and not this gate's business.
  */
+const SPEC_ONLY = [
+  path.join("src", "agent", "fixtures.ts"),
+  path.join("src", "gate", "fixtures.ts"),
+  path.join("src", "shared", "testing") + path.sep
+];
 const notShipped = (rel) =>
-  rel.endsWith(".spec.ts") || rel === path.join("src", "agent", "fixtures.ts");
+  rel.endsWith(".spec.ts") || SPEC_ONLY.some((entry) => rel.startsWith(entry));
 
 /** A module of this package's own: beside or below, or from `src/` as `@/`. */
 const OWN = /^(\.|@\/)/;

@@ -1,12 +1,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import * as ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { HARNESS_OFFERS } from "@/agent/offer/harnesses";
 import { projectFiles } from "@/agent/files";
 import { specs } from "@/agent/fixtures";
+import { projectFiles as gateFiles } from "@/gate/files";
+import { specs as gates } from "@/gate/fixtures";
 import { OPTIONS } from "./args";
-import { KINDS, kindOf } from "./kinds";
+import { KINDS, READY } from "./kinds";
 import {
+  agentNextSteps,
+  agentOutro,
   badArgument,
   blueprintHelp,
   blueprintHelpDryRun,
@@ -15,24 +18,30 @@ import {
   blueprintProblems,
   finishByHand,
   FLAGS,
+  gateNextSteps,
+  gateOutro,
   help,
-  nextSteps,
+  holdsBlueprint,
   noBlueprint,
   noTerminal,
   notEmpty,
   notInstalled,
-  outroLine,
   starterExists,
   starterPath,
   starterWritten,
   shellWord,
   tree,
-  unknownHarness,
   unknownKind,
+  unknownOffer,
   title,
   WEBSITE,
-  workInProgress
+  workInProgress,
+  type Creates
 } from "./messages";
+
+const THINK: Creates = { kind: "agent", on: "think" };
+const CODEX: Creates = { kind: "agent", on: "codex" };
+const SLACK: Creates = { kind: "gate", on: "slack" };
 
 /** Prettier's print width, which is what these messages are laid out for. */
 const PRINT_WIDTH = 80;
@@ -191,9 +200,12 @@ describe("title", () => {
 
 describe("workInProgress", () => {
   it("names the kind and where to follow it", () => {
-    const text = workInProgress(kindOf("leader")!);
-    expect(text).toContain("Leader");
-    expect(text).toContain(WEBSITE);
+    for (const kind of KINDS) {
+      if (kind.ready) continue;
+      const text = workInProgress(kind);
+      expect(text).toContain(kind.label);
+      expect(text).toContain(WEBSITE);
+    }
   });
 });
 
@@ -270,12 +282,16 @@ describe("help", () => {
     expect(text).toContain("npm create dynamicagents@latest");
     expect(text).toContain("--init-blueprint");
     expect(text).toContain("--blueprint agent.<harness>.blueprint.jsonc");
+    expect(text).toContain("`gate <adapter>`");
   });
 
-  it("lists every kind, every harness and every flag", () => {
+  it("lists every kind, what each runs on and every flag", () => {
     const text = help("1.2.3");
     for (const kind of KINDS) expect(text, kind.value).toContain(kind.value);
-    for (const offer of HARNESS_OFFERS) expect(text).toContain(offer.value);
+    for (const offer of READY.flatMap((kind) => kind.offers)) {
+      expect(text).toContain(`${offer.value} `);
+      expect(text).toContain(offer.hint);
+    }
     for (const flag of FLAGS) {
       expect(text, flag.key).toContain(flag.spelled);
       expect(text, flag.key).toContain(flag.answers);
@@ -331,7 +347,7 @@ describe("the printed width", () => {
   it("leaves clack's guide room in the help above a prompt", () => {
     const GUIDE = "│  ".length;
     for (const help of [blueprintHelp, blueprintHelpDryRun]) {
-      for (const line of help.split("\n")) {
+      for (const line of READY.flatMap((kind) => help(kind).split("\n"))) {
         expect(line.length + GUIDE, line).toBeLessThanOrEqual(PRINT_WIDTH);
       }
     }
@@ -385,23 +401,27 @@ describe("unknownKind", () => {
   });
 });
 
-describe("unknownHarness", () => {
-  it("quotes what was typed and lists every harness", () => {
-    const text = unknownHarness("generic");
-    expect(text).toContain('"generic"');
-    for (const offer of HARNESS_OFFERS) expect(text).toContain(offer.value);
+describe("unknownOffer", () => {
+  it("quotes what was typed and lists what that kind runs on", () => {
+    for (const kind of READY) {
+      const text = unknownOffer(kind, "generic");
+      expect(text).toContain('"generic"');
+      expect(text).toContain(kind.value);
+      for (const offer of kind.offers) expect(text).toContain(offer.value);
+    }
   });
 });
 
 describe("the blueprint", () => {
   it("is asked for by command where nobody can be asked", () => {
-    const text = noBlueprint("codex");
+    const text = noBlueprint(CODEX);
     expect(text).toContain("agent codex -- \\\n    --blueprint <file>");
     expect(text).toContain("agent codex -- --init-blueprint");
+    expect(noBlueprint(SLACK)).toContain("gate slack -- --init-blueprint");
   });
 
   it("says how to get one where the file is not there", () => {
-    const text = blueprintNotFound("bp.jsonc", "think");
+    const text = blueprintNotFound("bp.jsonc", THINK);
     expect(text).toContain("`bp.jsonc`");
     expect(text).toContain("--init-blueprint");
   });
@@ -417,12 +437,13 @@ describe("the blueprint", () => {
   });
 
   it("writes a starter into the folder named, under its own name", () => {
-    expect(starterPath(".", "think")).toBe("agent.think.blueprint.jsonc");
-    expect(starterPath("blueprints/", "codex")).toBe(
+    expect(starterPath(".", THINK)).toBe("agent.think.blueprint.jsonc");
+    expect(starterPath(".", SLACK)).toBe("gate.slack.blueprint.jsonc");
+    expect(starterPath("blueprints/", CODEX)).toBe(
       "blueprints/agent.codex.blueprint.jsonc"
     );
     // An empty folder is this one, never the root.
-    expect(starterPath("", "think")).toBe("agent.think.blueprint.jsonc");
+    expect(starterPath("", THINK)).toBe("agent.think.blueprint.jsonc");
     expect(
       cannotWriteStarter("x/agent.think.blueprint.jsonc", "EEXIST")
     ).toContain("EEXIST");
@@ -440,7 +461,7 @@ describe("the blueprint", () => {
       '"C:\\My Agents\\a.jsonc"'
     );
     expect(
-      starterWritten("my dir/agent.think.blueprint.jsonc", "think")
+      starterWritten("my dir/agent.think.blueprint.jsonc", THINK)
     ).toContain("--blueprint 'my dir/agent.think.blueprint.jsonc'");
   });
 
@@ -451,7 +472,7 @@ describe("the blueprint", () => {
   });
 
   it("says what to do with a starter, and never overwrites one", () => {
-    const text = starterWritten("agent.think.blueprint.jsonc", "think");
+    const text = starterWritten("agent.think.blueprint.jsonc", THINK);
     expect(text).toContain('"TODO:"');
     expect(text).toContain("--blueprint agent.think.blueprint.jsonc");
     expect(starterExists("x.jsonc")).toMatch(/never overwrites/);
@@ -466,11 +487,17 @@ describe("tree", () => {
     expect(text).toContain("test/");
     expect(text).toContain("wrangler.jsonc");
   });
+
+  it("shows a gate's Slack app beside the rest", () => {
+    const text = tree("acme-gate", gateFiles(gates.slack));
+    expect(text).toContain("  src/ — 2 files");
+    expect(text).toContain("slack-app-manifest.json");
+  });
 });
 
-describe("nextSteps", () => {
+describe("agentNextSteps", () => {
   it("names each command in the order the project needs them", () => {
-    const text = nextSteps("support", "support", false);
+    const text = agentNextSteps("support", "support", false);
     const order = ["cd support", "keygen", "check", "test", "deploy"];
     let at = -1;
     for (const step of order) {
@@ -482,34 +509,49 @@ describe("nextSteps", () => {
   });
 
   it("says a container's deploy needs Docker, and only then", () => {
-    expect(nextSteps("support", "support", true)).toMatch(/Docker/);
-    expect(nextSteps("support", "support", false)).not.toMatch(/Docker/);
+    expect(agentNextSteps("support", "support", true)).toMatch(/Docker/);
+    expect(agentNextSteps("support", "support", false)).not.toMatch(/Docker/);
+  });
+});
+
+describe("gateNextSteps", () => {
+  it("hands over to the README, which has the order", () => {
+    // A gate has steps in Slack before its first deploy and after it, so what is
+    // said here is where they are, not half of them.
+    const text = gateNextSteps("my gates/acme");
+    expect(text).toContain("cd 'my gates/acme'");
+    expect(text).toContain("README.md");
+    expect(text).toContain("slack-app-manifest.json");
+    expect(text).toContain("npm run keygen");
   });
 });
 
 describe("the refusals", () => {
   it("say what to do instead", () => {
     expect(notEmpty("support")).toMatch(/does not exist yet|empty/);
+    expect(holdsBlueprint("support")).toMatch(/Move the blueprint out/);
   });
 });
 
 describe("finishByHand", () => {
   it("carries the problem and the two commands that finish it", () => {
-    const text = finishByHand("support", "npm install failed");
+    const text = finishByHand("my support", "npm install failed");
     expect(text).toContain("npm install failed");
-    expect(text).toContain("cd support");
+    expect(text).toContain(`cd ${shellWord("my support")}`);
     expect(text).toContain("npm install");
-    expect(text).toContain("npx wrangler types");
+    expect(text).toContain("npm run types");
   });
 });
 
 describe("notInstalled", () => {
-  it("names the agent and does not call it ready", () => {
+  it("names the project and does not call it ready", () => {
     // It replaces the success outro, so the one thing it must not do is read
     // like one: nothing in the project runs until the install is finished.
     const text = notInstalled("Support");
     expect(text).toContain("Support");
     expect(text).not.toMatch(/ready/i);
-    expect(outroLine("Support")).toMatch(/ready/i);
+    for (const outro of [agentOutro, gateOutro]) {
+      expect(outro("Support")).toMatch(/ready/i);
+    }
   });
 });

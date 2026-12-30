@@ -90,3 +90,14 @@ export const eslintConfigJs = ({ agents }: Holds): string =>
       ].join(",\n")
     }
   });
+
+/**
+ * What `npm run types` runs, writing the `worker-configuration.d.ts` that
+ * `tsconfig.json` names. A variable is typed as text rather than as the value it
+ * has today: with the value in the types, changing an address in
+ * `wrangler.jsonc` fails `npm run check` until somebody writes them again.
+ *
+ * `wrangler types --check` reads the flag back from the file it checks, so
+ * `check` doesn't repeat it.
+ */
+export const WRANGLER_TYPES = "wrangler types --strict-vars=false";

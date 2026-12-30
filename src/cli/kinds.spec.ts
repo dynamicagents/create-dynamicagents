@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { KINDS, kindOf } from "./kinds";
+import { KINDS as BLUEPRINT_KINDS } from "@/shared/blueprint/kinds";
+import { KINDS, READY, kindOf } from "./kinds";
 
 describe("KINDS", () => {
   it("offers a gate, a leader and an agent, in that order", () => {
@@ -10,19 +11,27 @@ describe("KINDS", () => {
     ]);
   });
 
-  it("gives every kind a label, a hint and what it is", () => {
+  it("gives every kind a label and a hint", () => {
     for (const kind of KINDS) {
       expect(kind.label).not.toBe("");
       expect(kind.hint).not.toBe("");
-      expect(kind.about).not.toBe("");
     }
   });
 
-  it("can build an agent, and says so about nothing else yet", () => {
+  it("says what a kind it cannot build yet is, which is a leader", () => {
     // What `ready` decides: a kind that is not prints its note and exits.
-    expect(
-      KINDS.filter((kind) => kind.ready).map((kind) => kind.value)
-    ).toEqual(["agent"]);
+    const planned = KINDS.filter((kind) => !kind.ready);
+    expect(planned.map((kind) => kind.value)).toEqual(["leader"]);
+    for (const kind of planned) expect(kind.about).not.toBe("");
+  });
+
+  it("can build every kind a blueprint describes, each on something", () => {
+    expect(READY.map((kind) => kind.value).sort()).toEqual(
+      [...BLUEPRINT_KINDS].sort()
+    );
+    for (const kind of READY) {
+      expect(kind.offers.length, kind.value).toBeGreaterThan(0);
+    }
   });
 });
 

@@ -5,7 +5,7 @@
  * zod rather than a hand-written schema and a hand-written walk beside it,
  * because three readers of one shape drift apart the first time one of them is
  * edited alone. `z.toJSONSchema()` writes `schemas/*.schema.json` (held current
- * by `./schema.spec.ts`), `./starter.ts` prints each field's `description` as
+ * by `src/blueprints.spec.ts`), `./starter.ts` prints each field's `description` as
  * its comment, and `./read.ts` validates with `safeParse`. The fields any
  * blueprint is made of are `src/shared/blueprint/`'s. zod is compiled into
  * the bundle, like `@clack/prompts`: see `BUNDLED` in
@@ -26,7 +26,7 @@ import {
   TENANT_RE,
   validateTenant
 } from "@/agent/names";
-import { COMPACTION_DEFAULTS, HARNESSES, type Harness } from "@/agent/spec";
+import { COMPACTION_DEFAULTS, type Harness } from "@/agent/spec";
 import {
   ONE_LINE,
   authored,
@@ -38,7 +38,6 @@ import {
   familyOrId,
   recommended
 } from "@/shared/blueprint/model";
-import { schemaFile } from "@/shared/blueprint/starter";
 import { MODELS, PROVIDER_MODELS_URL } from "@/train";
 import { DESCRIPTION_MAX, lineBreakProblem, oneLineProblem } from "./text";
 
@@ -452,9 +451,3 @@ export type AgentBlueprint = z.infer<ReturnType<typeof agentSchema>>;
 /** The JSON Schema a blueprint for `harness` is checked against in an editor. */
 export const jsonSchemaOf = (harness: Harness): Record<string, unknown> =>
   z.toJSONSchema(agentSchema(harness)) as Record<string, unknown>;
-
-/** Every published schema, by the file name it ships under. */
-export const SCHEMA_FILES = HARNESSES.map((harness) => ({
-  harness,
-  file: schemaFile("agent", harness)
-}));

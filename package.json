@@ -1,6 +1,6 @@
 {
   "name": "create-dynamicagents",
-  "version": "0.8.5",
+  "version": "0.9.0",
   "description": "Create gates, leaders and agents on Dynamic Agents: npm create dynamicagents@latest",
   "keywords": [
     "create",
@@ -42,7 +42,7 @@
     "prepack": "npm run build && npm run verify:package",
     "prepublishOnly": "npm run check && npm test && npm run verify:package",
     "prepare": "husky",
-    "schemas": "vitest run src/agent/blueprint/schema.spec.ts --update"
+    "schemas": "vitest run src/blueprints.spec.ts --update"
   },
   "devDependencies": {
     "@cfworker/json-schema": "4.2.0",

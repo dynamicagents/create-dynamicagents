@@ -4,6 +4,7 @@ import {
   readFile,
   readdir,
   rm,
+  stat,
   writeFile
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -75,11 +76,15 @@ describe("writeProject", () => {
     await noStagingLeft();
   });
 
-  it("writes into a directory somebody made first", async () => {
+  it("writes into a directory somebody made first, and keeps it", async () => {
+    // `mkdir demo && cd demo`, then `--dir .`: the shell is in this directory,
+    // and one put in its place would leave it in a directory that is gone.
     const target = path.join(workspace, "demo");
     await mkdir(target);
+    const { ino } = await stat(target);
     await writeProject(target, files);
     await wrote(target);
+    expect((await stat(target)).ino).toBe(ino);
     await noStagingLeft();
   });
 
@@ -166,6 +171,14 @@ describe("writeProject", () => {
     await writeFile(path.join(target, "notes.md"), "mine\n", "utf8");
     await expect(writeProject(target, files)).rejects.toThrow(TargetChanged);
     expect(await entries(target)).toEqual(["notes.md"]);
+    await noStagingLeft();
+  });
+
+  it("refuses a file where the directory would go, and leaves it", async () => {
+    const target = path.join(workspace, "demo");
+    await writeFile(target, "mine\n", "utf8");
+    await expect(writeProject(target, files)).rejects.toThrow(TargetChanged);
+    expect(await readFile(target, "utf8")).toBe("mine\n");
     await noStagingLeft();
   });
 });

@@ -9,8 +9,8 @@
  * **Everything a generated project runs on is pinned here**, and the reason is
  * not caution. The code this CLI writes *uses* core's classes (`StepAgent`,
  * `TaskHost`, `defineAgent`), the harnesses' (`ThinkSessionAgent`,
- * `ClaudeCodeSession`, `CodexSession`, the daemon drivers) and plugins'
- * capabilities, and the config files it writes are read by wrangler, eslint,
+ * `ClaudeCodeSession`, `CodexSession`, the daemon drivers), plugins'
+ * capabilities and the gates packages, and the config files it writes are read by wrangler, eslint,
  * tsc and vitest, so none of them can honestly ask for "latest": a minor of
  * any moves what the templates were written against. When the train moves, this file moves, and this package
  * follows with a patch of its own.
@@ -30,6 +30,18 @@ export const TRAIN = {
   core: ">=0.29.2 <0.30.0",
   harnesses: ">=0.2.2 <0.3.0",
   plugins: ">=0.27.2 <0.28.0"
+} as const;
+
+/**
+ * What a gate is written against besides {@link TRAIN}'s core: the gate itself,
+ * the platforms it speaks to, and its own agents. What those agents run on, the
+ * harnesses and Think among it, gates-builtins declares as its peers: npm installs
+ * them, and a gate lists none.
+ */
+export const GATES = {
+  core: ">=0.1.5 <0.2.0",
+  adapters: ">=0.2.1 <0.3.0",
+  builtins: ">=0.1.0 <0.2.0"
 } as const;
 
 /**
@@ -282,6 +294,12 @@ export const MODELS = {
     }
   ]
 } as const satisfies Record<string, readonly RecommendedModel[]>;
+
+/**
+ * What makes a gate's avatars when its blueprint names no `avatarModel`:
+ * `@dynamicagents/gates-builtins`' own default, which what this writes only names.
+ */
+export const AVATAR_MODEL = "openai/gpt-image-2.6-flare";
 
 /** Where every catalogue slug comes from: Workers AI's and AI Gateway's, in one list. */
 export const MODELS_URL = "https://developers.cloudflare.com/ai/models/";

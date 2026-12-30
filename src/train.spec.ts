@@ -83,7 +83,7 @@ describe("the compatibility date", () => {
   });
 
   it("is past the date that made nodejs_compat the default", () => {
-    // What lets `wrangler.jsonc` carry no `compatibility_flags` at all.
+    // What lets `wrangler.jsonc` leave `nodejs_compat` out of its flags.
     // workerd's own constant, read out of the wrangler this CLI pins:
     // `NODEJS_COMPAT_DEFAULT_ON_DATE = "2026-08-04"`. A pin older than that
     // would need the flag back, and `agent/wrangler.spec.ts` asserts it is

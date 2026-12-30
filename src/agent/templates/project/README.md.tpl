@@ -30,8 +30,8 @@ Put the private JWK in `.env` as `A2A_SIGNING_KEY`, and the gate origins you
 accept calls from in `GATE_ORIGINS`.$GITHUB_SECRETS [`.env.example`](.env.example)
 says what each one is. Its model, `$MODEL_ID`, is paid for through AI Gateway:
 by a key for its provider stored on the `default` gateway, or else by the
-account's AI Gateway credits. One of the two has to be in place before its
-first turn.
+account's [AI Gateway credits](https://developers.cloudflare.com/ai-gateway/features/unified-billing/#load-credits).
+One of the two has to be in place before its first turn.
 
 ```bash
 npm run check      # types, skills, format, lint, typecheck
@@ -49,6 +49,21 @@ npm run deploy
 $REGISTER_LEAD
 
 $REGISTRATION
+
+On a gate with Agents Admin, such as one `npm create dynamicagents gate slack`
+wrote, that is one message in the gate's admin channel. Paste this there, with
+this Worker's address in place of the one here:
+
+```text
+$REGISTRATION_MESSAGE
+```
+
+The name after `Register the agent` is what people write to call it, and each agent
+on a gate has its own, so pick another if that one is taken. The tenant id stays
+`$TENANT`, whatever the name.
+
+Type the channel's `#` yourself and pick it from the list: Agents Admin needs the
+link that makes, not the name.
 
 A tenant is required on every request: there is no default agent and no
 implicit routing. The card at `/.well-known/agent-card.json` describes the

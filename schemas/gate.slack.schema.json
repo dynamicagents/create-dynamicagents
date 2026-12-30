@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "The schema editors check this file against.",
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "const": "gate",
+      "description": "What this blueprint creates."
+    },
+    "adapter": {
+      "type": "string",
+      "const": "slack",
+      "description": "Where people reach the gate. `slack`: an app in one Slack workspace, in channels and direct messages."
+    },
+    "name": {
+      "type": "string",
+      "description": "The Worker's name and the directory's, like `acme-gate`: lowercase words joined by single dashes, 2 to 32 characters. Every Workflow's name starts with it, and Cloudflare keeps those per account, so no two gates of one account share it.",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "minLength": 2,
+      "maxLength": 32
+    },
+    "address": {
+      "type": "string",
+      "description": "The gate's one address, which agents trust it by: `https://` and a host, with nothing after it. On `workers.dev` it is the gate's name, then your account's, like `https://acme-gate.acme.workers.dev`: Cloudflare's dashboard has your account's on the Workers & Pages page, beside \"Your subdomain\". For production, use a domain of your own that is on your Cloudflare account. Changing it later is a move: the project's README has the steps.",
+      "pattern": "^https:\\/\\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.workers\\.dev|(?!(?:[^.]+\\.)*workers\\.dev$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?)$"
+    },
+    "slack": {
+      "type": "object",
+      "properties": {
+        "appName": {
+          "type": "string",
+          "description": "What the app and its bot are called in Slack, like `Acme Agents`, up to 35 characters. In a channel people write an agent's own name to call it, not this one.",
+          "pattern": "^[^\\n\\r\\u2028\\u2029]*$",
+          "maxLength": 35
+        },
+        "teamId": {
+          "type": "string",
+          "description": "The one workspace the gate serves, by its id: the `T…` in its address in a browser, after `app.slack.com/client/`. A gate keeps its workspace for good.",
+          "pattern": "^T[A-Z0-9]{8,}$"
+        },
+        "adminChannelId": {
+          "type": "string",
+          "description": "The admin channel, by its id: Slack shows it in the channel's details, at the end of the About tab. Whoever can post there administers the gate and every agent on it, so create a private channel for it first.",
+          "pattern": "^[CG][A-Z0-9]{8,}$"
+        }
+      },
+      "required": [
+        "appName",
+        "teamId",
+        "adminChannelId"
+      ],
+      "additionalProperties": false,
+      "description": "The Slack app, and the workspace it is for."
+    },
+    "builtins": {
+      "type": "object",
+      "properties": {
+        "admin": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^(?:openai\\/(?:astra|sol|terra|luna|(?:[0-9]|[a-z]+[0-9._-])[a-z0-9._-]*)|(?!openai\\/)(?:@cf\\/)?[a-z0-9][a-z0-9._-]*\\/[a-z0-9][a-z0-9._-]*)$",
+                  "description": "A catalogue slug, `<provider>/<model>`, or `@cf/<org>/<model>` for Workers AI. An OpenAI model can be a family instead: `openai/astra`, `openai/sol`, `openai/terra` or `openai/luna`. A family moves to its newest model when the project updates `@dynamicagents/agents-harnesses`, and a full id stays on that model. Recommended: `openai/luna` at effort `max`, reliable tool calls over a long context (this file's default); `anthropic/claude-opus-5.5`, Anthropic's strongest; `anthropic/claude-sonnet-5.5`, faster and cheaper. Every id is at https://developers.cloudflare.com/ai/models/"
+                },
+                "effort": {
+                  "description": "The reasoning effort its turns run at, like `high` or `max`, for an `openai/*` model only. Leave it out for any other.",
+                  "type": "string",
+                  "pattern": "^[a-z]+$"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false,
+              "description": "The model it runs on."
+            },
+            "addToSoul": {
+              "description": "Text for the end of its soul, which is its system prompt: house rules, like how to name an agent. It adds to what it knows and replaces nothing.",
+              "type": "string"
+            },
+            "avatarModel": {
+              "description": "What it makes agents' avatars with. Left out, `openai/gpt-image-2.6-flare` at medium quality.",
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^(?:@cf\\/)?[a-z0-9][a-z0-9._-]*\\/[a-z0-9][a-z0-9._-]*$",
+                  "description": "A text-to-image model that takes a `prompt` and answers with one `image`, as its catalogue slug. Every id is at https://developers.cloudflare.com/ai/models/"
+                },
+                "input": {
+                  "description": "What else to send it, like its `aspect_ratio`, by the names on that model's page. Each is a text, a number, or true or false.",
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                  },
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "model"
+          ],
+          "additionalProperties": false,
+          "description": "Agents Admin, which manages the gate's agents from the admin channel."
+        },
+        "onboarding": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^(?:openai\\/(?:astra|sol|terra|luna|(?:[0-9]|[a-z]+[0-9._-])[a-z0-9._-]*)|(?!openai\\/)(?:@cf\\/)?[a-z0-9][a-z0-9._-]*\\/[a-z0-9][a-z0-9._-]*)$",
+                  "description": "A catalogue slug, `<provider>/<model>`, or `@cf/<org>/<model>` for Workers AI. An OpenAI model can be a family instead: `openai/astra`, `openai/sol`, `openai/terra` or `openai/luna`. A family moves to its newest model when the project updates `@dynamicagents/agents-harnesses`, and a full id stays on that model. Recommended: `openai/luna` at effort `max`, reliable tool calls over a long context (this file's default); `anthropic/claude-opus-5.5`, Anthropic's strongest; `anthropic/claude-sonnet-5.5`, faster and cheaper. Every id is at https://developers.cloudflare.com/ai/models/"
+                },
+                "effort": {
+                  "description": "The reasoning effort its turns run at, like `high` or `max`, for an `openai/*` model only. Leave it out for any other.",
+                  "type": "string",
+                  "pattern": "^[a-z]+$"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false,
+              "description": "The model it runs on."
+            },
+            "addToSoul": {
+              "description": "Text for the end of its soul. The place to say how to reach the people who run the agents: on its own it says \"the admin channel\", without naming it, since most people can't see a private one.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "model"
+          ],
+          "additionalProperties": false,
+          "description": "Onboarding, which answers whoever sends the app a direct message."
+        }
+      },
+      "required": [
+        "admin",
+        "onboarding"
+      ],
+      "additionalProperties": false,
+      "description": "The two agents every gate on Slack comes with."
+    }
+  },
+  "required": [
+    "kind",
+    "adapter",
+    "name",
+    "address",
+    "slack",
+    "builtins"
+  ],
+  "additionalProperties": false,
+  "title": "A Dynamic Agents gate on slack"
+}

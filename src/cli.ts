@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
-import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   cancel,
@@ -12,40 +12,29 @@ import {
   outro,
   select,
   spinner,
-  text
+  text,
+  type Option
 } from "@clack/prompts";
-import { readBlueprint } from "./agent/blueprint/read";
-import { starterBlueprint } from "./agent/blueprint/starter";
-import { specOf } from "./agent/blueprint/to-spec";
-import { HARNESS_OFFERS } from "./agent/offer/harnesses";
-import { isCli, type Harness } from "./agent/spec";
-import { asHarness, asKind, replyTo, type Reply } from "./cli/answers";
+import { asKind, asOffer, replyTo, type Reply } from "./cli/answers";
 import { read } from "./cli/args";
+import { buildOf } from "./cli/build";
+import { blockingAt } from "./cli/existing";
 import { installProject } from "./cli/install";
-import { fetchSkills } from "./cli/skills";
-import { KINDS } from "./cli/kinds";
+import { KINDS, type Kind } from "./cli/kinds";
 import * as say from "./cli/messages";
-import {
-  plan,
-  stateOf,
-  whyNotTarget,
-  type Target,
-  type TargetState
-} from "./cli/plan";
 import { TargetChanged, writeProject } from "./cli/write";
-import { problemsAt } from "./shared/blueprint/read";
 
 /**
  * The bin: it reads its arguments, asks, writes, installs and prints. Every
  * string it says is in `./cli/messages.ts`, every rule it applies is in a pure
  * module in `./cli/` beside it — the command line is `./cli/args.ts`'s, what an
- * answer has to be and whether to ask again is `./cli/answers.ts`'s, and what it
- * would write is `./cli/plan.ts`'s — so all of that has a spec and none of it
- * needs a process.
+ * answer has to be and whether to ask again is `./cli/answers.ts`'s, where it
+ * may write is `./cli/existing.ts`'s, and what is `./cli/build.ts`'s — so all of
+ * that has a spec and none of it needs a process.
  *
  * `./cli/` is this half: one run of the command, from the questions to the
- * install. `./agent/` is the other, and the only thing it is about is the
- * project this writes, with `./shared/` holding what any kind of project is
+ * install. `./agent/` and `./gate/` are the other, each about the project it
+ * writes and nothing else, with `./shared/` holding what any kind of project is
  * written with. `./train.ts` sits out here with this file because both halves
  * read it.
  */
@@ -127,12 +116,12 @@ function answered<T>(value: T): Exclude<T, symbol> {
  */
 async function settle<T>(
   reply: Reply<T>,
-  ask: (initial?: string) => Promise<NoInfer<T> | symbol>
+  ask: () => Promise<NoInfer<T> | symbol>
 ): Promise<T> {
   if (reply.kind === "use") return reply.value;
   if (reply.kind === "stop") stop(reply.problem);
   if (reply.problem !== undefined) log.warn(reply.problem);
-  return answered(await ask(reply.initial));
+  return answered(await ask());
 }
 
 intro(say.title(version));
@@ -141,26 +130,10 @@ if (argv.want === "trouble") stop(say.badArgument(argv.trouble));
 
 const { flags, positionals } = argv;
 
-/**
- * What is at `dir` already — the one filesystem read the plan needs.
- *
- * Only `ENOENT` means the path is free. Anything else is a path this run cannot
- * judge — no permission to look, a file where a directory would have to be —
- * and calling that "free" would turn it into a failure halfway through writing
- * instead of a sentence before anything is written.
- */
-async function targetState(dir: string): Promise<TargetState> {
-  try {
-    const info = await stat(dir);
-    if (!info.isDirectory()) return "occupied";
-    // What the entries make of the directory is `./cli/plan.ts`'s: one holding
-    // nothing but a `.git` or a `.DS_Store` is as good as empty, and that
-    // judgement belongs beside the refusal rather than in here.
-    return stateOf(await readdir(dir));
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
-    return "free";
-  }
+/** Where the project goes: as the user named it, for a message, and in full. */
+interface Target {
+  named: string;
+  dir: string;
 }
 
 /**
@@ -169,32 +142,42 @@ async function targetState(dir: string): Promise<TargetState> {
  * No question asks for a directory, so one that will not do is a stop rather
  * than a re-prompt — but it is a stop at the point the directory arrived, which
  * for `--dir` and for a third argument is before the first question.
+ *
+ * `blueprint` is the file this run creates from, when it is known: a starter
+ * written into the folder a project is then named for stands in its way.
  */
-async function targetAt(named: string): Promise<Target> {
+async function targetAt(named: string, blueprint?: string): Promise<Target> {
   const dir = path.resolve(process.cwd(), named);
-  let state: TargetState;
+  let blocked: string[];
   try {
-    state = await targetState(dir);
+    blocked = await blockingAt(dir);
   } catch (err) {
     stop(say.cannotRead(named, (err as Error).message));
   }
-  const target: Target = { named, dir, state };
-  const problem = whyNotTarget(target);
-  if (problem !== undefined) stop(problem);
-  return target;
+  if (blocked.length > 0) {
+    const own =
+      blueprint !== undefined &&
+      blocked.every(
+        (entry) => path.join(dir, entry) === path.resolve(blueprint)
+      );
+    stop(own ? say.holdsBlueprint(named) : say.notEmpty(named));
+  }
+  return { named, dir };
 }
 
-const kind = await settle(
-  replyTo(positionals[0], asKind, { interactive }),
-  () =>
-    select({
-      message: say.question,
-      options: KINDS.map((entry) => ({
-        value: entry,
-        label: entry.label,
-        hint: entry.hint
-      }))
-    })
+const kind = await settle(replyTo(positionals[0], asKind, interactive), () =>
+  select({
+    message: say.question,
+    // Said outright: clack types an option of a union as one or the other.
+    options: KINDS.map(
+      (entry) =>
+        ({
+          value: entry,
+          label: entry.label,
+          hint: entry.hint
+        }) as Option<Kind>
+    )
+  })
 );
 
 if (!kind.ready) {
@@ -205,26 +188,34 @@ if (!kind.ready) {
   process.exit(0);
 }
 
-// --- an agent ---------------------------------------------------------------
+// --- the project ------------------------------------------------------------
 
 // A directory that was named is judged here: first of everything about the
-// agent. Not before the question above it, because a directory is only where
-// an *agent* goes, and a kind that writes nothing yet has a note of its own.
+// project. Not before the question above it, because a kind that writes nothing
+// yet has nowhere to write it, and a note of its own.
 const namedDir = flags.dir ?? positionals[2];
-const judgedDir = namedDir === undefined ? undefined : await targetAt(namedDir);
+const starting = flags["init-blueprint"] === true;
+// A starter goes beside whatever its folder holds: only a project's is empty.
+const judgedDir =
+  namedDir === undefined || starting
+    ? undefined
+    : await targetAt(namedDir, flags.blueprint);
 
-const harness: Harness = (
-  await settle(replyTo(positionals[1], asHarness, { interactive }), () =>
+const { value: on } = await settle(
+  replyTo(positionals[1], asOffer(kind), interactive),
+  () =>
     select({
-      message: say.whichHarness,
-      options: HARNESS_OFFERS.map((offer) => ({
+      message: kind.runsOn.question,
+      options: kind.offers.map((offer) => ({
         value: offer,
         label: offer.label,
         hint: offer.hint
       }))
     })
-  )
-).value;
+);
+
+const creates: say.Creates = { kind: kind.value, on };
+const build = buildOf(kind.value, on);
 
 /**
  * Write a starter blueprint into `dir` and stop: the first of the three steps,
@@ -232,14 +223,14 @@ const harness: Harness = (
  * overwritten, since it may be one somebody has filled in.
  */
 async function writeStarter(dir: string): Promise<never> {
-  const file = say.starterPath(dir, harness);
+  const file = say.starterPath(dir, creates);
   try {
     await mkdir(path.dirname(path.resolve(process.cwd(), file)), {
       recursive: true
     });
     // `wx`: created here or refused, in one call, so a blueprint that
     // appeared since anybody looked is never truncated.
-    await writeFile(file, starterBlueprint(harness, version), { flag: "wx" });
+    await writeFile(file, build.starter(version), { flag: "wx" });
   } catch (err) {
     const { code, message } = err as NodeJS.ErrnoException;
     // From the write: `mkdir` answers EEXIST only through `recursive`'s
@@ -249,28 +240,26 @@ async function writeStarter(dir: string): Promise<never> {
     }
     stop(say.cannotWriteStarter(file, message));
   }
-  note(say.starterWritten(file, harness), "Next");
+  note(say.starterWritten(file, creates), "Next");
   outro(say.starterOutro);
   process.exit(0);
 }
 
-if (flags["init-blueprint"] !== undefined) {
-  await writeStarter(flags["init-blueprint"]);
-}
+if (starting) await writeStarter(namedDir ?? ".");
 
 /**
  * The blueprint's path: the flag, or the question, whose empty answer is the
  * starter. With nobody to ask and no flag, the run says how to get one.
  */
-async function blueprintPath(): Promise<string> {
+const blueprintPath = async (): Promise<string> => {
   if (flags.blueprint !== undefined) return flags.blueprint;
-  if (!interactive) stop(say.noBlueprint(harness));
+  if (!interactive) stop(say.noBlueprint(creates));
   // Above the prompt rather than inside it, because clack's `text()` has no
   // help field.
   // A dry run writes nothing, so its empty answer is refused rather than a
   // starter.
   const dryRun = flags["dry-run"] === true;
-  log.info(dryRun ? say.blueprintHelpDryRun : say.blueprintHelp);
+  log.info(dryRun ? say.blueprintHelpDryRun(kind) : say.blueprintHelp(kind));
   const answer = answered(
     await text({
       message: say.askBlueprint,
@@ -285,7 +274,7 @@ async function blueprintPath(): Promise<string> {
   const file = (answer ?? "").trim();
   if (file === "") await writeStarter(".");
   return file;
-}
+};
 
 const blueprintFile = await blueprintPath();
 
@@ -294,54 +283,38 @@ try {
   source = await readFile(blueprintFile, "utf8");
 } catch (err) {
   if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-    stop(say.blueprintNotFound(blueprintFile, harness));
+    stop(say.blueprintNotFound(blueprintFile, creates));
   }
   stop(say.cannotReadBlueprint(blueprintFile, (err as Error).message));
 }
 
-const blueprint = readBlueprint(source, harness);
-if (!blueprint.ok) {
-  stop(say.blueprintProblems(blueprintFile, blueprint.problems));
-}
-
-// Fetched before anything is asked or written, and on a dry run too: a skill
-// that cannot be fetched, or that core would refuse, is a problem with the
-// blueprint, said where it is in the file like every other one.
-const { definition } = blueprint.blueprint;
-let fetched: Awaited<ReturnType<typeof fetchSkills>> = { ok: true, skills: [] };
-if (definition.skills.length > 0) {
-  const count = definition.skills.length;
-  const fetching = spinner();
-  fetching.start(say.fetchingSkills(count));
-  try {
-    fetched = await fetchSkills(
-      definition.skills,
-      path.dirname(path.resolve(process.cwd(), blueprintFile)),
-      definition
-    );
-  } catch (err) {
-    fetching.stop(say.fetchingSkills(count));
-    throw err;
+// Its skills are fetched before anything is asked or written, and on a dry run
+// too: one that cannot be fetched, or that core would refuse, is a problem with
+// the blueprint, said where it is in the file like every other one.
+const created = await build.create(
+  source,
+  path.dirname(path.resolve(process.cwd(), blueprintFile)),
+  async (count, fetch) => {
+    const fetching = spinner();
+    fetching.start(say.fetchingSkills(count));
+    let done = say.fetchingSkills(count);
+    try {
+      const fetched = await fetch();
+      if (fetched.ok) done = say.fetchedSkills(count);
+      return fetched;
+    } finally {
+      fetching.stop(done);
+    }
   }
-  fetching.stop(
-    fetched.ok ? say.fetchedSkills(count) : say.fetchingSkills(count)
-  );
-  if (!fetched.ok) {
-    stop(
-      say.blueprintProblems(blueprintFile, problemsAt(source, fetched.problems))
-    );
-  }
-}
-const spec = specOf(blueprint.blueprint, fetched.ok ? fetched : undefined);
+);
+if (!created.ok) stop(say.blueprintProblems(blueprintFile, created.problems));
+const { project } = created;
 
-const target = judgedDir ?? (await targetAt(spec.tenant));
+const target = judgedDir ?? (await targetAt(project.dir, blueprintFile));
 
-const planned = plan(spec, target);
-if (!planned.ok) stop(planned.problem);
-
-// No `format` here, unlike the notes above: the tree and the steps are laid
+// No `format` here, unlike the note above: the tree and the steps are laid
 // out with indentation that means something, and clack's default keeps it.
-note(say.tree(target.named, planned.plan.files), spec.name);
+note(say.tree(target.named, project.files), project.name);
 
 if (flags["dry-run"] === true) {
   outro(say.dryRun);
@@ -357,7 +330,7 @@ if (flags.yes !== true && interactive) {
 }
 
 try {
-  await writeProject(target.dir, planned.plan.files);
+  await writeProject(target.dir, project.files);
 } catch (err) {
   // The one failure this has an answer for: something arrived at the target
   // while the questions were being answered, which is the refusal this run
@@ -381,9 +354,9 @@ try {
   // under a failure is how somebody deploys a project that never typechecked.
   installing.stop(say.installing);
   log.error(say.finishByHand(target.named, (err as Error).message));
-  cancel(say.notInstalled(spec.name));
+  cancel(say.notInstalled(project.name));
   process.exit(1);
 }
 
-note(say.nextSteps(target.named, spec.tenant, isCli(spec.harness)), "Next");
-outro(say.outroLine(spec.name));
+note(project.next(target.named), "Next");
+outro(project.outro);

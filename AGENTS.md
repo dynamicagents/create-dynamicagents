@@ -56,15 +56,16 @@ sets the rules:
 - **Logic stays out of `src/cli.ts`.** The bin only reads its arguments, asks,
   and prints; what it asks and prints comes from pure functions and data a
   spec can reach without a process. `src/cli/` is where those live — one run of
-  the command, from the questions to the install — in opposition to `src/agent/`
-  and `src/shared/`, which are only ever about the project being written.
+  the command, from the questions to the install — in opposition to `src/agent/`,
+  `src/gate/` and `src/shared/`, which are only ever about the project being
+  written. The two kinds meet in `src/cli/build.ts` alone, behind one shape, so
+  the bin runs either without knowing which.
   `src/train.ts` is at the root with the bin because both halves read it.
 
   One spec is the exception, and has to be: `src/cli.spec.ts` spawns
   `dist/cli.js` and asserts exit codes and what reaches stdout, because an exit
   code and a stream are what it is about and no pure function has either. It
-  builds when `dist/` is missing or older than `src/`, so `npm test` alone still
-  works. Everything else stays under the rule — a spec that wants a process to
+  builds `dist/` first, so `npm test` alone still works. Everything else stays under the rule — a spec that wants a process to
   tell it about a _string_ is a spec in the wrong place.
 
 ---
@@ -85,52 +86,76 @@ it lives in the workspace's `AGENTS.md` and not here.
 
 ## What it writes, and why that is pinned
 
-`src/agent/` holds the generator: `files.ts` lists a project as data, and
-`templates/` is one pure function per generated file. There is nothing to derive
-a scaffold from at run time: no published package holds a project to copy, so
-this package carries the code it writes, prompt copy included.
+`src/agent/` and `src/gate/` each hold the generator of one kind: `files.ts`
+lists a project as data, and `templates/` is one pure function per generated
+file. There is nothing to derive a scaffold from at run time: no published
+package holds a project to copy, so this package carries the code it writes,
+prompt copy included.
 
 `src/shared/` is what any kind of project is written with, and the test for it
-is that nothing there is about an agent: reading a blueprint and printing its
+is that nothing there is about one kind: reading a blueprint and printing its
 starter (`blueprint/`), rendering a template to prettier's layout and the
-tooling files every project has (`templates/`), and the shape of a file to
-write (`project.ts`). It imports no kind and takes what one differs in as a
-parameter, which eslint holds.
+tooling files every project has (`templates/`), the shape of a file to write
+(`project.ts`), and what the specs of both kinds check with (`testing/`, which
+never ships). It imports no kind and takes what one differs in as a parameter,
+and neither kind imports the other, which eslint holds.
 
 The root of `src/agent/` is what something outside reaches for: `spec.ts` and
 `names.ts` are the vocabulary every layer reads, `files.ts` is the project as
 data, and every spec there is a spec on what `projectFiles` returns, which is
 why they sit beside it. Below it, `blueprint/` is what an agent is, as the file
-somebody writes before running the CLI; `offer/` is the harness menu the CLI
-puts in front of somebody, which nothing a template writes reads; and
-`templates/` is what a template _reads_ (`dependencies.ts`, `merge-notes.ts`,
-and the shared `text.ts` and `render.ts`), with
-`templates/agent|think|cli|container|project|test/` the files a template
-_writes_, each one a **pair**: the `.tpl` file holding the text verbatim, and
-the module that binds its variation. `agent/` is what every harness writes,
-`think/` and `cli/` what one does (one `cli/` set for Claude Code and Codex,
-told apart by `cli/kinds.ts`), and `container/` a CLI project's image.
+somebody writes before running the CLI, and `templates/` is what a template
+_reads_ (`dependencies.ts`, `merge-notes.ts`, and the shared `text.ts` and
+`render.ts`), with `templates/agent|think|cli|container|project|test/` the files
+a template _writes_, each one a **pair**: the `.tpl` file holding the text
+verbatim, and the module that binds its variation. `agent/` is what every
+harness writes, `think/` and `cli/` what one does (one `cli/` set for Claude
+Code and Codex, told apart by `cli/kinds.ts`), and `container/` a CLI project's
+image.
+
+`src/gate/` is laid out the same way, and is much smaller, because a gate is a
+thin project: the gate, the adapter and its own two agents are packages, and
+what is written is the entry that installs them, their configuration and the
+guides. `address.ts` is the rule for the one address a gate has. A child of
+`workers.dev` under the account's own name is taken, for a gate as for an agent,
+and `workers.dev` itself is not, for it is nobody's. `templates/slack/` is only
+ever Slack's. The guides, the wrangler config, the secrets and the specs beside
+it name Slack too, and what of them another adapter would share is for that
+adapter to show.
+
+A kind, a harness or an adapter is **added to its list and to every table keyed
+by it**: `src/cli/kinds.ts` has what the menu says of each, `src/cli/build.ts`
+what builds a kind, and `src/gate/files.ts` and its `blueprint/schema.ts` what an
+adapter writes and asks. The tables are `Record`s over those lists, so one left
+out fails `npm run check`.
+
+What an agent and a gate need of each other, every project has:
+`global_fetch_strictly_public`, without which two Workers of one account cannot
+call each other on `workers.dev`, `preview_urls: false`, and Workflow names that
+start with the Worker's. Nothing local fails without them, so
+`src/projects.spec.ts` holds them for every project of both kinds, with whatever
+else is true of any project.
 
 ### A blueprint is the input, and one declaration says what it is
 
-An agent is created from a blueprint file, JSONC, and nothing about it is asked
-one question at a time: the CLI asks the kind, the harness and the file's path,
-and everything else is in the file. `blueprint/schema.ts` declares it once, per
-kind and harness, in zod, and three readers take it from there:
-`z.toJSONSchema()` writes the published `schemas/*.schema.json` that a
-blueprint's `$schema` names (`npm run schemas`, held current by
-`schema.spec.ts`), `blueprint/starter.ts` prints each field's description as its
-comment in the starter, and `blueprint/read.ts` validates with it. The last two
-say what is an agent's and leave the work to their namesakes in
-`src/shared/blueprint/`, where the fields any blueprint is made of are too. A
-rule a JSON Schema can state reaches the schema file, through a check or through
-`.meta()` from the constant the refinement reads; what only a refinement can
-say, a relation between fields, is the validator's alone, and a skill is checked
-once it is fetched, so an editor shows less than `--dry-run` does and never
-more. A blueprint is filled in by people and by coding agents alike, which is
-what the starter is written for: every field in it, a comment on each, a
-placeholder the reader refuses by name, and every problem reported at once with
-its line and column.
+A project is created from a blueprint file, JSONC, and nothing about it is asked
+one question at a time: the CLI asks the kind, the harness or adapter and the
+file's path, and everything else is in the file. Each kind's
+`blueprint/schema.ts` declares it once, per harness or adapter, in zod, and
+three readers take it from there: `z.toJSONSchema()` writes the published
+`schemas/*.schema.json` that a blueprint's `$schema` names (`npm run schemas`,
+held current by `src/blueprints.spec.ts`, with what else is true of any kind's),
+`blueprint/starter.ts` prints each field's description as its comment in the
+starter, and `blueprint/read.ts` validates with it. The last two say what is
+that kind's and leave the work to their namesakes in `src/shared/blueprint/`,
+where the fields any blueprint is made of are too. A rule a JSON Schema can state reaches the schema file, through a check
+or through `.meta()` from the constant the refinement reads; what only a
+refinement can say, a relation between fields, is the validator's alone, and a
+skill is checked once it is fetched, so an editor shows less than `--dry-run`
+does and never more. A blueprint is filled in by people and by coding agents
+alike, which is what the starter is written for: every field in it, a comment on
+each, a placeholder the reader refuses by name, and every problem reported at
+once with its line and column.
 
 zod, `jsonc-parser` and `skills` are compiled in, beside `@clack/prompts`. Node 26 parses
 no JSONC, and zod is imported as a namespace (`import * as z`) rather than as
@@ -225,23 +250,25 @@ the print width. A single-name `namedFrom` never breaks, so those imports are
 simply written out.
 
 What holds all of it is the suite that reads `projectFiles` for what it _says_:
-`formatting.spec.ts` runs the real prettier over every generated byte across
-the print width, `files.spec.ts` pins the exhaustive path list per fixture and
-the invariant the regions depend on — no two consecutive blank lines — and
-`wrangler.spec.ts`, `names.spec.ts` and `merge-notes.spec.ts` parse what comes
-out. **Generated output is deliberately not pinned as bytes.** A digest per
-file would fail on every intended change to the text, which is most changes
-here, and say only that something moved; none of the scaffolders this one is
-measured against pins its output that way either.
+`formatting.spec.ts` runs the real prettier over every generated byte across the
+print width, `files.spec.ts` pins the exhaustive path list per fixture and the
+wiring between files, `src/projects.spec.ts` holds the invariant the regions
+depend on, no two consecutive blank lines, and `wrangler.spec.ts`,
+`names.spec.ts` and `merge-notes.spec.ts` parse what comes out. **Generated
+output is deliberately not pinned as bytes.** A digest per file would fail on
+every intended change to the text, which is most changes here, and say only that
+something moved; none of the scaffolders this one is measured against pins its
+output that way either.
 
 That makes the templates **a use of the train's published class contracts**.
 They name core's `StepAgent`, `TaskHost` and `defineAgent`, the harnesses'
-`ThinkSessionAgent`, session classes and daemon drivers, and plugins'
-capabilities, and the config files they write are read by wrangler, eslint, tsc,
-vitest and Docker. So none of them can ask for "latest": `src/train.ts` pins
-each, and a minor of any means a diff there and a patch here. Nothing validates those pins locally — `npm
-install` in a generated project owns semver, and `.github/workflows/scaffold.yml`
-is what runs it.
+`ThinkSessionAgent`, session classes and daemon drivers, plugins' capabilities,
+and `createGate`, its adapter, its built-ins and every class they export, and
+the config files they write are read by wrangler, eslint, tsc, vitest and
+Docker. So none of them can ask for "latest": `src/train.ts` pins each, and a
+minor of any means a diff there and a patch here. Nothing validates those pins
+locally — `npm install` in a generated project owns semver, and
+`.github/workflows/scaffold.yml` is what runs it.
 
 **The compatibility date is one of those pins, not a date somebody picked.**
 `WORKERD` names the workerd that `TOOLCHAIN.wrangler`'s floor installs — `npm
@@ -263,16 +290,16 @@ The pin's own failure is the quiet one — going stale — and
 `scripts/check-compat-date.mjs` is the answer, run from `scaffold.yml` because
 workerd only ever arrives inside a _generated_ project's install and there is
 nothing local for it to read. Past the pinned date `nodejs_compat` is on by
-default, which is why a generated `wrangler.jsonc` declares no
-`compatibility_flags` at all; `train.spec.ts` holds that relation so the flag
-cannot quietly become necessary again.
+default, which is why `nodejs_compat` is not among a generated
+`wrangler.jsonc`'s `compatibility_flags`; `train.spec.ts` holds that relation so
+the flag cannot quietly become necessary again.
 
 Two rules follow, and breaking either is invisible until somebody's first run:
 
 - **Generated output is already formatted.** The first half of a generated
   project's own `npm run check` is a prettier check, and prettier cannot be
   imported at run time — so the layout rules live in
-  `src/shared/templates/text.ts`, and `src/agent/formatting.spec.ts` holds them
+  `src/shared/templates/text.ts`, and each kind's `formatting.spec.ts` holds them
   to the real prettier, sweeping lengths across the print width because every
   one of those rules is about width. `npm run check` now runs prettier over the
   `.tpl` files too, which is the fast feedback loop; `formatting.spec.ts` over
@@ -308,15 +335,13 @@ node dist/cli.js           # after a build, what a user sees
 ```
 
 `npm test` alone will not catch a type error; vitest transpiles specs without
-typechecking them. It does build, though, when `src/cli.spec.ts` finds `dist/`
-missing or behind `src/` — that spec runs the real bin, so there is nothing for
-it to assert against otherwise. What it runs is `scripts/build.mjs` and nothing
-else: one esbuild call, about 50 ms, writing `dist/cli.js` and the
-`build-meta.json` beside it that the gate reads.
+typechecking them. It does build, though: `src/cli.spec.ts` runs the real bin, so
+it runs `scripts/build.mjs` first, one esbuild call of about 50 ms that writes
+`dist/cli.js` and the `build-meta.json` beside it that the gate reads.
 
 None of those installs anything, so none of them proves a generated project
 works. That is the three steps a user takes, and worth running after a change to
-a template, once per harness it touches:
+a template, once per harness or adapter it touches:
 
 ```bash
 cd /tmp && node <repo>/dist/cli.js agent claude-code --init-blueprint
@@ -328,12 +353,16 @@ npx wrangler deploy --dry-run --outdir dist   # builds the image: Docker
 ```
 
 `.github/workflows/scaffold.yml` runs exactly that on every pull request, two legs
-per harness, the second turning every choice the starter offers (the fill script
-takes each as a flag), with core, the harnesses and, where a capability needs it,
-plugins installed from their default branches. The train releases in order —
-core, then the harnesses, then plugins, then this package — so those tips are
-the contracts the templates are written against, and what a user installs once
-this publishes.
+per harness and per adapter, the second turning every choice the starter offers
+(the fill script takes each as a flag), with every `@dynamicagents` package the
+project depends on installed from its default branch. The train releases in order
+— core, then the harnesses, then plugins and the gates packages, then this
+package — so those tips are the contracts the templates are written against, and
+what a user installs once this publishes. One gate leg keeps the published
+packages instead, so a template that needs a gates release npm doesn't have yet
+fails there before this ships. What neither can say is that Slack takes the
+generated manifest, or that a gate and an agent talk on Cloudflare: only a
+deployed gate in a real workspace does.
 
 ---
 

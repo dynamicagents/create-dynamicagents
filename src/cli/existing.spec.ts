@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { projectFiles } from "@/agent/files";
 import { specs } from "@/agent/fixtures";
 import { IGNORABLE, blocking, ignorable } from "./existing";
-import { stateOf } from "./plan";
 
 /**
  * What a directory's entries make of it.
@@ -13,43 +12,29 @@ import { stateOf } from "./plan";
  * `git init` in, one Finder has touched, one that is already somebody's project.
  */
 
-describe("stateOf", () => {
-  it("calls a directory with nothing in it empty", () => {
-    expect(stateOf([])).toBe("empty");
-  });
-
-  it("calls one holding nothing but tolerated entries empty too", () => {
+describe("blocking", () => {
+  it("lets a directory of nothing but tolerated entries be", () => {
     // `mkdir my-agent && cd my-agent && git init` is how plenty of people
     // start, and this is the case the whole change is for.
     for (const entries of [
+      [],
       [".git"],
-      [".DS_Store"],
       [".git", ".DS_Store"],
-      [".vscode", ".keep"],
       [...IGNORABLE]
     ]) {
-      expect(stateOf(entries), entries.join(" ")).toBe("ignorable");
+      expect(blocking(entries), entries.join(" ")).toEqual([]);
     }
   });
 
-  it("calls one holding anything else occupied, junk or no junk", () => {
-    expect(stateOf(["notes.md"])).toBe("occupied");
-    expect(stateOf([".git", "notes.md", ".DS_Store"])).toBe("occupied");
-    // A file this generator writes is content, however it got there: keeping
-    // somebody's `.gitignore` in a project that expects ours would be worse
-    // than refusing.
-    expect(stateOf([".gitignore"])).toBe("occupied");
-    expect(stateOf(["src"])).toBe("occupied");
-  });
-});
-
-describe("blocking", () => {
   it("names what makes the directory not empty, and nothing else", () => {
     expect(blocking([".git", "notes.md", ".DS_Store", "src"])).toEqual([
       "notes.md",
       "src"
     ]);
-    expect(blocking([".git", ".idea"])).toEqual([]);
+    // A file this generator writes is content, however it got there: keeping
+    // somebody's `.gitignore` in a project that expects ours would be worse
+    // than refusing.
+    expect(blocking([".gitignore"])).toEqual([".gitignore"]);
   });
 });
 

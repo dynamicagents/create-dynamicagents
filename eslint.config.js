@@ -10,6 +10,11 @@ const SHARED_MESSAGE =
   "src/shared is every kind's: take what one kind differs in as a parameter, " +
   "never by importing it.";
 
+/** The kinds themselves know nothing of each other, or of the command. */
+const KIND_MESSAGE =
+  "An agent and a gate share nothing but src/shared: move there what both " +
+  "need. What runs them is src/cli/build.ts.";
+
 /**
  * An import goes down (`./`) or starts at the root (`@/`), so a path says where
  * a module is without counting folders up. `package.json` is the one file
@@ -55,6 +60,25 @@ export default tseslint.config(
       ]
     }
   },
+  ...[
+    ["agent", "gate"],
+    ["gate", "agent"]
+  ].map(([kind, other]) => ({
+    files: [`src/${kind}/**/*.ts`],
+    // A spec may hold one kind to the other, or to what runs them both.
+    ignores: ["**/*.spec.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            NO_CLIMBING,
+            { group: [`@/${other}/**`, "@/cli/**"], message: KIND_MESSAGE }
+          ]
+        }
+      ]
+    }
+  })),
   {
     // Type-aware pass — enables @deprecated detection without switching the
     // whole config to recommendedTypeChecked and its stricter rule set.

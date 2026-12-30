@@ -18,18 +18,24 @@ export const PLACEHOLDER = "TODO:";
  */
 export const ONE_LINE = /^[^\n\r\u2028\u2029]*$/;
 
-/** A string an author writes, refused while it still holds the starter's placeholder. */
+/**
+ * A string an author writes: read without the space around it, so no reader of
+ * it trims again, and refused while it still holds the starter's placeholder.
+ */
 export const authored = (what: string) =>
-  z.string().superRefine((value, ctx) => {
-    if (value.trim().startsWith(PLACEHOLDER)) {
-      ctx.addIssue({
-        code: "custom",
-        message: `Still the starter's placeholder: write ${what}.`
-      });
-    } else if (value.trim() === "") {
-      ctx.addIssue({ code: "custom", message: `Write ${what}.` });
-    }
-  });
+  z
+    .string()
+    .trim()
+    .superRefine((value, ctx) => {
+      if (value.startsWith(PLACEHOLDER)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `Still the starter's placeholder: write ${what}.`
+        });
+      } else if (value === "") {
+        ctx.addIssue({ code: "custom", message: `Write ${what}.` });
+      }
+    });
 
 /**
  * The same, held to a rule of its own once somebody has written it: `problem`
@@ -40,7 +46,7 @@ export const authoredAs = (
   problem: (value: string) => string | undefined
 ) =>
   authored(what).superRefine((value, ctx) => {
-    if (value.trim().startsWith(PLACEHOLDER) || value.trim() === "") return;
+    if (value.startsWith(PLACEHOLDER) || value === "") return;
     const message = problem(value);
     if (message !== undefined) ctx.addIssue({ code: "custom", message });
   });
