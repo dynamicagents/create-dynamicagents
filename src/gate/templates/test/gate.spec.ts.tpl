@@ -22,12 +22,29 @@ import { BUILTINS } from "@/config";
  */
 
 let slack: ReturnType<typeof stubSlack>;
+/** How many requests, the gate's and its agents', are still under way. */
+let underWay = 0;
 
 useScriptedModels();
 beforeEach(() => {
   slack = stubSlack({ origin: env.PUBLIC_ORIGIN, teamId: env.SLACK_TEAM_ID });
+  const stubbed = globalThis.fetch;
+  vi.stubGlobal("fetch", async (...request: Parameters<typeof fetch>) => {
+    underWay++;
+    try {
+      return await stubbed(...request);
+    } finally {
+      underWay--;
+    }
+  });
 });
-afterEach(() => vi.unstubAllGlobals());
+// A reply reaches Slack while the gate is still handling the agent's report that
+// brought it, and writes the task's end after it. The next test empties the
+// storage, so each one waits until that report is answered.
+afterEach(async () => {
+  await eventually(() => underWay === 0);
+  vi.unstubAllGlobals();
+});
 
 describe("a Slack message", () => {
   it("in the admin channel is answered by Agents Admin", async () => {
