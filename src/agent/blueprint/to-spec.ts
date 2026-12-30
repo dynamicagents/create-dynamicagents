@@ -30,19 +30,19 @@ export function specOf(
     capabilities.push("github");
   }
   return {
-    tenant: blueprint.name.trim(),
+    tenant: blueprint.name,
     harness: blueprint.harness,
-    name: blueprint.card.displayName.trim(),
-    description: blueprint.card.description.trim(),
+    name: blueprint.card.displayName,
+    description: blueprint.card.description,
     cardSkills: blueprint.card.skills.map((skill) => ({
-      id: skill.id.trim(),
-      name: skill.name.trim(),
-      description: skill.description.trim(),
+      id: skill.id,
+      name: skill.name,
+      description: skill.description,
       tags: skill.tags,
       examples: skill.examples
     })),
     defaults: {
-      soul: blueprint.definition.soul.trim(),
+      soul: blueprint.definition.soul,
       skills: fetched.skills,
       mcpServers: blueprint.definition.mcpServers
     },

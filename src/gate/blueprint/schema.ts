@@ -52,9 +52,9 @@ const matches =
 const SLACK = z
   .strictObject({
     appName: authoredAs("the app's name in Slack", (value) => {
-      if (!ONE_LINE.test(value.trim())) return "One line, with no line breaks.";
+      if (!ONE_LINE.test(value)) return "One line, with no line breaks.";
       // Characters, as an editor counts `maxLength`, rather than UTF-16 units.
-      return [...value.trim()].length > APP_NAME_MAX
+      return [...value].length > APP_NAME_MAX
         ? `At most ${APP_NAME_MAX} characters, which is Slack's limit.`
         : undefined;
     }).meta({
@@ -182,7 +182,7 @@ export const gateSchema = (adapter: Adapter) =>
       // Two fields that agree, asked once each is right on its own.
       if (validateGateName(name) !== undefined) return;
       if (addressProblem(address) !== undefined) return;
-      const message = nameMismatch(address, name.trim());
+      const message = nameMismatch(address, name);
       if (message !== undefined) {
         ctx.addIssue({ code: "custom", path: ["address"], message });
       }

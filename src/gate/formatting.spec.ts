@@ -7,7 +7,6 @@ import {
   unformatted as unformattedIn
 } from "@/shared/testing/formatted";
 import { readBlueprint } from "./blueprint/read";
-import { specOf } from "./blueprint/to-spec";
 import { projectFiles } from "./files";
 import { blueprintFor, maximalBlueprint, variants } from "./fixtures";
 import { GATE_NAME_MAX, GATE_NAME_MIN } from "./names";
@@ -41,7 +40,7 @@ async function swept(
     if (!read.ok) continue;
     accepted++;
     offenders.push(
-      ...(await unformatted(specOf(read.blueprint), JSON.stringify(value)))
+      ...(await unformatted(read.blueprint, JSON.stringify(value)))
     );
   }
   return { offenders, accepted };
@@ -65,7 +64,7 @@ describe("across the print width", () => {
             "slack"
           );
           if (!read.ok) throw new Error(`refused: ${name}`);
-          offenders.push(...(await unformatted(specOf(read.blueprint), name)));
+          offenders.push(...(await unformatted(read.blueprint, name)));
         }
       }
       expect(offenders).toEqual([]);

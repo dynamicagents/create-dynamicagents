@@ -11,7 +11,6 @@ import { copiedFiles, projectFiles as agentFiles } from "@/agent/files";
 import { isCli, type Harness } from "@/agent/spec";
 import { readBlueprint as readGate } from "@/gate/blueprint/read";
 import { starterBlueprint as gateStarter } from "@/gate/blueprint/starter";
-import { specOf as gateSpec } from "@/gate/blueprint/to-spec";
 import { projectFiles as gateFiles } from "@/gate/files";
 import type { Adapter } from "@/gate/spec";
 import type { BlueprintKind } from "@/shared/blueprint/kinds";
@@ -91,7 +90,7 @@ const gateOn = (adapter: Adapter): Build => ({
   create: async (source) => {
     const read = readGate(source, adapter);
     if (!read.ok) return read;
-    const spec = gateSpec(read.blueprint);
+    const spec = read.blueprint;
     const { appName } = spec.slack;
     return {
       ok: true,

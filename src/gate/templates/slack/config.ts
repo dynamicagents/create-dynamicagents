@@ -1,4 +1,4 @@
-import type { AvatarModel, BuiltinSpec, GateSpec } from "@/gate/spec";
+import type { GateSpec } from "@/gate/spec";
 import { render } from "@/shared/templates/render";
 import {
   expandedObject,
@@ -10,6 +10,9 @@ import {
 } from "@/shared/templates/text";
 import { MODELS_URL, MODEL_FAMILIES } from "@/train";
 import source from "./config.ts.tpl";
+
+type Builtins = GateSpec["builtins"];
+type AvatarModel = NonNullable<Builtins["admin"]["avatarModel"]>;
 
 /** `key: { … }`, one property per line, each already laid out at `indent + 2`. */
 const expandedProp = (
@@ -50,7 +53,7 @@ function avatarModelProp({ id, input }: AvatarModel, indent: number): string {
 
 /** What both agents have, as properties. `more` is whether another follows. */
 const builtinProps = (
-  { model, addToSoul }: BuiltinSpec,
+  { model, addToSoul }: Builtins["onboarding"],
   indent: number,
   more = false
 ): string[] => [

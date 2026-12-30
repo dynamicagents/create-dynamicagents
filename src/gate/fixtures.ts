@@ -8,7 +8,6 @@
  */
 import { MODELS } from "@/train";
 import { readBlueprint } from "./blueprint/read";
-import { specOf } from "./blueprint/to-spec";
 import type { Adapter, GateSpec } from "./spec";
 
 const [{ id, effort }] = MODELS.think;
@@ -81,7 +80,7 @@ export function specFrom(blueprint: Record<string, unknown>): GateSpec {
       `fixture: ${read.problems.map((p) => `${p.path}: ${p.message}`).join("; ")}`
     );
   }
-  return specOf(read.blueprint);
+  return read.blueprint;
 }
 
 export const specs = {

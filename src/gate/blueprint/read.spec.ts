@@ -3,7 +3,6 @@ import { blueprintFor as agentBlueprint } from "@/agent/fixtures";
 import { blueprintFor, maximalBlueprint } from "@/gate/fixtures";
 import { withValue } from "@/shared/testing/blueprint";
 import { readBlueprint } from "./read";
-import { specOf } from "./to-spec";
 
 /**
  * What a gate's blueprint has to agree with, and what a person is told where it
@@ -75,7 +74,7 @@ describe("readBlueprint", () => {
   });
 });
 
-describe("specOf", () => {
+describe("what it reads", () => {
   const read = readBlueprint(
     JSON.stringify({
       ...maximalBlueprint("slack"),
@@ -88,7 +87,7 @@ describe("specOf", () => {
     "slack"
   );
   if (!read.ok) throw new Error("expected a blueprint");
-  const spec = specOf(read.blueprint);
+  const spec = read.blueprint;
 
   it("keeps a text without the space around it", () => {
     expect(spec.slack.appName).toBe("Acme Agents");
@@ -98,7 +97,7 @@ describe("specOf", () => {
     expect("avatarModel" in spec.builtins.admin).toBe(true);
     const bare = readBlueprint(JSON.stringify(blueprintFor("slack")), "slack");
     if (!bare.ok) throw new Error("expected a blueprint");
-    const { admin, onboarding } = specOf(bare.blueprint).builtins;
+    const { admin, onboarding } = bare.blueprint.builtins;
     expect(Object.keys(admin)).toEqual(["model"]);
     expect(Object.keys(onboarding)).toEqual(["model"]);
   });
