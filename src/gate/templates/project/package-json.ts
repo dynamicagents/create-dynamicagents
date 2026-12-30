@@ -1,5 +1,6 @@
 import type { GateSpec } from "@/gate/spec";
 import { dependencies, devDependencies } from "@/gate/templates/dependencies";
+import { WRANGLER_TYPES } from "@/shared/templates/project/dotfiles";
 import { jsonFile } from "@/shared/templates/text";
 import { NODE_ENGINE } from "@/train";
 
@@ -20,7 +21,7 @@ export const packageJson = ({ name }: GateSpec): string =>
     scripts: {
       dev: "wrangler dev",
       deploy: "wrangler deploy",
-      types: "wrangler types",
+      types: WRANGLER_TYPES,
       keygen:
         "devkit-keygen --secret GATE_JWT_PRIVATE_KEY && devkit-keygen --secret A2A_SIGNING_KEY",
       format: "prettier --write .",

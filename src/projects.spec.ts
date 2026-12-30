@@ -33,7 +33,7 @@ interface Wrangler {
 
 interface Manifest {
   name: string;
-  scripts: { check: string };
+  scripts: { check: string; types: string };
   dependencies: Record<string, string>;
   devDependencies: Record<string, string>;
 }
@@ -114,6 +114,10 @@ describe.each(PROJECTS)("$label", ({ files, name }) => {
         "tsc -p test/tsconfig.json"
       ])
     );
+  });
+
+  it("types a variable as text, so changing its value leaves the types alone", () => {
+    expect(manifest.scripts.types).toBe("wrangler types --strict-vars=false");
   });
 
   it("can reach a Worker of its own account on workers.dev", () => {

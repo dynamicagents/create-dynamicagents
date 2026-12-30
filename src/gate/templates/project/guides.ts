@@ -1,4 +1,4 @@
-import { hostOf, onWorkersDev } from "@/gate/address";
+import { onWorkersDev } from "@/gate/address";
 import type { GateSpec } from "@/gate/spec";
 import { registrationMessage } from "@/shared/templates/registration";
 import { render } from "@/shared/templates/render";
@@ -22,20 +22,17 @@ export function readmeMd(spec: GateSpec): string {
   return render(readmeSource, {
     tokens: {
       APP_NAME: markdownText(slack.appName),
-      ADDRESS: address,
       TEAM_ID: slack.teamId,
       // Phrases rather than regions, which prettier would reformat in markdown.
       DEPLOY_NOTE: workersDev
         ? [
-            `The address it prints has to be \`${address}\`.`,
-            "If it isn't, your account has another name on `workers.dev`: correct the address in",
-            "`wrangler.jsonc`, in `slack-app-manifest.json` and in the Slack app's settings, run",
-            "`npm run types`, and deploy again."
+            "The address it prints has to be the `PUBLIC_ORIGIN` in `wrangler.jsonc`. If it isn't,",
+            "your account has another name on `workers.dev`: correct the address there, in",
+            "`slack-app-manifest.json` and in the Slack app's settings, and deploy again."
           ].join("\n")
         : [
-            `\`${hostOf(address)}\` has to be on a domain of the same Cloudflare account.`,
-            "The first deploy creates its DNS record and its certificate, which can take a few",
-            "minutes."
+            "The address has to be on a domain of the same Cloudflare account. The first deploy",
+            "creates its DNS record and its certificate, which can take a few minutes."
           ].join("\n"),
       REGISTRATION_MESSAGE: registrationMessage({
         name: "my-agent",

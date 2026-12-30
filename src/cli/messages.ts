@@ -545,7 +545,7 @@ export const finishByHand = (dir: string, problem: string): string =>
     "",
     `  cd ${shellWord(dir)}`,
     "  npm install",
-    "  npx wrangler types"
+    "  npm run types"
   ].join("\n");
 
 /**

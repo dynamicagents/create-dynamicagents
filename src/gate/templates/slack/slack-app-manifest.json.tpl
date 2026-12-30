@@ -1,7 +1,7 @@
 {
   "display_information": {
     "name": "$APP_NAME",
-    "description": "Brings your AI agents into Slack: mention one in a channel, or send a direct message."
+    "description": "Brings your AI agents into Slack: write one's name in a channel, or send a direct message."
   },
   "features": {
     "app_home": {

@@ -1,6 +1,7 @@
 # $APP_NAME
 
-A Dynamic Agents gate on Slack, at `$ADDRESS`.
+A Dynamic Agents gate on Slack. Its address is `PUBLIC_ORIGIN` in
+[`wrangler.jsonc`](wrangler.jsonc).
 
 It is one Cloudflare Worker that takes what people write in one Slack workspace to
 the agents registered with it, and brings their replies back. Built on
@@ -63,7 +64,9 @@ From then on `npm run deploy` is enough: the secrets stay on the Worker.
 3. Say hello there, and Agents Admin answers. Send the app a direct message, and
    onboarding does.
 
-If nothing answers, `npx wrangler tail` shows what the gate makes of each message.
+If nothing answers, `npx wrangler tail` shows what the gate makes of each message. If
+the answer is "I couldn't finish that request", see whether its model is
+[paid for](#paying-for-the-models).
 
 ---
 
@@ -71,10 +74,11 @@ If nothing answers, `npx wrangler tail` shows what the gate makes of each messag
 
 Create one with `npm create dynamicagents@latest agent think -- --init-blueprint`,
 or on another harness, and follow its README. It has to accept this gate, so its
-`.env` holds:
+`.env` holds this gate's `PUBLIC_ORIGIN`, exactly as
+[`wrangler.jsonc`](wrangler.jsonc) has it:
 
 ```bash
-GATE_ORIGINS=["$ADDRESS"]
+GATE_ORIGINS=["<PUBLIC_ORIGIN>"]
 ```
 
 Once it is deployed, paste this in the admin channel, with a name for it, and with
@@ -122,7 +126,7 @@ Pick a moment when no agent is working, since a task under way can't report back
    "routes": [{ "pattern": "gate.example.com", "custom_domain": true }],
    ```
 
-3. Run `npm run types`, `npm run check` and `npm run deploy`.
+3. Run `npm run check` and `npm run deploy`.
 4. In the Slack app's settings, change the host of both request URLs, under **Event
    Subscriptions** and **Interactivity & Shortcuts**, and save each. Change them in
    `slack-app-manifest.json` too.
@@ -139,9 +143,12 @@ the agents it made one for, and expect links to older documents to stop working.
 There is no model key in this project. The two agents reach their models through AI
 Gateway, on the account's `default` gateway, and there are two ways to pay for them:
 
-- **Your own key.** Store the provider's key on that gateway, and the provider bills
-  you.
-- **Unified Billing.** With no key stored, the account's AI Gateway credits pay.
+- **Your own key.** Store the provider's key on that gateway, under
+  [**Provider Keys**](https://developers.cloudflare.com/ai-gateway/configuration/bring-your-own-keys/),
+  and the provider bills you.
+- **Unified Billing.** With no key stored, the account's AI Gateway credits pay. The
+  dashboard sells them on the **AI Gateway** page:
+  [**Credits Available**, then **Manage**](https://developers.cloudflare.com/ai-gateway/features/unified-billing/#load-credits).
   **Require provider credentials** has to be off on the gateway, or every call is
   refused with error 2044.
 
@@ -193,6 +200,23 @@ app and an admin channel of its own.
 server, which reads `.env.local` only when it starts. Then change the host of both
 request URLs in that app's settings, under **Event Subscriptions** and
 **Interactivity & Shortcuts**, have Slack verify the first again, and save each.
+
+## Updating
+
+This gate's four `@dynamicagents` packages are released to work together, so take
+their newest together:
+
+```bash
+npm install @dynamicagents/gates-core@latest @dynamicagents/gates-adapters@latest \
+  @dynamicagents/gates-builtins@latest @dynamicagents/agents-core@latest
+npm update         # and what they bring, the model families included
+npm run types
+npm run check && npm test
+npm run deploy
+```
+
+If npm stops with `ERESOLVE`, one of them doesn't take another's newest yet. Nothing
+was changed: run it again once that one has a release.
 
 ## License
 

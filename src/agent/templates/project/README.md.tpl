@@ -30,8 +30,8 @@ Put the private JWK in `.env` as `A2A_SIGNING_KEY`, and the gate origins you
 accept calls from in `GATE_ORIGINS`.$GITHUB_SECRETS [`.env.example`](.env.example)
 says what each one is. Its model, `$MODEL_ID`, is paid for through AI Gateway:
 by a key for its provider stored on the `default` gateway, or else by the
-account's AI Gateway credits. One of the two has to be in place before its
-first turn.
+account's [AI Gateway credits](https://developers.cloudflare.com/ai-gateway/features/unified-billing/#load-credits).
+One of the two has to be in place before its first turn.
 
 ```bash
 npm run check      # types, skills, format, lint, typecheck

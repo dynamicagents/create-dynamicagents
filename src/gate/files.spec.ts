@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contentsAt as at, jsonAt } from "@/shared/testing/project";
-import { GATES, RUNTIME, TRAIN } from "@/train";
+import { GATES, TRAIN } from "@/train";
 import { hostOf, onWorkersDev } from "./address";
 import { projectFiles } from "./files";
 import { specs, variants } from "./fixtures";
@@ -125,25 +125,35 @@ describe.each(variants())("$label", ({ spec }) => {
     ]);
   });
 
-  it("depends on the gates packages, and on what they leave to the Worker", () => {
-    const { dependencies } = jsonAt<{ dependencies: Record<string, string> }>(
-      files,
-      "package.json"
-    );
+  it("depends on the packages its code imports, and on no other", () => {
+    // What gates-builtins' agents run on besides is its peers, which npm
+    // installs: one held here as well stops an update at an `ERESOLVE`.
+    const { dependencies, devDependencies } = jsonAt<
+      Record<"dependencies" | "devDependencies", Record<string, string>>
+    >(files, "package.json");
     expect(dependencies).toEqual({
-      "@ai-sdk/openai": RUNTIME["@ai-sdk/openai"],
-      "@cloudflare/computer": RUNTIME["@cloudflare/computer"],
-      "@cloudflare/think": RUNTIME["@cloudflare/think"],
       "@dynamicagents/agents-core": TRAIN.core,
-      "@dynamicagents/agents-harnesses": TRAIN.harnesses,
       "@dynamicagents/gates-adapters": GATES.adapters,
       "@dynamicagents/gates-builtins": GATES.builtins,
-      "@dynamicagents/gates-core": GATES.core,
-      agents: RUNTIME.agents,
-      ai: RUNTIME.ai,
-      "just-bash": RUNTIME["just-bash"],
-      zod: RUNTIME.zod
+      "@dynamicagents/gates-core": GATES.core
     });
+    const imported = files
+      .filter(({ path }) => /^(src|test)\/.*\.ts$/.test(path))
+      .flatMap(({ contents }) => [
+        ...contents.matchAll(/from "((?:@[\w-]+\/)?[\w-]+)(?:\/[^"]*)?"/g)
+      ])
+      .map(([, name]) => name!)
+      .filter((name) => !(name in devDependencies));
+    expect([...new Set(imported)].sort()).toEqual(Object.keys(dependencies));
+  });
+
+  it("names its address only where it is set", () => {
+    // A guide that repeats it goes on giving the old one after a move, and an
+    // agent told that one refuses the gate.
+    const naming = files
+      .filter(({ contents }) => contents.includes(hostOf(spec.address)))
+      .map(({ path }) => path);
+    expect(naming).toEqual(["wrangler.jsonc", "slack-app-manifest.json"]);
   });
 
   it("holds nothing of an agent's project in its tooling", () => {
@@ -228,9 +238,15 @@ describe("the guides", () => {
   const starter = at(projectFiles(specs.slack), "README.md");
   const maximal = at(projectFiles(specs.maximalSlack), "README.md");
 
-  it("name this gate's address wherever a reader copies it from", () => {
-    expect(starter).toContain(`GATE_ORIGINS=["${specs.slack.address}"]`);
-    expect(maximal).toContain(`GATE_ORIGINS=["${specs.maximalSlack.address}"]`);
+  it("update every @dynamicagents package this project lists, together", () => {
+    const { dependencies } = jsonAt<{ dependencies: Record<string, string> }>(
+      projectFiles(specs.slack),
+      "package.json"
+    );
+    const updated = starter.split("## Updating")[1]!.match(/@[\w-]+\/[\w-]+@/g);
+    expect(updated?.map((name) => name.slice(0, -1)).sort()).toEqual(
+      Object.keys(dependencies)
+    );
   });
 
   it("give a local gate every value that is the deployed one's own", () => {

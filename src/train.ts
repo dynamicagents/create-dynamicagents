@@ -33,9 +33,10 @@ export const TRAIN = {
 } as const;
 
 /**
- * What a gate is written against besides {@link TRAIN}, whose core and harnesses
- * its own agents run on: the gate itself, the platforms it speaks to, and those
- * agents. Its other dependencies are what gates-builtins declares as peers.
+ * What a gate is written against besides {@link TRAIN}'s core: the gate itself,
+ * the platforms it speaks to, and its own agents. What those agents run on, the
+ * harnesses and Think among it, gates-builtins declares as its peers: npm installs
+ * them, and a gate lists none.
  */
 export const GATES = {
   core: ">=0.1.5 <0.2.0",
@@ -93,12 +94,7 @@ export const RUNTIME = {
    * declares it as an optional peer, and `agents` as an exact one, so this is
    * the only version both admit.
    */
-  "@modelcontextprotocol/server": "2.4.0",
-  /**
-   * What gates-builtins writes its agents' tools with, and a peer it leaves to
-   * the gate. An agent's own code uses none.
-   */
-  zod: "^4.4.3"
+  "@modelcontextprotocol/server": "2.4.0"
 } as const;
 
 /**

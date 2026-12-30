@@ -112,8 +112,9 @@ jobs:
             --blueprint "$blueprint" --yes
 
       # The train's own default branches, in place of every one of its packages
-      # the project depends on: core and the harnesses always, plugins with a
-      # capability, and the gates packages in a gate. Each carries a `prepare`
+      # the project depends on: core always, plugins with a capability, and the
+      # gates packages in a gate. The harnesses are named here, since a gate has
+      # them through gates-builtins and lists none. Each carries a `prepare`
       # that builds, and npm runs it for a git dependency, which is what makes
       # `dist/` exist in the install. The Worker types are regenerated after it.
       - name: On the train's main
@@ -121,10 +122,10 @@ jobs:
         working-directory: ${{ runner.temp }}/project
         run: |
           set -euo pipefail
-          train=$(node -p 'Object.keys(require("./package.json").dependencies).filter((name) => name.startsWith("@dynamicagents/")).map((name) => name.replace("@", "github:")).join(" ")')
+          train=$(node -p '[...new Set([...Object.keys(require("./package.json").dependencies), "@dynamicagents/agents-harnesses"])].filter((name) => name.startsWith("@dynamicagents/")).map((name) => name.replace("@", "github:")).join(" ")')
           echo "$train"
           npm install --no-audit --no-fund $train
-          npx wrangler types
+          npm run types
 
       # A CLI agent runs no Think, so it installs none. Its one import from
       # plugins is `/repo-github/egress`, and Think's packages are optional

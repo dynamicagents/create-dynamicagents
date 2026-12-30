@@ -52,7 +52,9 @@ npm run deploy
 `npm test` alone will not catch a type error, since vitest transpiles specs without
 typechecking them, so run `check` before you push. `check` starts with
 `wrangler types --check`, which fails on a stale `worker-configuration.d.ts`: run
-`npm run types` after any change to `wrangler.jsonc`, a variable's value included.
+`npm run types` after adding, renaming or removing a binding or a variable in
+`wrangler.jsonc`. A variable's value isn't in those types, so changing one needs
+nothing.
 
 The suite runs on `wrangler.jsonc` as it is: a signed Slack message goes in at the
 gate's own address, and the reply comes out, for both agents. Slack is stubbed and

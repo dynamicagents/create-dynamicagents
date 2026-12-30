@@ -539,7 +539,7 @@ describe("finishByHand", () => {
     expect(text).toContain("npm install failed");
     expect(text).toContain(`cd ${shellWord("my support")}`);
     expect(text).toContain("npm install");
-    expect(text).toContain("npx wrangler types");
+    expect(text).toContain("npm run types");
   });
 });
 

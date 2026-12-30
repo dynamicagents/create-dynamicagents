@@ -32,7 +32,7 @@ const NAME = authoredAs("the gate's name", validateGateName).meta({
 
 const ADDRESS = authoredAs("the gate's address", addressProblem).meta({
   description:
-    "The gate's one address, which agents trust it by: `https://` and a host, with nothing after it. On `workers.dev` it is the gate's name, then your account's, like `https://acme-gate.acme.workers.dev`. For production, use a domain of your own that is on your Cloudflare account. Changing it later is a move: the project's README has the steps.",
+    "The gate's one address, which agents trust it by: `https://` and a host, with nothing after it. On `workers.dev` it is the gate's name, then your account's, like `https://acme-gate.acme.workers.dev`: Cloudflare's dashboard has your account's on the Workers & Pages page, beside \"Your subdomain\". For production, use a domain of your own that is on your Cloudflare account. Changing it later is a move: the project's README has the steps.",
   pattern: ADDRESS_RE.source
 });
 
@@ -57,7 +57,7 @@ const SLACK = z
         ? `At most ${APP_NAME_MAX} characters, which is Slack's limit.`
         : undefined;
     }).meta({
-      description: `The app's name in Slack and its bot's, which people mention, like \`Acme Agents\`. Up to ${APP_NAME_MAX} characters.`,
+      description: `What the app and its bot are called in Slack, like \`Acme Agents\`, up to ${APP_NAME_MAX} characters. In a channel people write an agent's own name to call it, not this one.`,
       pattern: ONE_LINE.source,
       maxLength: APP_NAME_MAX
     }),

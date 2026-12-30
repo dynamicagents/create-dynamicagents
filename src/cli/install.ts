@@ -63,9 +63,10 @@ async function npm(args: string[], cwd: string): Promise<void> {
 /**
  * Install the project and generate its Worker types.
  *
- * `wrangler types` matters as much as the install: `tsconfig.json` names
+ * The types matter as much as the install: `tsconfig.json` names
  * `worker-configuration.d.ts`, so without it the project's first `tsc` fails on
- * a file the dev never wrote.
+ * a file the dev never wrote. The project's own script generates them, as it does
+ * from then on.
  */
 export async function installProject(
   dir: string,
@@ -74,5 +75,5 @@ export async function installProject(
   report("Installing dependencies");
   await npm(["install", "--no-audit", "--no-fund"], dir);
   report("Generating Worker types");
-  await npm(["exec", "--", "wrangler", "types"], dir);
+  await npm(["run", "types"], dir);
 }
