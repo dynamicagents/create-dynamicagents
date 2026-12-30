@@ -40,7 +40,8 @@ export function readmeMd(spec: GateSpec): string {
             "minutes."
           ].join("\n"),
       REGISTRATION_MESSAGE: registrationMessage({
-        tenant: "my-agent",
+        name: "my-agent",
+        tenant: "<its-tenant-id>",
         host: "my-agent.<your-account>.workers.dev"
       }),
       MOVE_TITLE: workersDev ? "your own domain" : "another domain",

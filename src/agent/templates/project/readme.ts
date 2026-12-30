@@ -1,6 +1,9 @@
 import { isCli, type AgentNames, type AgentSpec } from "@/agent/spec";
 import { render } from "@/shared/templates/render";
-import { registrationMessage } from "@/shared/templates/registration";
+import {
+  nameOnGate,
+  registrationMessage
+} from "@/shared/templates/registration";
 import { markdownText, mdTable } from "@/shared/templates/text";
 import source from "./README.md.tpl";
 
@@ -106,6 +109,7 @@ export function readmeMd(spec: AgentSpec, n: AgentNames): string {
       // column's width, so the layout depends on the tenant id in it.
       REGISTRATION: registration,
       REGISTRATION_MESSAGE: registrationMessage({
+        name: nameOnGate(spec.tenant),
         tenant: spec.tenant,
         host: `${spec.tenant}.<your-account>.workers.dev`
       }),

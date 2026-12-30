@@ -1,3 +1,13 @@
+/** The names of a gate's own agents, which it gives to no other. */
+const BUILT_IN = ["admin", "onboarding"];
+
+/**
+ * The name to register an agent under, unless the gate has one called that: its
+ * tenant id, or, where that is one of the gate's own agents' names, one like it.
+ */
+export const nameOnGate = (tenant: string): string =>
+  BUILT_IN.includes(tenant) ? `${tenant}-agent` : tenant;
+
 /**
  * What somebody sends Agents Admin to put an agent on a gate, as both sides'
  * READMEs show it: the agent's, where it is read after a deploy, and the gate's,
@@ -8,13 +18,15 @@
  * holds all it would ask for.
  */
 export const registrationMessage = (agent: {
-  /** The agent's tenant id, which is its name on the gate too. */
+  /** Its name on the gate, which people write to call it. */
+  name: string;
+  /** Its tenant id, which its own Worker answers to. */
   tenant: string;
   /** The host its Worker answers on, with a placeholder where nobody knows yet. */
   host: string;
 }): string =>
   [
     `Approve the domain ${agent.host}.`,
-    `Register the agent ${agent.tenant} at https://${agent.host}, with the tenant id ${agent.tenant}, woken when it is mentioned.`,
+    `Register the agent ${agent.name} at https://${agent.host}, with the tenant id ${agent.tenant}, woken when it is mentioned.`,
     "Allow it in #your-channel."
   ].join("\n");

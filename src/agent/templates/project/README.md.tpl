@@ -58,6 +58,10 @@ this Worker's address in place of the one here:
 $REGISTRATION_MESSAGE
 ```
 
+The name after `Register the agent` is what people write to call it, and each agent
+on a gate has its own, so pick another if that one is taken. The tenant id stays
+`$TENANT`, whatever the name.
+
 Type the channel's `#` yourself and pick it from the list: Agents Admin needs the
 link that makes, not the name.
 
