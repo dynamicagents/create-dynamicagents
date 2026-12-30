@@ -299,6 +299,12 @@ export const MODELS = {
   ]
 } as const satisfies Record<string, readonly RecommendedModel[]>;
 
+/**
+ * What makes a gate's avatars when its blueprint names no `avatarModel`:
+ * `@dynamicagents/gates-builtins`' own default, which what this writes only names.
+ */
+export const AVATAR_MODEL = "openai/gpt-image-2.6-flare";
+
 /** Where every catalogue slug comes from: Workers AI's and AI Gateway's, in one list. */
 export const MODELS_URL = "https://developers.cloudflare.com/ai/models/";
 

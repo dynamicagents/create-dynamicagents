@@ -533,9 +533,9 @@ describe("the refusals", () => {
 
 describe("finishByHand", () => {
   it("carries the problem and the two commands that finish it", () => {
-    const text = finishByHand("support", "npm install failed");
+    const text = finishByHand("my support", "npm install failed");
     expect(text).toContain("npm install failed");
-    expect(text).toContain("cd support");
+    expect(text).toContain(`cd ${shellWord("my support")}`);
     expect(text).toContain("npm install");
     expect(text).toContain("npx wrangler types");
   });

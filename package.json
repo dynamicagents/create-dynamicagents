@@ -42,7 +42,7 @@
     "prepack": "npm run build && npm run verify:package",
     "prepublishOnly": "npm run check && npm test && npm run verify:package",
     "prepare": "husky",
-    "schemas": "vitest run --update src/blueprints.spec.ts"
+    "schemas": "vitest run src/blueprints.spec.ts --update"
   },
   "devDependencies": {
     "@cfworker/json-schema": "4.2.0",

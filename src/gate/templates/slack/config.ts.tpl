@@ -16,7 +16,7 @@ import type { GateOptions } from "@dynamicagents/gates-core";
  *   Onboarding's is the place to say how to reach the people who run the agents.
  * - `avatarModel`, optional and Agents Admin's alone, is the text-to-image model it
  *   makes avatars with, and in `input` what else to send it. Left out, that is
- *   OpenAI's `gpt-image-2.6-flare` at medium quality.
+ *   `$AVATAR_MODEL` at medium quality.
  *
  * No model has a credential here: README.md says how they are paid for.
  */

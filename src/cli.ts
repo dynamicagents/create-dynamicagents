@@ -116,12 +116,12 @@ function answered<T>(value: T): Exclude<T, symbol> {
  */
 async function settle<T>(
   reply: Reply<T>,
-  ask: (initial?: string) => Promise<NoInfer<T> | symbol>
+  ask: () => Promise<NoInfer<T> | symbol>
 ): Promise<T> {
   if (reply.kind === "use") return reply.value;
   if (reply.kind === "stop") stop(reply.problem);
   if (reply.problem !== undefined) log.warn(reply.problem);
-  return answered(await ask(reply.initial));
+  return answered(await ask());
 }
 
 intro(say.title(version));
@@ -155,21 +155,19 @@ async function targetAt(named: string): Promise<Target> {
   return { named, dir };
 }
 
-const kind = await settle(
-  replyTo(positionals[0], asKind, { interactive }),
-  () =>
-    select({
-      message: say.question,
-      // Said outright: clack types an option of a union as one or the other.
-      options: KINDS.map(
-        (entry) =>
-          ({
-            value: entry,
-            label: entry.label,
-            hint: entry.hint
-          }) as Option<Kind>
-      )
-    })
+const kind = await settle(replyTo(positionals[0], asKind, interactive), () =>
+  select({
+    message: say.question,
+    // Said outright: clack types an option of a union as one or the other.
+    options: KINDS.map(
+      (entry) =>
+        ({
+          value: entry,
+          label: entry.label,
+          hint: entry.hint
+        }) as Option<Kind>
+    )
+  })
 );
 
 if (!kind.ready) {
@@ -189,7 +187,7 @@ const namedDir = flags.dir ?? positionals[2];
 const judgedDir = namedDir === undefined ? undefined : await targetAt(namedDir);
 
 const { value: on } = await settle(
-  replyTo(positionals[1], asOffer(kind), { interactive }),
+  replyTo(positionals[1], asOffer(kind), interactive),
   () =>
     select({
       message: kind.runsOn.question,

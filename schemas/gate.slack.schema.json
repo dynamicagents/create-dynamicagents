@@ -87,7 +87,7 @@
               "type": "string"
             },
             "avatarModel": {
-              "description": "What it makes agents' avatars with. Left out, OpenAI's `gpt-image-2.6-flare` at medium quality.",
+              "description": "What it makes agents' avatars with. Left out, `openai/gpt-image-2.6-flare` at medium quality.",
               "type": "object",
               "properties": {
                 "id": {

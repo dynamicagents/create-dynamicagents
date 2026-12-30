@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -10,7 +10,6 @@ import { blueprintFor } from "./agent/fixtures";
 import type { Harness } from "./agent/spec";
 import { blueprintFor as gateBlueprint } from "./gate/fixtures";
 import { READY } from "./cli/kinds";
-import { needsShell } from "./cli/install";
 import * as say from "./cli/messages";
 
 /**
@@ -55,53 +54,14 @@ const { version } = JSON.parse(
 /** An escape sequence, which is the one thing `--help` must not carry. */
 const ESCAPE = String.fromCharCode(27);
 
-/**
- * The newest thing the build reads, so that a `dist/` behind it is rebuilt.
- *
- * `scripts/build.mjs` is one of them: it *is* the build, and esbuild reads
- * `tsconfig.json` and the `engines` in `package.json` on the way through.
- */
-function newestInput(): number {
-  const inputs = [
-    path.join(ROOT, "package.json"),
-    path.join(ROOT, "tsconfig.json"),
-    path.join(ROOT, "scripts", "build.mjs")
-  ];
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      // A spec is not built, so editing one is not a reason to build. A `.tpl`
-      // is: a `templates/` folder holds every generated file as text that
-      // esbuild compiles in, so editing one changes the bin without touching a
-      // single `.ts` — and `soul.spec.ts.tpl` is a *generated* project's spec,
-      // not one of ours, which is why the `.tpl` test comes first.
-      else if (entry.name.endsWith(".tpl")) inputs.push(full);
-      else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".spec.ts")) {
-        inputs.push(full);
-      }
-    }
-  };
-  walk(path.join(ROOT, "src"));
-  return Math.max(...inputs.map((file) => statSync(file).mtimeMs));
-}
-
 /** Where every run below is spawned, so no case can touch the repository. */
 let workspace: string;
 
 beforeAll(async () => {
   workspace = await mkdtemp(path.join(tmpdir(), "create-dynamicagents-"));
-  // `npm test` does not build, and this spec is about the build — so it builds
-  // when `dist/` is missing or older than what it is built from, and costs
-  // nothing when it is not. In CI `npm run check` has already built by here.
-  if (existsSync(BIN) && statSync(BIN).mtimeMs >= newestInput()) return;
-  await exec("npm", ["run", "build"], {
-    cwd: ROOT,
-    // The one platform rule this repository has, reused rather than copied: npm
-    // is a batch script on Windows and will not spawn without a shell.
-    shell: needsShell(process.platform)
-  });
-}, 300_000);
+  // Always, rather than when `dist/` looks stale: it is one esbuild call.
+  await exec(process.execPath, [path.join(ROOT, "scripts", "build.mjs")]);
+}, 60_000);
 
 afterAll(async () => {
   await rm(workspace, { recursive: true, force: true });

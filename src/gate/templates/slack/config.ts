@@ -8,7 +8,7 @@ import {
   stringProp,
   templateLiteral
 } from "@/shared/templates/text";
-import { MODELS_URL, MODEL_FAMILIES } from "@/train";
+import { AVATAR_MODEL, MODELS_URL, MODEL_FAMILIES } from "@/train";
 import source from "./config.ts.tpl";
 
 type Builtins = GateSpec["builtins"];
@@ -81,6 +81,7 @@ export function configTs(spec: GateSpec): string {
     tokens: {
       MODEL_FAMILIES: oneOf(MODEL_FAMILIES.codex),
       MODELS_URL,
+      AVATAR_MODEL,
       BUILTINS: [
         expandedProp(
           "admin",

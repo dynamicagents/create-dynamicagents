@@ -2,19 +2,17 @@ import { hostOf, onWorkersDev } from "@/gate/address";
 import type { GateSpec } from "@/gate/spec";
 import { registrationMessage } from "@/shared/templates/registration";
 import { render } from "@/shared/templates/render";
-import { markdownText, mdTable } from "@/shared/templates/text";
+import { markdownText } from "@/shared/templates/text";
+import { AVATAR_MODEL } from "@/train";
 import agentsSource from "./AGENTS.md.tpl";
 import readmeSource from "./README.md.tpl";
-
-/** What makes avatars when the blueprint names no `avatarModel`. */
-const DEFAULT_AVATAR_MODEL = "openai/gpt-image-2.6-flare";
 
 /** The models a gate pays for, as a sentence names them, each once. */
 function modelsOf({ builtins: { admin, onboarding } }: GateSpec): string {
   const chat = [...new Set([admin.model.id, onboarding.model.id])]
     .map((id) => `\`${id}\``)
     .join(" and ");
-  return `${chat} for its agents, and \`${admin.avatarModel?.id ?? DEFAULT_AVATAR_MODEL}\` for avatars`;
+  return `${chat} for its agents, and \`${admin.avatarModel?.id ?? AVATAR_MODEL}\` for avatars`;
 }
 
 /** `README.md`: from the Slack app to the first message, and what comes after. */
@@ -48,69 +46,11 @@ export function readmeMd(spec: GateSpec): string {
       MOVE_ROUTE: workersDev
         ? "put these two in place of `workers_dev`"
         : "the pattern in `routes` to its host",
-      MODELS: modelsOf(spec),
-      FILES_TABLE: mdTable(
-        ["file", "what it decides"],
-        [
-          [
-            "[`src/config.ts`](src/config.ts)",
-            "Its two agents' models, what is added to their souls, and how long tasks and questions wait."
-          ],
-          [
-            "[`wrangler.jsonc`](wrangler.jsonc)",
-            "Its address, its workspace and its admin channel."
-          ],
-          [
-            "[`slack-app-manifest.json`](slack-app-manifest.json)",
-            "The Slack app: its name, its permissions, its events and its two URLs."
-          ]
-        ]
-      )
+      MODELS: modelsOf(spec)
     }
   });
 }
 
 /** `AGENTS.md`: how to work in a generated gate. */
 export const agentsMd = ({ name }: GateSpec): string =>
-  render(agentsSource, {
-    tokens: {
-      NAME: name,
-      WHERE_TABLE: mdTable(
-        ["You are changing…", "It goes in"],
-        [
-          [
-            "a built-in agent's model, or what is added to its soul",
-            "`BUILTINS` in `src/config.ts`"
-          ],
-          [
-            "how long a task or a question waits, and what one session covers",
-            "`GATE_POLICY` in `src/config.ts`"
-          ],
-          [
-            "the address, the workspace, the admin channel",
-            "`vars` in `wrangler.jsonc`"
-          ],
-          [
-            "the Slack app's name, permissions or events",
-            "`slack-app-manifest.json`, and the app's settings"
-          ],
-          [
-            "which agents there are, and where",
-            "nothing here: tell Agents Admin, in Slack"
-          ],
-          [
-            "how the gate routes, waits, stops or asks",
-            "**`@dynamicagents/gates-core`**, not here"
-          ],
-          [
-            "how a message or a form looks in Slack",
-            "**`@dynamicagents/gates-adapters`**, not here"
-          ],
-          [
-            "what Agents Admin or onboarding can do",
-            "**`@dynamicagents/gates-builtins`**, not here"
-          ]
-        ]
-      )
-    }
-  });
+  render(agentsSource, { tokens: { NAME: name } });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asKind, asOffer, replyTo, whyNot, type Judged } from "./answers";
+import { asKind, asOffer, replyTo, type Judged } from "./answers";
 import { READY } from "./kinds";
 import { noTerminal } from "./messages";
 
@@ -46,37 +46,23 @@ describe("the judges", () => {
   });
 });
 
-describe("whyNot", () => {
-  it("is the judge, as a prompt's validate", () => {
-    const validate = whyNot(asHarness);
-    expect(validate("think")).toBeUndefined();
-    expect(validate("generic")).toBe(problemIn(asHarness("generic")));
-  });
-
-  it("treats nothing typed as nothing given", () => {
-    // Which is what clack hands a validator for an untouched prompt.
-    expect(whyNot(asHarness)(undefined)).toBe(problemIn(asHarness("")));
-  });
-});
-
 describe("replyTo", () => {
   it("uses a value that will do, and asks nothing", () => {
-    expect(replyTo("think", asHarness, { interactive: true })).toMatchObject({
+    expect(replyTo("think", asHarness, true)).toMatchObject({
       kind: "use",
       value: { value: "think" }
     });
   });
 
   it("asks again for a value that will not do, in the prompt's own words", () => {
-    expect(replyTo("generic", asHarness, { interactive: true })).toEqual({
+    expect(replyTo("generic", asHarness, true)).toEqual({
       kind: "ask",
-      problem: whyNot(asHarness)("generic"),
-      initial: "generic"
+      problem: problemIn(asHarness("generic"))
     });
   });
 
   it("stops on that same value where there is no terminal", () => {
-    const reply = replyTo("generic", asHarness, { interactive: false });
+    const reply = replyTo("generic", asHarness, false);
     expect(reply).toEqual({
       kind: "stop",
       problem: problemIn(asHarness("generic"))
@@ -84,13 +70,13 @@ describe("replyTo", () => {
   });
 
   it("asks where nothing was given and somebody can be asked", () => {
-    expect(replyTo(undefined, asHarness, { interactive: true })).toEqual({
+    expect(replyTo(undefined, asHarness, true)).toEqual({
       kind: "ask"
     });
   });
 
   it("stops where nothing was given and nobody can be asked", () => {
-    expect(replyTo(undefined, asHarness, { interactive: false })).toEqual({
+    expect(replyTo(undefined, asHarness, false)).toEqual({
       kind: "stop",
       problem: noTerminal()
     });

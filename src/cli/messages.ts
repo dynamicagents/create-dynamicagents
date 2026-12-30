@@ -539,7 +539,7 @@ export const finishByHand = (dir: string, problem: string): string =>
     "",
     `The project is written. Finish it with:`,
     "",
-    `  cd ${dir}`,
+    `  cd ${shellWord(dir)}`,
     "  npm install",
     "  npx wrangler types"
   ].join("\n");

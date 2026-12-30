@@ -20,7 +20,7 @@ import {
 import type { Adapter } from "@/gate/spec";
 import { ONE_LINE, authored, authoredAs } from "@/shared/blueprint/fields";
 import { GATEWAY_MODEL } from "@/shared/blueprint/model";
-import { MODELS_URL } from "@/train";
+import { AVATAR_MODEL as DEFAULT_AVATAR_MODEL, MODELS_URL } from "@/train";
 
 const NAME = authoredAs("the gate's name", validateGateName).meta({
   description: `The Worker's name and the directory's, like \`acme-gate\`: lowercase words joined by single dashes, ${GATE_NAME_MIN} to ${GATE_NAME_MAX} characters. Every Workflow's name starts with it, and Cloudflare keeps those per account, so no two gates of one account share it.`,
@@ -118,8 +118,7 @@ const AVATAR_MODEL = z
   })
   .optional()
   .meta({
-    description:
-      "What it makes agents' avatars with. Left out, OpenAI's `gpt-image-2.6-flare` at medium quality."
+    description: `What it makes agents' avatars with. Left out, \`${DEFAULT_AVATAR_MODEL}\` at medium quality.`
   });
 
 const BUILTINS = z

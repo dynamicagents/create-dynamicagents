@@ -65,8 +65,7 @@ sets the rules:
   One spec is the exception, and has to be: `src/cli.spec.ts` spawns
   `dist/cli.js` and asserts exit codes and what reaches stdout, because an exit
   code and a stream are what it is about and no pure function has either. It
-  builds when `dist/` is missing or older than `src/`, so `npm test` alone still
-  works. Everything else stays under the rule — a spec that wants a process to
+  builds `dist/` first, so `npm test` alone still works. Everything else stays under the rule — a spec that wants a process to
   tell it about a _string_ is a spec in the wrong place.
 
 ---
@@ -336,11 +335,9 @@ node dist/cli.js           # after a build, what a user sees
 ```
 
 `npm test` alone will not catch a type error; vitest transpiles specs without
-typechecking them. It does build, though, when `src/cli.spec.ts` finds `dist/`
-missing or behind `src/` — that spec runs the real bin, so there is nothing for
-it to assert against otherwise. What it runs is `scripts/build.mjs` and nothing
-else: one esbuild call, about 50 ms, writing `dist/cli.js` and the
-`build-meta.json` beside it that the gate reads.
+typechecking them. It does build, though: `src/cli.spec.ts` runs the real bin, so
+it runs `scripts/build.mjs` first, one esbuild call of about 50 ms that writes
+`dist/cli.js` and the `build-meta.json` beside it that the gate reads.
 
 None of those installs anything, so none of them proves a generated project
 works. That is the three steps a user takes, and worth running after a change to
