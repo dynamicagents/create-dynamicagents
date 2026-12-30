@@ -5,7 +5,7 @@ import { names } from "./names";
 import { isCli, type AgentSpec } from "./spec";
 import { CLI_KINDS } from "./templates/cli/kinds";
 import { jsonAt } from "@/shared/testing/project";
-import { CLI_VERSIONS, COMPATIBILITY_DATE } from "@/train";
+import { CLI_VERSIONS } from "@/train";
 
 /**
  * `wrangler.jsonc`, parsed and read for what it says: the one generated file
@@ -15,8 +15,6 @@ import { CLI_VERSIONS, COMPATIBILITY_DATE } from "@/train";
 
 interface Wrangler {
   name: string;
-  main: string;
-  compatibility_date: string;
   build?: { command: string };
   limits?: { cpu_ms: number };
   workers_dev: boolean;
@@ -32,7 +30,6 @@ interface Wrangler {
   r2_buckets?: { binding: string; bucket_name: string }[];
   durable_objects: { bindings: { class_name: string; name: string }[] };
   artifacts: { binding: string; namespace: string }[];
-  migrations: { tag: string; new_sqlite_classes: string[] }[];
   workflows: { name: string; binding: string; class_name: string }[];
   secrets: { required: string[] };
 }
@@ -45,18 +42,6 @@ describe.each(variants())("$label", ({ spec }) => {
   const n = names(spec.tenant);
   const cli = isCli(spec.harness);
 
-  it("is named for the tenant, and points at the Worker entry", () => {
-    expect(wrangler.name).toBe(spec.tenant);
-    expect(wrangler.main).toBe("src/index.ts");
-  });
-
-  it("declares the compatibility date this CLI pins", () => {
-    // Against `src/train.ts` itself, not against the fixture that generated
-    // the file. `nodejs_compat` is the date's business: workerd turns it on by
-    // default from 2026-08-04, which every date this CLI pins is past.
-    expect(wrangler.compatibility_date).toBe(COMPATIBILITY_DATE);
-  });
-
   it("serves one origin to start on", () => {
     expect(wrangler.workers_dev).toBe(true);
   });
@@ -68,19 +53,6 @@ describe.each(variants())("$label", ({ spec }) => {
     ).toEqual([n.hostClass, n.agentClass, ...(cli ? [n.sessionBinding] : [])]);
     expect(wrangler.artifacts).toEqual([
       { binding: "ARTIFACTS", namespace: spec.tenant }
-    ]);
-  });
-
-  it("creates its Durable Objects in one first tag", () => {
-    expect(wrangler.migrations).toEqual([
-      {
-        tag: "v1",
-        new_sqlite_classes: [
-          n.hostClass,
-          n.agentClass,
-          ...(cli ? [n.sessionClass] : [])
-        ]
-      }
     ]);
   });
 
@@ -109,12 +81,6 @@ describe.each(variants())("$label", ({ spec }) => {
     expect(wrangler.browser !== undefined).toBe(browser);
     expect(wrangler.worker_loaders !== undefined).toBe(browser);
     if (browser) expect(wrangler.browser?.remote).toBe(true);
-  });
-
-  it("reaches its models through the account, even in development", () => {
-    // The `AI` binding has no local mode, so `wrangler dev` without `remote`
-    // would answer every turn with an error.
-    expect(wrangler.ai).toEqual({ binding: "AI", remote: true });
   });
 
   it("gives a CLI agent its container, its build and its bucket", () => {

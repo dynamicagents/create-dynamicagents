@@ -145,11 +145,11 @@ file's path, and everything else is in the file. Each kind's
 `blueprint/schema.ts` declares it once, per harness or adapter, in zod, and
 three readers take it from there: `z.toJSONSchema()` writes the published
 `schemas/*.schema.json` that a blueprint's `$schema` names (`npm run schemas`,
-held current by `schema.spec.ts`), `blueprint/starter.ts` prints each field's
-description as its comment in the starter, and `blueprint/read.ts` validates
-with it. The last two say what is that kind's and leave the work to their
-namesakes in `src/shared/blueprint/`, where the fields any blueprint is made of
-are too. A rule a JSON Schema can state reaches the schema file, through a check
+held current by `src/blueprints.spec.ts`, with what else is true of any kind's),
+`blueprint/starter.ts` prints each field's description as its comment in the
+starter, and `blueprint/read.ts` validates with it. The last two say what is
+that kind's and leave the work to their namesakes in `src/shared/blueprint/`,
+where the fields any blueprint is made of are too. A rule a JSON Schema can state reaches the schema file, through a check
 or through `.meta()` from the constant the refinement reads; what only a
 refinement can say, a relation between fields, is the validator's alone, and a
 skill is checked once it is fetched, so an editor shows less than `--dry-run`

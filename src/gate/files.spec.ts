@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contentsAt as at, jsonAt } from "@/shared/testing/project";
-import { COMPATIBILITY_DATE, GATES, RUNTIME, TRAIN } from "@/train";
+import { GATES, RUNTIME, TRAIN } from "@/train";
 import { hostOf, onWorkersDev } from "./address";
 import { projectFiles } from "./files";
 import { specs, variants } from "./fixtures";
@@ -16,17 +16,11 @@ interface Bound {
 }
 
 interface Wrangler {
-  name: string;
-  main: string;
-  compatibility_date: string;
   workers_dev: boolean;
   routes?: { pattern: string; custom_domain: boolean }[];
   vars: Record<string, string>;
   secrets: { required: string[] };
-  ai: { binding: string; remote: boolean };
-  artifacts: { binding: string; namespace: string }[];
   durable_objects: { bindings: (Bound & { name: string })[] };
-  migrations: { tag: string; new_sqlite_classes: string[] }[];
   triggers: { crons: string[] };
   workflows: (Bound & { name: string; binding: string })[];
 }
@@ -72,15 +66,6 @@ describe.each(variants())("$label", ({ spec }) => {
     ]);
   });
 
-  it("is named for the gate, and points at the Worker entry", () => {
-    expect(wrangler.name).toBe(spec.name);
-    expect(wrangler.main).toBe("src/index.ts");
-    expect(wrangler.compatibility_date).toBe(COMPATIBILITY_DATE);
-    expect(jsonAt<{ name: string }>(files, "package.json").name).toBe(
-      spec.name
-    );
-  });
-
   it("answers on its one address, and on nothing else", () => {
     expect(wrangler.vars.PUBLIC_ORIGIN).toBe(spec.address);
     if (onWorkersDev(spec.address)) {
@@ -99,21 +84,10 @@ describe.each(variants())("$label", ({ spec }) => {
     expect(wrangler.vars.ADMIN_CHANNEL_ID).toBe(spec.slack.adminChannelId);
   });
 
-  it("exports every class its config binds, and creates each object once", () => {
-    // Cloudflare finds a class by its name among the entry's exports, and says
-    // it is missing only at deploy.
+  it("exports each session, which nothing binds", () => {
     const objects = wrangler.durable_objects.bindings.map(
       (binding) => binding.class_name
     );
-    const workflows = wrangler.workflows.map((entry) => entry.class_name);
-    for (const className of [...objects, ...workflows]) {
-      expect(index, className).toMatch(
-        new RegExp(String.raw`export \{[^}]*\b${className}\b[^}]*\}`)
-      );
-    }
-    expect(wrangler.migrations).toEqual([
-      { tag: "v1", new_sqlite_classes: objects }
-    ]);
     // A session lives inside its identity: exported, never bound.
     for (const session of ["AdminSession", "OnboardingSession"]) {
       expect(index).toContain(session);
@@ -138,26 +112,6 @@ describe.each(variants())("$label", ({ spec }) => {
       }))
     );
     expect(wrangler.triggers.crons).toEqual(["0 * * * *"]);
-  });
-
-  it("binds what its own agents need", () => {
-    expect(wrangler.ai).toEqual({ binding: "AI", remote: true });
-    expect(wrangler.artifacts).toEqual([
-      { binding: "ARTIFACTS", namespace: spec.name }
-    ]);
-  });
-
-  it("asks for the secrets its example names, with a default for its tests", () => {
-    const example = at(files, ".env.example");
-    for (const secret of wrangler.secrets.required) {
-      expect(example, secret).toMatch(new RegExp(`^${secret}=$`, "m"));
-      expect(at(files, "vitest.config.ts"), secret).toContain(
-        `process.env.${secret} ??=`
-      );
-    }
-    expect(example.match(/^[A-Z0-9_]+=$/gm)).toHaveLength(
-      wrangler.secrets.required.length
-    );
   });
 
   it("prints a key for each secret that is one", () => {

@@ -122,25 +122,11 @@ describe.each(variants())("$label", ({ spec }) => {
     expect(n.dir).toBe(`src/agents/${spec.tenant}`);
   });
 
-  it("binds every Durable Object it exports, and creates it in the first tag", () => {
-    const wrangler = at(files, "wrangler.jsonc");
-    const index = at(files, "src/index.ts");
-    const bound = [n.hostClass, n.agentClass, ...(cli ? [n.sessionClass] : [])];
-    const migration = wrangler.slice(
-      wrangler.indexOf('"migrations"'),
-      wrangler.indexOf('"workflows"')
-    );
-    for (const className of bound) {
-      expect(index, className).toContain(`export { ${className} }`);
-      expect(wrangler, className).toContain(`"class_name": "${className}"`);
-      expect(migration, className).toContain(`"${className}"`);
-    }
-    // A `think` session is a facet: exported, never bound or migrated.
-    expect(index).toContain(`export { ${n.sessionClass} }`);
-    if (!cli) {
-      expect(wrangler).not.toContain(`"class_name": "${n.sessionClass}"`);
-      expect(migration).not.toContain(n.sessionClass);
-    }
+  it("exports its session, which only a CLI agent binds", () => {
+    // On `think` a session is a facet of the agent: exported, and nothing more.
+    const { sessionClass } = n;
+    expect(at(files, "src/index.ts")).toContain(`export { ${sessionClass} }`);
+    expect(at(files, "wrangler.jsonc").includes(`"${sessionClass}"`)).toBe(cli);
   });
 
   it("runs every task on core's one workflow, named for this Worker", () => {

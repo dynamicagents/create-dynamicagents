@@ -6,6 +6,7 @@ import { projectFiles as gateFiles } from "@/gate/files";
 import { variants as gates } from "@/gate/fixtures";
 import { GATE_NAME_MAX } from "@/gate/names";
 import { contentsAt, jsonAt } from "@/shared/testing/project";
+import { COMPATIBILITY_DATE } from "@/train";
 
 /**
  * What every project this CLI writes has to hold, whatever its kind.
@@ -20,10 +21,19 @@ interface Wrangler {
   name: string;
   compatibility_flags: string[];
   preview_urls: boolean;
-  workflows: { name: string }[];
+  main: string;
+  compatibility_date: string;
+  ai: unknown;
+  artifacts: unknown;
+  secrets: { required: string[] };
+  durable_objects: { bindings: { class_name: string }[] };
+  migrations: unknown;
+  workflows: { name: string; class_name: string }[];
 }
 
 interface Manifest {
+  name: string;
+  scripts: { check: string };
   dependencies: Record<string, string>;
   devDependencies: Record<string, string>;
 }
@@ -31,16 +41,80 @@ interface Manifest {
 const PROJECTS = [
   ...agents().map(({ label, spec }) => ({
     label: `agent ${label}`,
+    name: spec.tenant,
     files: agentFiles(spec)
   })),
   ...gates().map(({ label, spec }) => ({
     label: `gate ${label}`,
+    name: spec.name,
     files: gateFiles(spec)
   }))
 ];
 
-describe.each(PROJECTS)("$label", ({ files }) => {
+describe.each(PROJECTS)("$label", ({ files, name }) => {
   const wrangler = jsonAt<Wrangler>(files, "wrangler.jsonc");
+  const manifest = jsonAt<Manifest>(files, "package.json");
+
+  it("has one name, and starts at its entry on the pinned date", () => {
+    expect(wrangler).toMatchObject({
+      name,
+      main: "src/index.ts",
+      compatibility_date: COMPATIBILITY_DATE
+    });
+    expect(manifest.name).toBe(name);
+  });
+
+  it("reaches its models and its documents through the account", () => {
+    // The `AI` binding has no local mode, so without `remote` every turn under
+    // `wrangler dev` would be an error.
+    expect(wrangler.ai).toEqual({ binding: "AI", remote: true });
+    expect(wrangler.artifacts).toEqual([
+      { binding: "ARTIFACTS", namespace: name }
+    ]);
+  });
+
+  it("exports every class it binds, and creates each object once", () => {
+    // Cloudflare finds a class by its name among the entry's exports, and says
+    // it is missing only at deploy.
+    const objects = wrangler.durable_objects.bindings.map(
+      (binding) => binding.class_name
+    );
+    const workflows = wrangler.workflows.map((entry) => entry.class_name);
+    for (const className of [...objects, ...workflows]) {
+      expect(contentsAt(files, "src/index.ts"), className).toMatch(
+        new RegExp(String.raw`export \{[^}]*\b${className}\b[^}]*\}`)
+      );
+    }
+    expect(wrangler.migrations).toEqual([
+      { tag: "v1", new_sqlite_classes: objects }
+    ]);
+  });
+
+  it("asks for the secrets its example names, with a default for its tests", () => {
+    const example = contentsAt(files, ".env.example");
+    for (const secret of wrangler.secrets.required) {
+      expect(example, secret).toMatch(new RegExp(`^${secret}=$`, "m"));
+      expect(contentsAt(files, "vitest.config.ts"), secret).toContain(
+        `process.env.${secret} ??=`
+      );
+    }
+    expect(example.match(/^[A-Z0-9_]+=$/gm)).toHaveLength(
+      wrangler.secrets.required.length
+    );
+  });
+
+  it("checks its types first, then its format, its lint and its specs", () => {
+    const steps = manifest.scripts.check.split(" && ");
+    expect(steps[0]).toBe("wrangler types --check");
+    expect(steps).toEqual(
+      expect.arrayContaining([
+        "prettier --check .",
+        "eslint .",
+        "tsc",
+        "tsc -p test/tsconfig.json"
+      ])
+    );
+  });
 
   it("can reach a Worker of its own account on workers.dev", () => {
     // Without the flag Cloudflare answers such a call with a 404 (error 1042),
@@ -102,7 +176,6 @@ describe.each(PROJECTS)("$label", ({ files }) => {
   it("keeps both dependency maps sorted, as npm would", () => {
     // npm rewrites an unsorted map on the first install, so an unsorted one
     // here is a diff in the user's first commit that they did not make.
-    const manifest = jsonAt<Manifest>(files, "package.json");
     for (const key of ["dependencies", "devDependencies"] as const) {
       const keys = Object.keys(manifest[key]);
       expect(keys, key).toEqual([...keys].sort((a, b) => a.localeCompare(b)));

@@ -17,10 +17,9 @@ import {
   GATE_NAME_RE,
   validateGateName
 } from "@/gate/names";
-import { ADAPTERS, type Adapter } from "@/gate/spec";
+import type { Adapter } from "@/gate/spec";
 import { ONE_LINE, authored, authoredAs } from "@/shared/blueprint/fields";
 import { GATEWAY_MODEL } from "@/shared/blueprint/model";
-import { schemaFile } from "@/shared/blueprint/starter";
 import { MODELS_URL } from "@/train";
 
 const NAME = authoredAs("the gate's name", validateGateName).meta({
@@ -195,9 +194,3 @@ export type GateBlueprint = z.infer<ReturnType<typeof gateSchema>>;
 /** The JSON Schema a blueprint for `adapter` is checked against in an editor. */
 export const jsonSchemaOf = (adapter: Adapter): Record<string, unknown> =>
   z.toJSONSchema(gateSchema(adapter)) as Record<string, unknown>;
-
-/** Every published schema, by the file name it ships under. */
-export const SCHEMA_FILES = ADAPTERS.map((adapter) => ({
-  adapter,
-  file: schemaFile("gate", adapter)
-}));
