@@ -126,7 +126,7 @@ Pick a moment when no agent is working, since a task under way can't report back
    "routes": [{ "pattern": "gate.example.com", "custom_domain": true }],
    ```
 
-3. Run `npm run check` and `npm run deploy`.
+3. Run `npm run format`, `npm run check` and `npm run deploy`.
 4. In the Slack app's settings, change the host of both request URLs, under **Event
    Subscriptions** and **Interactivity & Shortcuts**, and save each. Change them in
    `slack-app-manifest.json` too.
