@@ -161,11 +161,11 @@ for in the same way.
 
 ## The files you will actually edit
 
-| file                                                 | what it decides                                                                              |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| [`src/config.ts`](src/config.ts)                     | Its two agents' models, what is added to their souls, and how long tasks and questions wait. |
-| [`wrangler.jsonc`](wrangler.jsonc)                   | Its address, its workspace and its admin channel.                                            |
-| [`slack-app-manifest.json`](slack-app-manifest.json) | The Slack app: its name, its permissions, its events and its two URLs.                       |
+| file                                                 | what it decides                                                        |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`src/config.ts`](src/config.ts)                     | Its two agents' models, and what is added to their souls.              |
+| [`wrangler.jsonc`](wrangler.jsonc)                   | Its address, its workspace and its admin channel.                      |
+| [`slack-app-manifest.json`](slack-app-manifest.json) | The Slack app: its name, its permissions, its events and its two URLs. |
 
 [`AGENTS.md`](AGENTS.md) is the rest: where everything goes, and the few things that
 are easy to get wrong.

@@ -39,7 +39,7 @@ export const TRAIN = {
  * them, and a gate lists none.
  */
 export const GATES = {
-  core: ">=0.1.5 <0.2.0",
+  core: ">=0.1.6 <0.2.0",
   adapters: ">=0.2.1 <0.3.0",
   builtins: ">=0.1.0 <0.2.0"
 } as const;
