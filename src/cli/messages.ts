@@ -22,33 +22,12 @@ export interface Creates {
   on: string;
 }
 
-/** What each kind runs on, in the words of a sentence. */
-const RUNS_ON: Record<
-  BlueprintKind,
-  { heading: string; question: string; oneOf: string }
-> = {
-  agent: {
-    heading: "Harnesses, for an agent",
-    question: "Which harness should it run on?",
-    oneOf: "a harness an agent runs on"
-  },
-  gate: {
-    heading: "Adapters, for a gate",
-    question: "Which adapter should it have?",
-    oneOf: "an adapter a gate has"
-  }
-};
-
 export const WEBSITE = "https://dynamicagents.dev";
 
 export const title = (version: string): string =>
   `Dynamic Agents · create-dynamicagents v${version}`;
 
 export const question = "What would you like to build?";
-
-/** The second question, once the kind is answered. */
-export const whichOffer = (kind: BlueprintKind): string =>
-  RUNS_ON[kind].question;
 
 export const workInProgress = (kind: PlannedKind): string =>
   `${kind.label} scaffolding is a work in progress. Follow updates at ${WEBSITE}`;
@@ -139,7 +118,7 @@ const offered = (offers: readonly Offer[]): string => {
 /** What every kind runs on, each list under its heading. */
 const everyOffer = (): string =>
   READY.map((kind) =>
-    [RUNS_ON[kind.value].heading, offered(kind.offers)].join("\n")
+    [kind.runsOn.heading, offered(kind.offers)].join("\n")
   ).join("\n\n");
 
 /**
@@ -248,7 +227,7 @@ export const unknownKind = (arg: string): string =>
 
 export const unknownOffer = (kind: ReadyKind, arg: string): string =>
   [
-    `"${arg}" is not ${RUNS_ON[kind.value].oneOf}. Name one of:`,
+    `"${arg}" is not ${kind.runsOn.oneOf}. Name one of:`,
     "",
     offered(kind.offers)
   ].join("\n");
@@ -259,30 +238,20 @@ export const askBlueprint = "Where is its blueprint?";
 
 export const blueprintPlaceholder = "empty writes a starter here";
 
-/** What a blueprint is, per kind, with room left on the last line. */
-const BLUEPRINT_IS: Record<BlueprintKind, string> = {
-  agent:
-    "A blueprint is a .jsonc file saying what the agent is: its name, its card,\n" +
-    "its soul, its model.",
-  gate:
-    "A blueprint is a .jsonc file saying what the gate is: its name, its address,\n" +
-    "its Slack app."
-};
-
 /**
  * Above the blueprint question, in lines rather than one sentence, because
  * what prints it prefixes each line with clack's guide and wraps nothing.
  */
-export const blueprintHelp = (kind: BlueprintKind): string =>
+export const blueprintHelp = (kind: ReadyKind): string =>
   [
-    `${BLUEPRINT_IS[kind]} Leave this empty and a starter is written here, with`,
+    `${kind.blueprint} Leave this empty and a starter is written here, with`,
     "every field explained, for you or an agent to fill in."
   ].join("\n");
 
 /** The same, in a dry run, which writes nothing: a starter included. */
-export const blueprintHelpDryRun = (kind: BlueprintKind): string =>
+export const blueprintHelpDryRun = (kind: ReadyKind): string =>
   [
-    `${BLUEPRINT_IS[kind]} A dry run writes nothing, so name one for it to check.`,
+    `${kind.blueprint} A dry run writes nothing, so name one for it to check.`,
     "Without `--dry-run`, an empty answer writes a starter to fill in."
   ].join("\n");
 

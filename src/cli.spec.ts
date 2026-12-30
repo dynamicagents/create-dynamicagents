@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { blueprintFor } from "./agent/fixtures";
 import type { Harness } from "./agent/spec";
 import { blueprintFor as gateBlueprint } from "./gate/fixtures";
+import { READY } from "./cli/kinds";
 import { needsShell } from "./cli/install";
 import * as say from "./cli/messages";
 
@@ -442,7 +443,9 @@ describe("--dry-run", () => {
       // A run that named its blueprint was asked nothing, so it is told
       // nothing of what a blueprint is. A line at a time, because clack
       // prefixes every line it prints after the first with its guide.
-      for (const line of say.blueprintHelp("agent").split("\n")) {
+      for (const line of READY.flatMap((kind) => say.blueprintHelp(kind))
+        .join("\n")
+        .split("\n")) {
         expect(run.said, line).not.toContain(line);
       }
       // The promise `--dry-run` makes is about the filesystem, which is the one

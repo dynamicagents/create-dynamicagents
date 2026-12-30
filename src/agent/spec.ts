@@ -8,11 +8,11 @@
  * {@link AgentSpec}.
  */
 
-/** The loop an agent runs in. Its computer follows from it. */
-export type Harness = "think" | "claude-code" | "codex";
-
 /** Every harness, in the order the CLI offers them. */
 export const HARNESSES = ["think", "claude-code", "codex"] as const;
+
+/** The loop an agent runs in. Its computer follows from it. */
+export type Harness = (typeof HARNESSES)[number];
 
 /** A harness whose model runs in a CLI, in a container per session. */
 export type CliHarness = Exclude<Harness, "think">;

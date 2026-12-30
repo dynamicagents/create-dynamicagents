@@ -107,8 +107,13 @@ const gateOn = (adapter: Adapter): Build => ({
 });
 
 /**
- * How a `kind` on `on` is built. `on` is the value of one of that kind's offers
- * (`./kinds.ts`), which are typed as the kind's own.
+ * Each kind's, by what it runs on: the value of one of its offers (`./kinds.ts`),
+ * which are typed as the kind's own.
  */
+const BUILDS: Record<BlueprintKind, (on: string) => Build> = {
+  agent: (on) => agentOn(on as Harness),
+  gate: (on) => gateOn(on as Adapter)
+};
+
 export const buildOf = (kind: BlueprintKind, on: string): Build =>
-  kind === "agent" ? agentOn(on as Harness) : gateOn(on as Adapter);
+  BUILDS[kind](on);

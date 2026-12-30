@@ -5,7 +5,6 @@ import { projectFiles } from "@/agent/files";
 import { specs } from "@/agent/fixtures";
 import { projectFiles as gateFiles } from "@/gate/files";
 import { specs as gates } from "@/gate/fixtures";
-import { KINDS as BLUEPRINT_KINDS } from "@/shared/blueprint/kinds";
 import { OPTIONS } from "./args";
 import { KINDS, READY } from "./kinds";
 import {
@@ -347,9 +346,7 @@ describe("the printed width", () => {
   it("leaves clack's guide room in the help above a prompt", () => {
     const GUIDE = "│  ".length;
     for (const help of [blueprintHelp, blueprintHelpDryRun]) {
-      for (const line of BLUEPRINT_KINDS.flatMap((kind) =>
-        help(kind).split("\n")
-      )) {
+      for (const line of READY.flatMap((kind) => help(kind).split("\n"))) {
         expect(line.length + GUIDE, line).toBeLessThanOrEqual(PRINT_WIDTH);
       }
     }

@@ -192,7 +192,7 @@ const { value: on } = await settle(
   replyTo(positionals[1], asOffer(kind), { interactive }),
   () =>
     select({
-      message: say.whichOffer(kind.value),
+      message: kind.runsOn.question,
       options: kind.offers.map((offer) => ({
         value: offer,
         label: offer.label,
@@ -240,7 +240,7 @@ if (flags["init-blueprint"] !== undefined) {
  * The blueprint's path: the flag, or the question, whose empty answer is the
  * starter. With nobody to ask and no flag, the run says how to get one.
  */
-async function blueprintPath(): Promise<string> {
+const blueprintPath = async (): Promise<string> => {
   if (flags.blueprint !== undefined) return flags.blueprint;
   if (!interactive) stop(say.noBlueprint(creates));
   // Above the prompt rather than inside it, because clack's `text()` has no
@@ -248,11 +248,7 @@ async function blueprintPath(): Promise<string> {
   // A dry run writes nothing, so its empty answer is refused rather than a
   // starter.
   const dryRun = flags["dry-run"] === true;
-  log.info(
-    dryRun
-      ? say.blueprintHelpDryRun(creates.kind)
-      : say.blueprintHelp(creates.kind)
-  );
+  log.info(dryRun ? say.blueprintHelpDryRun(kind) : say.blueprintHelp(kind));
   const answer = answered(
     await text({
       message: say.askBlueprint,
@@ -267,7 +263,7 @@ async function blueprintPath(): Promise<string> {
   const file = (answer ?? "").trim();
   if (file === "") await writeStarter(".");
   return file;
-}
+};
 
 const blueprintFile = await blueprintPath();
 

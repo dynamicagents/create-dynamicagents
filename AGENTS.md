@@ -105,23 +105,30 @@ The root of `src/agent/` is what something outside reaches for: `spec.ts` and
 `names.ts` are the vocabulary every layer reads, `files.ts` is the project as
 data, and every spec there is a spec on what `projectFiles` returns, which is
 why they sit beside it. Below it, `blueprint/` is what an agent is, as the file
-somebody writes before running the CLI; `offer/` is the harness menu the CLI
-puts in front of somebody, which nothing a template writes reads; and
-`templates/` is what a template _reads_ (`dependencies.ts`, `merge-notes.ts`,
-and the shared `text.ts` and `render.ts`), with
-`templates/agent|think|cli|container|project|test/` the files a template
-_writes_, each one a **pair**: the `.tpl` file holding the text verbatim, and
-the module that binds its variation. `agent/` is what every harness writes,
-`think/` and `cli/` what one does (one `cli/` set for Claude Code and Codex,
-told apart by `cli/kinds.ts`), and `container/` a CLI project's image.
+somebody writes before running the CLI, and `templates/` is what a template
+_reads_ (`dependencies.ts`, `merge-notes.ts`, and the shared `text.ts` and
+`render.ts`), with `templates/agent|think|cli|container|project|test/` the files
+a template _writes_, each one a **pair**: the `.tpl` file holding the text
+verbatim, and the module that binds its variation. `agent/` is what every
+harness writes, `think/` and `cli/` what one does (one `cli/` set for Claude
+Code and Codex, told apart by `cli/kinds.ts`), and `container/` a CLI project's
+image.
 
 `src/gate/` is laid out the same way, and is much smaller, because a gate is a
 thin project: the gate, the adapter and its own two agents are packages, and
 what is written is the entry that installs them, their configuration and the
 guides. `address.ts` is the rule for the one address a gate has. A child of
 `workers.dev` under the account's own name is taken, for a gate as for an agent,
-and `workers.dev` itself is not, for it is nobody's. `templates/slack/` is the
-part that is the adapter's.
+and `workers.dev` itself is not, for it is nobody's. `templates/slack/` is only
+ever Slack's. The guides, the wrangler config, the secrets and the specs beside
+it name Slack too, and what of them another adapter would share is for that
+adapter to show.
+
+A kind, a harness or an adapter is **added to its list and to every table keyed
+by it**: `src/cli/kinds.ts` has what the menu says of each, `src/cli/build.ts`
+what builds a kind, and `src/gate/files.ts` and its `blueprint/schema.ts` what an
+adapter writes and asks. The tables are `Record`s over those lists, so one left
+out fails `npm run check`.
 
 What an agent and a gate need of each other, every project has:
 `global_fetch_strictly_public`, without which two Workers of one account cannot

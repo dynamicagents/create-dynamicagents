@@ -1,6 +1,6 @@
 /** What `npm create dynamicagents` builds. Pure, so the spec needs no process. */
-import { HARNESS_OFFERS } from "@/agent/offer/harnesses";
-import { ADAPTER_OFFERS } from "@/gate/offer/adapters";
+import { HARNESSES, type Harness } from "@/agent/spec";
+import { ADAPTERS, type Adapter } from "@/gate/spec";
 import type { BlueprintKind } from "@/shared/blueprint/kinds";
 
 interface Named {
@@ -22,6 +22,10 @@ export interface ReadyKind extends Named {
   ready: true;
   /** What one can run on, which is the second question. */
   offers: readonly Offer[];
+  /** What it runs on, in the words of a sentence. */
+  runsOn: { heading: string; question: string; oneOf: string };
+  /** What its blueprint is, with room left on the last line. */
+  blueprint: string;
 }
 
 /**
@@ -37,35 +41,77 @@ export interface PlannedKind extends Named {
 
 export type Kind = ReadyKind | PlannedKind;
 
-const GATE: ReadyKind = {
-  value: "gate",
-  label: "Gate",
-  hint: "where people and APIs reach your agents",
-  ready: true,
-  offers: ADAPTER_OFFERS
+const HARNESS: Record<Harness, Named> = {
+  think: {
+    label: "Think",
+    hint: "a Durable Object facet per A2A context, with its own workspace"
+  },
+  "claude-code": {
+    label: "Claude Code",
+    hint: "the CLI in a container per A2A context, through AI Gateway"
+  },
+  codex: {
+    label: "Codex",
+    hint: "the CLI in a container per A2A context, through AI Gateway"
+  }
 };
 
-const LEADER: PlannedKind = {
-  value: "leader",
-  label: "Leader",
-  hint: "creates, edits and evaluates a group of agents",
-  ready: false,
-  about:
-    "A leader is a powerful agent that can create, edit and evaluate a group of agents."
+const ADAPTER: Record<Adapter, Named> = {
+  slack: {
+    label: "Slack",
+    hint: "an app in one Slack workspace, in channels and direct messages"
+  }
 };
 
-const AGENT: ReadyKind = {
-  value: "agent",
-  label: "Agent",
-  hint: "one agent, in a Worker of its own",
-  ready: true,
-  offers: HARNESS_OFFERS
-};
+const offers = <T extends string>(
+  values: readonly T[],
+  named: Record<T, Named>
+): Offer[] => values.map((value) => ({ value, ...named[value] }));
 
-export const KINDS: readonly Kind[] = [GATE, LEADER, AGENT];
+/** In the order the menu lists them. */
+export const KINDS: readonly Kind[] = [
+  {
+    value: "gate",
+    label: "Gate",
+    hint: "where people and APIs reach your agents",
+    ready: true,
+    offers: offers(ADAPTERS, ADAPTER),
+    runsOn: {
+      heading: "Adapters, for a gate",
+      question: "Which adapter should it have?",
+      oneOf: "an adapter a gate has"
+    },
+    blueprint:
+      "A blueprint is a .jsonc file saying what the gate is: its name, its address,\n" +
+      "its Slack app."
+  },
+  {
+    value: "leader",
+    label: "Leader",
+    hint: "creates, edits and evaluates a group of agents",
+    ready: false,
+    about:
+      "A leader is a powerful agent that can create, edit and evaluate a group of agents."
+  },
+  {
+    value: "agent",
+    label: "Agent",
+    hint: "one agent, in a Worker of its own",
+    ready: true,
+    offers: offers(HARNESSES, HARNESS),
+    runsOn: {
+      heading: "Harnesses, for an agent",
+      question: "Which harness should it run on?",
+      oneOf: "a harness an agent runs on"
+    },
+    blueprint:
+      "A blueprint is a .jsonc file saying what the agent is: its name, its card,\n" +
+      "its soul, its model."
+  }
+];
 
 /** The kinds that can be built, which are the ones a blueprint describes. */
-export const READY: readonly ReadyKind[] = [GATE, AGENT];
+export const READY = KINDS.filter((kind) => kind.ready);
 
 /** The kind a command-line argument names, in any case. */
 export const kindOf = (arg: string): Kind | undefined =>

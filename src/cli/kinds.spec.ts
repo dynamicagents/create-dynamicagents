@@ -29,7 +29,6 @@ describe("KINDS", () => {
     expect(READY.map((kind) => kind.value).sort()).toEqual(
       [...BLUEPRINT_KINDS].sort()
     );
-    expect(READY).toEqual(KINDS.filter((kind) => kind.ready));
     for (const kind of READY) {
       expect(kind.offers.length, kind.value).toBeGreaterThan(0);
     }

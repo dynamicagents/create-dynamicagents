@@ -151,10 +151,13 @@ const BUILTINS = z
   })
   .meta({ description: "The two agents every gate on Slack comes with." });
 
-const ADAPTER_NOTE: Record<Adapter, string> = {
-  slack:
-    "Where people reach the gate. `slack`: an app in one Slack workspace, in channels and direct messages."
-};
+/** What a blueprint says of each adapter: the note on it, and its own fields. */
+const BY_ADAPTER = {
+  slack: {
+    note: "Where people reach the gate. `slack`: an app in one Slack workspace, in channels and direct messages.",
+    fields: { slack: SLACK }
+  }
+} satisfies Record<Adapter, { note: string; fields: z.ZodRawShape }>;
 
 /** The blueprint schema for a gate on `adapter`. */
 export const gateSchema = (adapter: Adapter) =>
@@ -167,10 +170,12 @@ export const gateSchema = (adapter: Adapter) =>
       kind: z
         .literal("gate")
         .meta({ description: "What this blueprint creates." }),
-      adapter: z.literal(adapter).meta({ description: ADAPTER_NOTE[adapter] }),
+      adapter: z
+        .literal(adapter)
+        .meta({ description: BY_ADAPTER[adapter].note }),
       name: NAME,
       address: ADDRESS,
-      slack: SLACK,
+      ...BY_ADAPTER[adapter].fields,
       builtins: BUILTINS
     })
     .superRefine(({ name, address }, ctx) => {
