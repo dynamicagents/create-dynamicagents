@@ -354,9 +354,11 @@ per harness and per adapter, the second turning every choice the starter offers
 project depends on installed from its default branch. The train releases in order
 — core, then the harnesses, then plugins and the gates packages, then this
 package — so those tips are the contracts the templates are written against, and
-what a user installs once this publishes. What neither can say is that Slack
-takes the generated manifest, or that a gate and an agent talk on Cloudflare:
-only a deployed gate in a real workspace does.
+what a user installs once this publishes. One gate leg keeps the published
+packages instead, so a template that needs a gates release npm doesn't have yet
+fails there before this ships. What neither can say is that Slack takes the
+generated manifest, or that a gate and an agent talk on Cloudflare: only a
+deployed gate in a real workspace does.
 
 ---
 

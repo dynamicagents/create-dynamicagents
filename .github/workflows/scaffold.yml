@@ -13,6 +13,11 @@ name: Scaffold
 # release of a train it is deliberately ahead of, which is a check nothing could
 # make pass.
 #
+# One gate leg is the exception: `packages: published` keeps what the install
+# took from npm, which is what somebody gets the day this publishes. Where the
+# templates are ahead of a gates package, that leg fails until it is released,
+# and that is the order to go in.
+#
 # Nothing is deployed: `wrangler deploy --dry-run` compiles and bundles the
 # Worker, and builds a CLI agent's container image, and needs no Cloudflare
 # credentials. So this job has no secrets of any kind.
@@ -70,6 +75,7 @@ jobs:
           - kind: gate
             runs_on: slack
             name: acme-gate
+            packages: published
           - kind: gate
             runs_on: slack
             name: slack
@@ -90,7 +96,7 @@ jobs:
       # filled the way a person or an agent would fill it, and the project
       # created from it; the install the CLI runs resolves `src/train.ts`'s pins
       # from the registry, and the step below replaces the ones this repository
-      # moves with.
+      # moves with, but on the leg that checks what is published.
       - name: Scaffold ${{ matrix.kind }} on ${{ matrix.runs_on }}
         env:
           blueprint: ${{ matrix.kind }}.${{ matrix.runs_on }}.blueprint.jsonc
@@ -111,6 +117,7 @@ jobs:
       # that builds, and npm runs it for a git dependency, which is what makes
       # `dist/` exist in the install. The Worker types are regenerated after it.
       - name: On the train's main
+        if: matrix.packages != 'published'
         working-directory: ${{ runner.temp }}/project
         run: |
           set -euo pipefail
