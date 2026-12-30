@@ -20,17 +20,13 @@ import { parseArgs } from "node:util";
  * `{ blueprint?: string; yes?: boolean; … }` rather than a second declaration
  * of the same table that could drift from this one.
  *
- * `--init-blueprint` takes an optional folder, which `parseArgs` has no form
- * for: {@link withInitFolder} gives it the current directory when nothing
- * follows it.
- *
  * `help` and `version` are flags like any other, rather than a scan of `argv`
  * ahead of the parse: `--blueprint --help` is a blueprint named `--help`, and
  * only the parser knows that.
  */
 export const OPTIONS = {
   blueprint: { type: "string" },
-  "init-blueprint": { type: "string" },
+  "init-blueprint": { type: "boolean" },
   dir: { type: "string" },
   yes: { type: "boolean" },
   "dry-run": { type: "boolean" },
@@ -38,29 +34,9 @@ export const OPTIONS = {
   version: { type: "boolean", short: "v" }
 } as const;
 
-/**
- * The arguments with `--init-blueprint`'s folder filled in where it was left
- * out: `.`, the current directory, when the flag ends the line or another flag
- * follows it. `--init-blueprint=<dir>` and `--init-blueprint <dir>` keep theirs.
- */
-export function withInitFolder(args: readonly string[]): string[] {
-  const out: string[] = [];
-  args.forEach((arg, i) => {
-    out.push(arg);
-    const next = args[i + 1];
-    if (
-      arg === "--init-blueprint" &&
-      (next === undefined || next.startsWith("-"))
-    ) {
-      out.push(".");
-    }
-  });
-  return out;
-}
-
 const parse = (args: readonly string[]) =>
   parseArgs({
-    args: withInitFolder(args),
+    args: [...args],
     allowPositionals: true,
     options: OPTIONS
   });
@@ -95,7 +71,7 @@ export type Read =
  */
 function unknownIn(args: readonly string[]): string[] {
   const { tokens } = parseArgs({
-    args: withInitFolder(args),
+    args: [...args],
     allowPositionals: true,
     strict: false,
     tokens: true,
@@ -134,10 +110,10 @@ export function read(args: readonly string[]): Read {
   }
   if (values.help === true) return { want: "help" };
   if (values.version === true) return { want: "version" };
-  if (values["init-blueprint"] !== undefined) {
+  if (values["init-blueprint"] === true) {
     // Refused rather than ignored: each of these says the run should do more
     // than write a starter, and silently doing less is the surprise.
-    const beside = (["blueprint", "dir", "dry-run"] as const)
+    const beside = (["blueprint", "dry-run"] as const)
       .filter((name) => values[name] !== undefined)
       .map((name) => `--${name}`);
     if (beside.length > 0) return { want: "trouble", trouble: { beside } };

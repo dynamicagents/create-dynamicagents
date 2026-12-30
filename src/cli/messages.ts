@@ -72,8 +72,8 @@ export interface Flag {
 export const FLAGS: readonly Flag[] = [
   {
     key: "init-blueprint",
-    spelled: "--init-blueprint [dir]",
-    answers: "write a starter blueprint to fill in, and stop"
+    spelled: "--init-blueprint",
+    answers: "write a starter to fill in, here or in --dir, and stop"
   },
   {
     key: "blueprint",
@@ -517,6 +517,10 @@ export const dryRun = "Nothing was written: this was a dry run.";
 
 export const notEmpty = (named: string): string =>
   `\`${named}\` already has something in it. Name a directory that does not exist yet, or an empty one.`;
+
+/** The same, where what is in it is the blueprint this run creates from. */
+export const holdsBlueprint = (named: string): string =>
+  `\`${named}\` has the blueprint in it, and a project goes in an empty directory. Move the blueprint out, or name another directory with \`--dir\`.`;
 
 /**
  * The target could not be read at all — no permission, or a file somewhere in

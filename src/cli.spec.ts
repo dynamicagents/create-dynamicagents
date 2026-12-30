@@ -243,14 +243,33 @@ describe("--init-blueprint", () => {
     expect(readFileSync(starter, "utf8")).toBe("// mine\n{}\n");
   });
 
-  it("writes into the folder named, making it, under the same name", async () => {
-    const run = await bin("agent", "codex", "--init-blueprint", "blueprints");
+  it.each([
+    ["before the flag", ["named", "--init-blueprint"], "named"],
+    ["after it", ["--init-blueprint", "blueprints"], "blueprints"],
+    ["with --dir", ["--init-blueprint", "--dir", "elsewhere"], "elsewhere"]
+  ])(
+    "writes into a folder named %s, making it, and nowhere else",
+    async (_, args, folder) => {
+      const file = path.join(folder, "agent.codex.blueprint.jsonc");
+      const run = await bin("agent", "codex", ...args);
+      expect(run.status).toBe(0);
+      expect(run.said).toContain(`--blueprint ${file}`);
+      expect(existsSync(path.join(workspace, file))).toBe(true);
+      expect(
+        existsSync(path.join(workspace, "agent.codex.blueprint.jsonc"))
+      ).toBe(false);
+    }
+  );
+
+  it("writes beside what its folder already holds", async () => {
+    const folder = path.join(workspace, "notes");
+    await mkdir(folder);
+    await writeFile(path.join(folder, "notes.md"), "mine\n", "utf8");
+    const run = await bin("agent", "codex", "notes", "--init-blueprint");
     expect(run.status).toBe(0);
-    expect(
-      existsSync(
-        path.join(workspace, "blueprints", "agent.codex.blueprint.jsonc")
-      )
-    ).toBe(true);
+    expect(existsSync(path.join(folder, "agent.codex.blueprint.jsonc"))).toBe(
+      true
+    );
   });
 
   it("reads an empty folder as the current directory", async () => {
@@ -259,6 +278,23 @@ describe("--init-blueprint", () => {
     expect(
       existsSync(path.join(workspace, "agent.codex.blueprint.jsonc"))
     ).toBe(true);
+  });
+
+  it("says so when the project would go in its blueprint's own folder", async () => {
+    // What `agent think demo --init-blueprint` leads to, for an agent called
+    // `demo`: the starter is what makes the project's folder not empty.
+    const file = path.join("demo", "agent.think.blueprint.jsonc");
+    await mkdir(path.join(workspace, "demo"));
+    await writeFile(
+      path.join(workspace, file),
+      JSON.stringify(blueprintFor("think", "demo", false))
+    );
+    for (const named of [[], ["demo"]]) {
+      const run = await bin("agent", "think", ...named, "--blueprint", file);
+      expect(run.status).toBe(1);
+      expect(run.said).toContain(say.holdsBlueprint("demo"));
+    }
+    await rm(path.join(workspace, "demo"), { recursive: true });
   });
 
   it("says why a folder cannot be written to, without a stack", async () => {

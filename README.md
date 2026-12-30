@@ -79,15 +79,15 @@ blueprint's path; leaving the path empty writes a starter in the current directo
 
 The `--` is npm's, not ours: without it, npm keeps the flags for itself.
 
-| flag               | what it answers                                                             |
-| ------------------ | --------------------------------------------------------------------------- |
-| `--init-blueprint` | Write a starter blueprint into a folder, the current one if none, and stop. |
-| `--blueprint`      | The blueprint to create it from.                                            |
-| `--dir`            | Where to write the project. Defaults to the blueprint's name.               |
-| `--yes`            | Do not ask for confirmation.                                                |
-| `--dry-run`        | Check the blueprint, print what would be written, and write nothing.        |
-| `--help`           | Usage, the three steps, and every flag. Also `-h`.                          |
-| `--version`        | The version that would run. Also `-v`.                                      |
+| flag               | what it answers                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------- |
+| `--init-blueprint` | Write a starter blueprint into `--dir`, or the current folder, and stop.                           |
+| `--blueprint`      | The blueprint to create it from.                                                                   |
+| `--dir`            | The folder to write in, or name it third: `agent think support`. Defaults to the blueprint's name. |
+| `--yes`            | Do not ask for confirmation.                                                                       |
+| `--dry-run`        | Check the blueprint, print what would be written, and write nothing.                               |
+| `--help`           | Usage, the three steps, and every flag. Also `-h`.                                                 |
+| `--version`        | The version that would run. Also `-v`.                                                             |
 
 ### Skills
 

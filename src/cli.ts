@@ -142,8 +142,11 @@ interface Target {
  * No question asks for a directory, so one that will not do is a stop rather
  * than a re-prompt — but it is a stop at the point the directory arrived, which
  * for `--dir` and for a third argument is before the first question.
+ *
+ * `blueprint` is the file this run creates from, when it is known: a starter
+ * written into the folder a project is then named for stands in its way.
  */
-async function targetAt(named: string): Promise<Target> {
+async function targetAt(named: string, blueprint?: string): Promise<Target> {
   const dir = path.resolve(process.cwd(), named);
   let blocked: string[];
   try {
@@ -151,7 +154,14 @@ async function targetAt(named: string): Promise<Target> {
   } catch (err) {
     stop(say.cannotRead(named, (err as Error).message));
   }
-  if (blocked.length > 0) stop(say.notEmpty(named));
+  if (blocked.length > 0) {
+    const own =
+      blueprint !== undefined &&
+      blocked.every(
+        (entry) => path.join(dir, entry) === path.resolve(blueprint)
+      );
+    stop(own ? say.holdsBlueprint(named) : say.notEmpty(named));
+  }
   return { named, dir };
 }
 
@@ -184,7 +194,12 @@ if (!kind.ready) {
 // project. Not before the question above it, because a kind that writes nothing
 // yet has nowhere to write it, and a note of its own.
 const namedDir = flags.dir ?? positionals[2];
-const judgedDir = namedDir === undefined ? undefined : await targetAt(namedDir);
+const starting = flags["init-blueprint"] === true;
+// A starter goes beside whatever its folder holds: only a project's is empty.
+const judgedDir =
+  namedDir === undefined || starting
+    ? undefined
+    : await targetAt(namedDir, flags.blueprint);
 
 const { value: on } = await settle(
   replyTo(positionals[1], asOffer(kind), interactive),
@@ -230,9 +245,7 @@ async function writeStarter(dir: string): Promise<never> {
   process.exit(0);
 }
 
-if (flags["init-blueprint"] !== undefined) {
-  await writeStarter(flags["init-blueprint"]);
-}
+if (starting) await writeStarter(namedDir ?? ".");
 
 /**
  * The blueprint's path: the flag, or the question, whose empty answer is the
@@ -297,7 +310,7 @@ const created = await build.create(
 if (!created.ok) stop(say.blueprintProblems(blueprintFile, created.problems));
 const { project } = created;
 
-const target = judgedDir ?? (await targetAt(project.dir));
+const target = judgedDir ?? (await targetAt(project.dir, blueprintFile));
 
 // No `format` here, unlike the note above: the tree and the steps are laid
 // out with indentation that means something, and clack's default keeps it.

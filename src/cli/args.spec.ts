@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OPTIONS, read, withInitFolder, type Flags } from "./args";
+import { OPTIONS, read, type Flags } from "./args";
 
 /**
  * Reading the command line, and the reason it is a module: `src/cli.ts` runs
@@ -74,7 +74,7 @@ describe("read", () => {
     // `--init-blueprint` takes none of the others beside it, so it is read on
     // its own.
     const alone = ["help", "version", "init-blueprint"];
-    expect(run("--init-blueprint", "x").flags["init-blueprint"]).toBe("x");
+    expect(run("--init-blueprint").flags["init-blueprint"]).toBe(true);
     const asked = Object.entries(OPTIONS).filter(
       ([key]) => !alone.includes(key)
     );
@@ -90,31 +90,33 @@ describe("read", () => {
     }
   });
 
-  it("gives --init-blueprint the current directory when it names none", () => {
-    // `parseArgs` has no optional value: `withInitFolder` supplies `.` when
-    // the flag ends the line or another flag follows it.
-    expect(
-      run("agent", "think", "--init-blueprint").flags["init-blueprint"]
-    ).toBe(".");
-    expect(run("--init-blueprint", "--yes").flags["init-blueprint"]).toBe(".");
-    expect(run("--init-blueprint", "blueprints").flags["init-blueprint"]).toBe(
-      "blueprints"
+  it("takes a folder beside --init-blueprint as any run does", () => {
+    // An argument or `--dir`, and never the flag's own value, so the folder a
+    // project was named for is the one its starter goes in.
+    for (const [args, folder] of [
+      [["agent", "think", "support", "--init-blueprint"], "support"],
+      [["agent", "think", "--init-blueprint", "support"], "support"],
+      [["agent", "think", "--init-blueprint"], undefined]
+    ] as const) {
+      const { flags, positionals } = run(...args);
+      expect(flags["init-blueprint"]).toBe(true);
+      expect(positionals[2]).toBe(folder);
+    }
+    expect(run("--init-blueprint", "--dir", "support").flags.dir).toBe(
+      "support"
     );
-    expect(run("--init-blueprint=blueprints").flags["init-blueprint"]).toBe(
-      "blueprints"
-    );
-    expect(withInitFolder(["--yes"])).toEqual(["--yes"]);
+    expect(said("--init-blueprint=support")).toContain("--init-blueprint");
   });
 
   it("refuses beside --init-blueprint what it would otherwise ignore", () => {
-    // It writes a starter and stops: a blueprint to create from, a directory
-    // to create in, or a dry run each asks for more than that.
+    // It writes a starter and stops: a blueprint to create from, or a dry run,
+    // asks for more than that.
     expect(trouble("--init-blueprint", "--blueprint", "x.jsonc")).toEqual({
       beside: ["--blueprint"]
     });
-    expect(
-      trouble("--init-blueprint", "out", "--dry-run", "--dir", "d")
-    ).toEqual({ beside: ["--dir", "--dry-run"] });
+    expect(trouble("--init-blueprint", "--dry-run", "--dir", "d")).toEqual({
+      beside: ["--dry-run"]
+    });
     expect(run("--init-blueprint", "--yes").flags.yes).toBe(true);
   });
 

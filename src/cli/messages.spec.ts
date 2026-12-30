@@ -21,6 +21,7 @@ import {
   gateNextSteps,
   gateOutro,
   help,
+  holdsBlueprint,
   noBlueprint,
   noTerminal,
   notEmpty,
@@ -528,6 +529,7 @@ describe("gateNextSteps", () => {
 describe("the refusals", () => {
   it("say what to do instead", () => {
     expect(notEmpty("support")).toMatch(/does not exist yet|empty/);
+    expect(holdsBlueprint("support")).toMatch(/Move the blueprint out/);
   });
 });
 
