@@ -114,14 +114,14 @@ describe.each(variants())("$label", ({ spec }) => {
     expect(wrangler.triggers.crons).toEqual(["0 * * * *"]);
   });
 
-  it("prints a key for each secret that is one", () => {
+  it("fills both signing keys in .env", () => {
     const { scripts } = jsonAt<{ scripts: Record<string, string> }>(
       files,
       "package.json"
     );
-    expect(scripts.keygen!.match(/--secret \w+/g)).toEqual([
-      "--secret GATE_JWT_PRIVATE_KEY",
-      "--secret A2A_SIGNING_KEY"
+    expect(scripts.keygen!.split(" && ")).toEqual([
+      "devkit-keygen --secret GATE_JWT_PRIVATE_KEY --write-env",
+      "devkit-keygen --secret A2A_SIGNING_KEY --write-env"
     ]);
   });
 

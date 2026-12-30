@@ -510,7 +510,14 @@ describe("tree", () => {
 describe("agentNextSteps", () => {
   it("names each command in the order the project needs them", () => {
     const text = agentNextSteps("support", "support", false);
-    const order = ["cd support", "keygen", "check", "test", "deploy"];
+    const order = [
+      "cd support",
+      "copy .env.example to .env",
+      "npm run keygen",
+      "npm run check",
+      "npm test",
+      "npm run deploy"
+    ];
     let at = -1;
     for (const step of order) {
       const found = text.indexOf(step);

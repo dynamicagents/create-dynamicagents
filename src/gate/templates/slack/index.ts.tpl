@@ -1,8 +1,12 @@
 import { env } from "cloudflare:workers";
 import { slackAdapter } from "@dynamicagents/gates-adapters/slack";
 import { slackBuiltins } from "@dynamicagents/gates-builtins/slack";
-import { createGate } from "@dynamicagents/gates-core/worker";
+import { createGate, GateSetupError } from "@dynamicagents/gates-core/worker";
 import { BUILTINS, GATE_POLICY } from "@/config";
+
+if (!env.A2A_SIGNING_KEY?.trim()) {
+  throw new GateSetupError("A2A_SIGNING_KEY is missing or empty");
+}
 
 /**
  * The gate: gates-core, on Slack, with the two agents of gates-builtins.

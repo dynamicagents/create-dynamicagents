@@ -11,8 +11,8 @@
 # a question which one is live.
 
 # One Ed25519 private JWK, on a single line, signing the card this Worker serves
-# and every push-notification callback JWT. It MUST include a `kid`. Generate
-# one with `npm run keygen`.
+# and every push-notification callback JWT. It MUST include a `kid`.
+# `npm run keygen` fills this line in .env.
 #
 # Only the matching PUBLIC key is ever exposed, at /.well-known/jwks.json — the
 # private half never leaves the Worker, and is never configured anywhere else:
