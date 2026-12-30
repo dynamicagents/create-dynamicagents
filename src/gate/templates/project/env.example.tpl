@@ -14,7 +14,7 @@ SLACK_BOT_TOKEN=
 SLACK_SIGNING_SECRET=
 
 # Two Ed25519 private JWKs, each on a single line with a `kid`. `npm run keygen`
-# prints both, as the lines to put here.
+# fills both empty lines in .env.
 #
 # The first signs every token the gate sends an agent, and the second what the
 # gate's own two agents send back to it, and the links to the documents they

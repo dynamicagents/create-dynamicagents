@@ -7,9 +7,8 @@ import { NODE_ENGINE } from "@/train";
 /**
  * `package.json`, written whole for the reason an agent's is.
  *
- * `keygen` prints both of a gate's keys at once: the one its tokens are signed
- * with, and its own agents'. `check` starts with the types, which every `tsc`
- * after it reads.
+ * `keygen` fills the gate's key and the key for its built-in agents.
+ * `check` starts with the types, which every `tsc` after it reads.
  */
 export const packageJson = ({ name }: GateSpec): string =>
   jsonFile({
@@ -23,7 +22,7 @@ export const packageJson = ({ name }: GateSpec): string =>
       deploy: "wrangler deploy",
       types: WRANGLER_TYPES,
       keygen:
-        "devkit-keygen --secret GATE_JWT_PRIVATE_KEY && devkit-keygen --secret A2A_SIGNING_KEY",
+        "devkit-keygen --secret GATE_JWT_PRIVATE_KEY --write-env && devkit-keygen --secret A2A_SIGNING_KEY --write-env",
       format: "prettier --write .",
       lint: "eslint .",
       check:

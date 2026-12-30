@@ -499,7 +499,8 @@ export function agentNextSteps(
 ): string {
   return [
     `cd ${shellWord(dir)}`,
-    "npm run keygen            # one signing key, put it in .env",
+    "If .env is missing, copy .env.example to .env.",
+    "npm run keygen            # fills the signing key in .env",
     "npm run check             # types, format, lint, typecheck",
     "npm test                  # the suite, in real workerd",
     container

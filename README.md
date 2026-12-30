@@ -141,7 +141,8 @@ support/
   test/                 its wiring, the edge, and on think the A2A lifecycle
 ```
 
-Then `npm run keygen`, fill in `.env`, and `npm run deploy`. The generated
+Copy `.env.example` to `.env` on first setup and run `npm run keygen` to fill the
+signing key. Fill in the remaining values and run `npm run deploy`. The generated
 `README.md` carries the rest, and its `AGENTS.md` carries the rules, including
 how to bring a second generated agent into the same Worker later.
 

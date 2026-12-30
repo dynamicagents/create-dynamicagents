@@ -43,7 +43,7 @@ the signal it belongs in one of the packages instead.
 ## Working here
 
 ```bash
-npm run keygen   # both signing keys, as lines for .env
+npm run keygen   # fills both signing keys in .env
 npm run check    # wrangler types, prettier, eslint, tsc (src and test)
 npm test         # vitest, inside real workerd
 npm run dev      # local, behind a tunnel: see README.md

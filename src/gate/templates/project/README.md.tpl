@@ -32,9 +32,10 @@ step 4 does that, once there is something at it.
 
 ### 2. Fill in `.env`
 
+On first setup, copy `.env.example` to `.env`.
+
 ```bash
-cp .env.example .env
-npm run keygen     # two signing keys, as two lines for .env
+npm run keygen     # fills both signing keys in .env
 ```
 
 The other two values are in the app's settings, and [`.env.example`](.env.example)

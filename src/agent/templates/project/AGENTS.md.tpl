@@ -72,7 +72,7 @@ every one of them and byte for byte (`.gitattributes`, `.gitignore`).
 ## Working here
 
 ```bash
-npm run keygen   # one signing key for this deployment — see .env.example
+npm run keygen   # fills A2A_SIGNING_KEY in .env
 npm run check    # wrangler types, skills.ts, prettier, eslint, tsc (src and test)
 npm test         # vitest, inside real workerd
 npm run dev      # $DEV_COMMENT

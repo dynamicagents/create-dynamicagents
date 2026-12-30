@@ -53,6 +53,10 @@ export {
 } from "@dynamicagents/gates-builtins/slack";
 export { OneStepWorkflow } from "@dynamicagents/agents-core/workflow";
 
+if (!env.A2A_SIGNING_KEY?.trim()) {
+  throw new Error("A2A_SIGNING_KEY is missing or empty");
+}
+
 export default {
   fetch: gate.fetch,
   scheduled: gate.scheduled

@@ -22,12 +22,13 @@ scaffolded with `npm create dynamicagents`.
 
 ## Quick start
 
+On first setup, copy `.env.example` to `.env`.
+
 ```bash
-npm run keygen     # one Ed25519 key for this deployment
+npm run keygen     # fills A2A_SIGNING_KEY in .env
 ```
 
-Put the private JWK in `.env` as `A2A_SIGNING_KEY`, and the gate origins you
-accept calls from in `GATE_ORIGINS`.$GITHUB_SECRETS [`.env.example`](.env.example)
+Set `GATE_ORIGINS` in `.env` to the gate origins you accept calls from.$GITHUB_SECRETS [`.env.example`](.env.example)
 says what each one is. Its model, `$MODEL_ID`, is paid for through AI Gateway:
 by a key for its provider stored on the `default` gateway, or else by the
 account's [AI Gateway credits](https://developers.cloudflare.com/ai-gateway/features/unified-billing/#load-credits).
