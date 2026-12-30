@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
-import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   cancel,
@@ -18,15 +18,10 @@ import {
 import { asKind, asOffer, replyTo, type Reply } from "./cli/answers";
 import { read } from "./cli/args";
 import { buildOf } from "./cli/build";
+import { blockingAt } from "./cli/existing";
 import { installProject } from "./cli/install";
 import { KINDS, type Kind } from "./cli/kinds";
 import * as say from "./cli/messages";
-import {
-  stateOf,
-  whyNotTarget,
-  type Target,
-  type TargetState
-} from "./cli/target";
 import { TargetChanged, writeProject } from "./cli/write";
 
 /**
@@ -34,7 +29,7 @@ import { TargetChanged, writeProject } from "./cli/write";
  * string it says is in `./cli/messages.ts`, every rule it applies is in a pure
  * module in `./cli/` beside it — the command line is `./cli/args.ts`'s, what an
  * answer has to be and whether to ask again is `./cli/answers.ts`'s, where it
- * may write is `./cli/target.ts`'s, and what is `./cli/build.ts`'s — so all of
+ * may write is `./cli/existing.ts`'s, and what is `./cli/build.ts`'s — so all of
  * that has a spec and none of it needs a process.
  *
  * `./cli/` is this half: one run of the command, from the questions to the
@@ -135,26 +130,10 @@ if (argv.want === "trouble") stop(say.badArgument(argv.trouble));
 
 const { flags, positionals } = argv;
 
-/**
- * What is at `dir` already — the one filesystem read that judgement needs.
- *
- * Only `ENOENT` means the path is free. Anything else is a path this run cannot
- * judge — no permission to look, a file where a directory would have to be —
- * and calling that "free" would turn it into a failure halfway through writing
- * instead of a sentence before anything is written.
- */
-async function targetState(dir: string): Promise<TargetState> {
-  try {
-    const info = await stat(dir);
-    if (!info.isDirectory()) return "occupied";
-    // What the entries make of the directory is `./cli/target.ts`'s: one holding
-    // nothing but a `.git` or a `.DS_Store` is as good as empty, and that
-    // judgement belongs beside the refusal rather than in here.
-    return stateOf(await readdir(dir));
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
-    return "free";
-  }
+/** Where the project goes: as the user named it, for a message, and in full. */
+interface Target {
+  named: string;
+  dir: string;
 }
 
 /**
@@ -166,16 +145,14 @@ async function targetState(dir: string): Promise<TargetState> {
  */
 async function targetAt(named: string): Promise<Target> {
   const dir = path.resolve(process.cwd(), named);
-  let state: TargetState;
+  let blocked: string[];
   try {
-    state = await targetState(dir);
+    blocked = await blockingAt(dir);
   } catch (err) {
     stop(say.cannotRead(named, (err as Error).message));
   }
-  const target: Target = { named, dir, state };
-  const problem = whyNotTarget(target);
-  if (problem !== undefined) stop(problem);
-  return target;
+  if (blocked.length > 0) stop(say.notEmpty(named));
+  return { named, dir };
 }
 
 const kind = await settle(

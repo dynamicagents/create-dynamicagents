@@ -1,11 +1,8 @@
 /**
- * What may already be at the target, and what makes it not empty. Pure, so the
- * spec needs no process.
+ * What may already be at the target, and what makes it not empty.
  *
- * Its own module rather than a block in `./plan.ts`, because both halves of the
- * write read it and neither should have to reach through the other: `./plan.ts`
- * judges a directory before the questions, `./write.ts` reads the same list
- * again at the moment it commits, and nothing about a name belongs in the bin.
+ * Read twice through one function: `src/cli.ts` judges a directory before the
+ * questions, and `./write.ts` again at the moment it commits.
  *
  * **There are two concepts here, empty and not empty.** A directory holding
  * nothing but these entries *is* empty as far as this CLI is concerned: the run
@@ -15,6 +12,8 @@
  * refused in `./messages.ts`'s own words. There is no third state to explain to
  * anybody, which is why nothing this CLI prints mentions this list.
  */
+import { readdir, stat } from "node:fs/promises";
+import path from "node:path";
 
 /**
  * Every entry a directory may hold and still count as empty, by exact name.
@@ -69,3 +68,19 @@ export const ignorable = (entry: string): boolean =>
  */
 export const blocking = (entries: readonly string[]): string[] =>
   entries.filter((entry) => !ignorable(entry));
+
+/**
+ * What stands in the way of a project at `dir`, or nothing: no such path, or a
+ * directory that is empty. A file where the directory would go is in its own
+ * way. Anything else is a path nobody can judge, and a throw: calling it free
+ * would turn it into a failure halfway through writing.
+ */
+export async function blockingAt(dir: string): Promise<string[]> {
+  try {
+    if (!(await stat(dir)).isDirectory()) return [path.basename(dir)];
+    return blocking(await readdir(dir));
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw err;
+  }
+}

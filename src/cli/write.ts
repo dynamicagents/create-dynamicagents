@@ -7,16 +7,14 @@
  * half-written project for somebody to debug, and the rename is atomic within
  * one filesystem, which a sibling directory always is.
  *
- * A target that already exists and holds nothing but entries a write leaves
- * alone — a `.git`, a `.DS_Store`; `./existing.ts` has the list — cannot be
- * renamed onto, because renaming onto a directory is only portable when there
- * is nothing in it. So the commit in that one case is a rename **per staged
- * entry** rather than one for the whole directory. Everything the user had
- * stays exactly where it was: nothing is moved aside, nothing is deleted, and
- * the project is written around it. What is given up is a single-syscall
- * commit; what is kept is that the writing — the half that actually fails —
- * still happens in the staging directory, and that a commit failing partway
- * moves our own entries back out of the user's directory.
+ * A target that already exists, empty but for what a write leaves alone (a
+ * `.git`, a `.DS_Store`; `./existing.ts` has the list), is filled rather than
+ * replaced: a rename **per staged entry** in place of one for the whole
+ * directory. Everything the user had stays exactly where it was, the directory
+ * itself included, which may be the one their shell is in. What is given up is a
+ * single-syscall commit; what is kept is that the writing, the half that
+ * actually fails, still happens in the staging directory, and that a commit
+ * failing partway moves our own entries back out of the user's directory.
  */
 import {
   lstat,
@@ -30,7 +28,7 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import type { ProjectFile } from "@/shared/project";
-import { blocking } from "./existing";
+import { blockingAt } from "./existing";
 
 /**
  * The target stopped being empty between the judgement and the write.
@@ -48,21 +46,6 @@ export class TargetChanged extends Error {
   ) {
     super(`${target} is no longer empty: ${found.join(", ")}`);
     this.name = "TargetChanged";
-  }
-}
-
-/** What is at `dir`, or nothing where there is no `dir` to read. */
-async function entriesAt(dir: string): Promise<string[]> {
-  try {
-    return await readdir(dir);
-  } catch (err) {
-    const { code } = err as NodeJS.ErrnoException;
-    if (code === "ENOENT") return [];
-    // A file where a directory was judged to be is the same race as a file that
-    // appeared inside one, and deserves the same answer rather than a raw
-    // `ENOTDIR` from whichever call reached it first.
-    if (code === "ENOTDIR") throw new TargetChanged(dir, [path.basename(dir)]);
-    throw err;
   }
 }
 
@@ -120,21 +103,16 @@ async function commitEntries(staging: string, target: string): Promise<void> {
 
 /** Put the staged project at `target`, however `target` has to be reached. */
 async function commit(staging: string, target: string): Promise<void> {
-  const existing = await entriesAt(target);
-  if (existing.length === 0) {
-    // An empty target directory is allowed — somebody made it before running
-    // this — and it has to go before the rename: renaming onto an existing
-    // directory is only portable when there is nothing there.
-    await rmdir(target).catch(() => undefined);
-    await rename(staging, target);
-    return;
-  }
   // The directory was judged before the questions were asked and is read again
   // here: a file that arrived in between is a race, and this is the last place
   // that can still refuse it. Anything a write leaves alone is not one.
-  const blocked = blocking(existing);
+  const blocked = await blockingAt(target);
   if (blocked.length > 0) throw new TargetChanged(target, blocked);
-  await commitEntries(staging, target);
+  // A directory that is there stays, and is filled an entry at a time: it may be
+  // the one the user's shell is in, which `--dir .` names, and nothing runs in a
+  // shell whose directory was replaced.
+  if (await taken(target)) await commitEntries(staging, target);
+  else await rename(staging, target);
 }
 
 /** Write `files` so that `target` ends up complete, or as it was before. */
